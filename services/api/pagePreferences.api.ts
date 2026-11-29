@@ -23,3 +23,20 @@ export const pagePreferencesApi = baseApi.injectEndpoints({
 })
 
 export const { useGetPageSizesQuery, useSavePageSizeMutation } = pagePreferencesApi
+
+/** What a user left set on a screen (its applied filters), saved so they find it again. */
+export type SavedPageState = { state: Record<string, unknown>; updatedAt: string } | null
+
+export const pageStateApi = baseApi.injectEndpoints({
+  endpoints: (b) => ({
+    getPageState: b.query<SavedPageState, string>({
+      query: (pageKey) => ({ url: '/me/page-state', params: { pageKey } }),
+      transformResponse: (res: { data: SavedPageState }) => res.data,
+    }),
+    savePageState: b.mutation<void, { pageKey: string; state: Record<string, unknown> }>({
+      query: (body) => ({ url: '/me/page-state', method: 'PUT', body }),
+    }),
+  }),
+})
+
+export const { useGetPageStateQuery, useSavePageStateMutation } = pageStateApi
