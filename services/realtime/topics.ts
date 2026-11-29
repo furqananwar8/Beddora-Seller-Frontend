@@ -35,6 +35,8 @@ export const REALTIME_TOPICS: Record<string, TagType[]> = {
   'procurement.container': ['ProcurementContainers', 'ProcurementPackagingLists', 'ProcurementPurchaseOrders'],
   /** Per-file progress, completion and failure of a container's document uploads (addressed to the uploader); `ContainerUploadEventListener` folds them into the upload list. */
   'procurement.container-upload': [],
+  /** The signed-in user's profile picture upload (progress, done, failed), addressed to them only; `ProfileEventListener` shows it. */
+  'user.profile': [],
   'procurement.price-analysis': ['ProcurementPriceAnalysis'],
   /** Email sent / failed / queued: only the four accounts that may open System > Email receive it. `useEmailLive` patches the cache itself instead of refetching. */
   'system.email': [],

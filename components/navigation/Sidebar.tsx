@@ -1,5 +1,6 @@
 'use client'
 
+import { UserAvatar } from '@/features/settings/profile/UserAvatar'
 import React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -30,6 +31,8 @@ export interface NavSection {
 export interface SidebarProps {
   sections: NavSection[]
   user?: {
+    id?: string | null
+    avatarVersion?: number | null
     name?: string | null
     email?: string | null
     planLabel?: string
@@ -246,9 +249,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ sections, user }) => {
           {user && (
             <div className="ds-sidebar-footer">
               <div className="flex items-center gap-3">
-                <div className="h-9 w-9 rounded-full bg-secondary-200 flex items-center justify-center text-text-secondary text-sm font-semibold">
-                  {user.name?.[0] || user.email?.[0] || 'U'}
-                </div>
+                <UserAvatar userId={user.id} version={user.avatarVersion} label={user.name || user.email || 'U'} />
                 <div>
                   <div className="text-sm font-medium text-text-primary">
                     {user.name || user.email}

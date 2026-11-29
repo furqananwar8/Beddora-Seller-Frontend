@@ -560,7 +560,43 @@ export interface ShipmentDraftDto extends ShipmentDraftSummary {
 /* ─────────────── Orders overview ─────────────── */
 
 /** `GET /shipping/channel-orders/overview`: the numbers behind Shipping › Orders › Overview. */
+/** Who fulfilled an order: our app booked its label, the channel's carrier shipped it, or it has not shipped yet. */
+export type OrderSource = 'APP' | 'CHANNEL' | 'PENDING'
+export type SalesCurrency = 'CAD' | 'USD' | 'NATIVE'
+
+export interface OverviewOrder {
+  channel: ChannelId
+  channelLabel: string
+  market: string
+  marketLabel: string
+  country: string
+  orderId: string
+  customerOrderId: string | null
+  orderDate: string
+  source: OrderSource
+  fulfillment: Fulfillment
+  currency: string
+  items: number
+  shipping: number
+  tax: number | null
+  discount: number
+  total: number
+  /** What our label cost, only for orders booked here (CAD). */
+  labelCost: number | null
+}
+
 export interface OrdersOverview {
+  salesCurrency: SalesCurrency
+  /** Sales of every channel order in the window, whoever shipped it. Converted values are null when no rate is stored (or NATIVE). */
+  sales: {
+    orders: number
+    total: number | null
+    byCountry: Array<{ country: string; currency: string; orders: number; native: number; converted: number | null }>
+    bySource: Record<OrderSource, { orders: number; total: number | null }>
+    truncated: boolean
+  }
+  /** The newest orders of the window and who shipped them. */
+  orders: OverviewOrder[]
   currency: 'CAD'
   /** yyyy-mm-dd: the window the figures cover. */
   from: string
@@ -578,6 +614,7 @@ export interface OrdersOverview {
 }
 
 export interface OrdersOverviewParams {
+  currency?: SalesCurrency
   channels?: ChannelId[]
   countries?: string[]
   from?: string

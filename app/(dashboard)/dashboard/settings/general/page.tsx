@@ -10,6 +10,7 @@ import { addNotification } from '@/store/ui.slice'
 import { clearCredentials } from '@/store/auth.slice'
 import { Spinner } from '@/design-system/loaders'
 import { useChangePasswordMutation } from '@/services/api/users.api'
+import { ProfileInfoTab } from '@/features/settings/profile/ProfileInfoTab'
 
 const INITIAL_FORM_STATE = {
   currentPassword: '',
@@ -223,16 +224,7 @@ export default function GeneralSettingsPage() {
         </div>
       )}
 
-      {activeTab === 'general' && (
-        <div className="bg-white dark:bg-zinc-900 rounded-xl shadow-sm border border-zinc-200 dark:border-zinc-800 p-6 md:p-8">
-          <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 mb-2">
-            Profile Information
-          </h2>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            This tab is ready for future general user profile settings.
-          </p>
-        </div>
-      )}
+      {activeTab === 'general' && <ProfileInfoTab />}
     </div>
   )
 }

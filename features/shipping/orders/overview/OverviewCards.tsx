@@ -7,8 +7,8 @@ import { StatusBadge } from '@/components/status-badge/StatusBadge'
 import { BarChart } from '@/design-system/charts/BarChart'
 import { KpiCard } from '@/design-system/kpi'
 import { cn } from '@/utils/cn'
-import { money } from '../../shippingMeta'
-import type { Fulfillment, OrdersOverview } from '../../types'
+import { money, orderSearchHref } from '../../shippingMeta'
+import type { Fulfillment, OrderSource, OrdersOverview } from '../../types'
 import { SectionCard } from '../../shared/Card'
 import { ordersLink, type OrdersLinkFilters } from './ordersLink'
 
@@ -199,3 +199,95 @@ export const MarketCard: React.FC<{ data: OrdersOverview }> = ({ data }) => {
     </SectionCard>
   )
 }
+
+const SOURCE_LABEL: Record<OrderSource, string> = { APP: 'Booked in our app', CHANNEL: 'Shipped on the channel', PENDING: 'Not shipped yet' }
+const SOURCE_TONE: Record<OrderSource, 'info' | 'success' | 'neutral'> = { APP: 'info', CHANNEL: 'success', PENDING: 'neutral' }
+
+/** Sales of every order in the window (whoever shipped it), by country, in the picked currency. */
+export const SalesCard: React.FC<{ data: OrdersOverview }> = ({ data }) => {
+  const native = data.salesCurrency === 'NATIVE'
+  const show = (value: number | null, currency: string) => (value === null ? 'No rate' : money(value, currency))
+  return (
+    <SectionCard title="Sales" subtitle={native ? 'orders in each marketplace’s own currency' : `all orders, converted to ${data.salesCurrency}`}>
+      {data.sales.orders === 0 ? (
+        <p className="py-6 text-center text-sm text-text-muted">No orders in this range.</p>
+      ) : (
+        <>
+          {!native && <p className="mb-2 text-2xl font-bold text-text-primary">{show(data.sales.total, data.salesCurrency)}</p>}
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-xs uppercase tracking-wide text-text-muted">
+                <th className="py-1 text-left font-medium">Marketplace</th>
+                <th className="py-1 text-right font-medium">Orders</th>
+                <th className="py-1 text-right font-medium">Sales</th>
+                {!native && <th className="py-1 text-right font-medium">In {data.salesCurrency}</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {data.sales.byCountry.map((row) => (
+                <tr key={`${row.country}:${row.currency}`} className="border-t border-border">
+                  <td className="py-2">{row.country}</td>
+                  <td className="py-2 text-right">{row.orders.toLocaleString()}</td>
+                  <td className="py-2 text-right">{money(row.native, row.currency)}</td>
+                  {!native && <td className="py-2 text-right font-semibold">{show(row.converted, data.salesCurrency)}</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {data.sales.truncated && <p className="mt-2 text-xs text-warning-700">Very large window: only the newest orders read are counted. Narrow the dates for exact figures.</p>}
+        </>
+      )}
+    </SectionCard>
+  )
+}
+
+/** Which orders our app shipped and which the channel did, newest first, with price, tax and what our label cost. */
+export const OrdersSourceCard: React.FC<{ data: OrdersOverview }> = ({ data }) => (
+  <SectionCard title="Orders by who shipped them" subtitle={`newest ${data.orders.length} · all channels, ours and the channel’s own`}>
+    <div className="mb-3 flex flex-wrap gap-2">
+      {(Object.keys(SOURCE_LABEL) as OrderSource[]).map((source) => (
+        <span key={source} className="inline-flex items-center gap-2 rounded-full bg-secondary-100 px-3 py-1 text-xs text-text-secondary">
+          <StatusBadge label={SOURCE_LABEL[source]} tone={SOURCE_TONE[source]} />
+          <b className="text-text-primary">{data.sales.bySource[source].orders.toLocaleString()}</b>
+        </span>
+      ))}
+    </div>
+    {data.orders.length === 0 ? (
+      <p className="py-6 text-center text-sm text-text-muted">No orders in this range.</p>
+    ) : (
+      <div className="max-h-80 overflow-auto">
+        <table className="w-full whitespace-nowrap text-sm">
+          <thead className="sticky top-0 bg-surface text-xs uppercase tracking-wide text-text-muted">
+            <tr>
+              {['Order', 'Market', 'Shipped by', 'Price', 'Tax', 'Total', 'Our label'].map((heading) => (
+                <th key={heading} className="px-2 py-1 text-left font-medium">
+                  {heading}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {data.orders.map((order) => (
+              <tr key={`${order.channel}:${order.market}:${order.orderId}`} className="border-t border-border">
+                <td className="px-2 py-2 font-mono text-xs">
+                  <Link href={orderSearchHref(order.orderId)} target="_blank" rel="noreferrer" className="text-primary-600 underline-offset-2 hover:underline">
+                    {order.orderId}
+                  </Link>
+                </td>
+                <td className="px-2 py-2">{order.channelLabel} · {order.marketLabel}</td>
+                <td className="px-2 py-2">
+                  <StatusBadge label={SOURCE_LABEL[order.source]} tone={SOURCE_TONE[order.source]} />
+                </td>
+                <td className="px-2 py-2">{money(order.items, order.currency)}</td>
+                <td className="px-2 py-2">{order.tax === null ? '—' : money(order.tax, order.currency)}</td>
+                <td className="px-2 py-2 font-semibold">{money(order.total, order.currency)}</td>
+                <td className="px-2 py-2">{order.labelCost === null ? '—' : money(order.labelCost)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+    <p className="mt-2 text-xs text-text-muted">Duties are not reported by the channels; the label cost (shown for orders booked here) includes the carrier’s duties and taxes.</p>
+  </SectionCard>
+)

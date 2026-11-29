@@ -36,6 +36,7 @@ export interface LoginResponse {
     name: string | null
     isVerified: boolean
     roles: string[]
+    avatarVersion?: number | null
   }
   permissions: Record<string, string>[]
   accountId?: string

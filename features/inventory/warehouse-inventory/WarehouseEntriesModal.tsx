@@ -20,21 +20,42 @@ interface WarehouseEntriesModalProps {
 const recordHref = (record: NonNullable<WarehouseEntry['record']>) =>
   record.type === 'container' ? CONTAINER_ROUTES.detail(record.id) : record.type === 'order' ? orderSearchHref(record.id) : `/dashboard/inventory/shipments?search=${encodeURIComponent(`SHP-${record.id.padStart(4, '0')}`)}`
 
+const KIND_LABEL: Record<WarehouseEntryKind, string> = { units: 'Units', return: 'Returns', damaged: 'Damaged', 'platform-ca': 'Platform Canada', 'platform-us': 'Platform USA', 'in-transit': 'Intransit', total: 'Total available' }
+const KIND_SUMMARY: Record<WarehouseEntryKind, string> = {
+  units: 'net in our warehouse',
+  return: 'added as returns',
+  damaged: 'added as damaged',
+  'platform-ca': 'net change at Amazon Canada over the last 90 days (what Amazon has confirmed)',
+  'platform-us': 'net change at Amazon USA over the last 90 days (what Amazon has confirmed)',
+  'in-transit': 'on their way: containers sailing to us and shipments Amazon or Walmart has not confirmed yet',
+  total: 'available in total',
+}
+const KIND_EMPTY: Record<WarehouseEntryKind, string> = {
+  units: 'No units have moved in or out of the warehouse for this SKU.',
+  return: 'Nothing was scanned in as a return for this SKU.',
+  damaged: 'Nothing was scanned in as damaged for this SKU.',
+  'platform-ca': 'Amazon Canada has reported no stock movement for this SKU in the last 90 days.',
+  'platform-us': 'Amazon USA has reported no stock movement for this SKU in the last 90 days.',
+  'in-transit': 'Nothing is on its way for this SKU.',
+  total: 'No units are available for this SKU.',
+}
+
 const WHEN = (iso: string) => new Date(iso).toLocaleString([], { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
 
 /** Every time damaged units (or returns) were added for a SKU: when, how many, the screen (flow), record, direction and the scan session (opens its details in a new tab). */
 export const WarehouseEntriesModal: React.FC<WarehouseEntriesModalProps> = ({ target, onClose, onSwitch }) => {
   const { data = [], isLoading, isError } = useGetWarehouseEntriesQuery({ productId: target?.product.id ?? 0, kind: target?.kind ?? 'damaged' }, { skip: !target })
   const kind = target?.kind ?? 'damaged'
-  const label = kind === 'units' ? 'Units' : kind === 'return' ? 'Returns' : 'Damaged'
-  const what = kind === 'units' ? 'in our warehouse' : kind === 'return' ? 'as returns' : 'as damaged'
+  const label = KIND_LABEL[kind]
   const units = data.reduce((sum, entry) => sum + entry.units, 0)
+  const signed = kind === 'units' || kind === 'platform-ca' || kind === 'platform-us'
 
   return (
     <Modal isOpen={target !== null} onClose={onClose} title={target ? `${label} · ${target.product.sku}` : label} size="2xl">
       {target && (
         <p className="mb-3 text-sm text-text-muted">
-          {target.product.name} · {units.toLocaleString('en-CA')} {units === 1 ? 'unit' : 'units'} {kind === 'units' ? 'net' : 'added'} {what}, newest first.
+          {target.product.name} · {units.toLocaleString('en-CA')} {units === 1 ? 'unit' : 'units'} {KIND_SUMMARY[kind]}
+          {kind === 'total' ? '. Click a line to see what makes it up.' : ', newest first.'}
         </p>
       )}
       {isLoading ? (
@@ -44,13 +65,13 @@ export const WarehouseEntriesModal: React.FC<WarehouseEntriesModalProps> = ({ ta
       ) : isError ? (
         <p className="py-6 text-center text-danger-600">Could not load the entries.</p>
       ) : data.length === 0 ? (
-        <p className="py-6 text-center text-text-muted">{kind === 'units' ? 'No units have moved in or out of the warehouse for this SKU.' : `Nothing was scanned in ${kind === 'return' ? 'as a return' : 'as damaged'} for this SKU.`}</p>
+        <p className="py-6 text-center text-text-muted">{KIND_EMPTY[kind]}</p>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-border">
           <table className="min-w-full text-sm">
             <thead className="bg-secondary-50 text-xs uppercase tracking-wide text-text-muted">
               <tr>
-                {['Added', 'Units', 'Screen', 'Record', 'Direction', 'Session', 'Linked', 'By'].map((heading) => (
+                {['Date', 'Units', 'Screen', 'Record', 'Direction', 'Session', 'Linked', 'By'].map((heading) => (
                   <th key={heading} className="whitespace-nowrap px-3 py-2 text-center font-semibold">
                     {heading}
                   </th>
@@ -62,10 +83,19 @@ export const WarehouseEntriesModal: React.FC<WarehouseEntriesModalProps> = ({ ta
                 <tr key={entry.id} className="border-t border-border text-center">
                   <td className="whitespace-nowrap px-3 py-2">{WHEN(entry.at)}</td>
                   <td className={`px-3 py-2 font-semibold tabular-nums ${entry.units < 0 ? 'text-danger-600' : ''}`}>
-                    {kind === 'units' && entry.units > 0 ? '+' : ''}
+                    {signed && entry.units > 0 ? '+' : ''}
                     {entry.units.toLocaleString('en-CA')}
                   </td>
-                  <td className="min-w-[10rem] whitespace-normal break-words px-3 py-2">{entry.screen}</td>
+                  <td className="min-w-[10rem] whitespace-normal break-words px-3 py-2">
+                    {entry.opens ? (
+                      <button type="button" onClick={() => onSwitch?.(entry.opens!)} title="Show the entries behind this count" className="font-semibold text-primary-600 hover:underline">
+                        {entry.screen}
+                      </button>
+                    ) : (
+                      entry.screen
+                    )}
+                    {entry.note && !['units', 'damaged', 'return'].includes(kind) && <span className="block text-xs text-text-muted">{entry.note}</span>}
+                  </td>
                   <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">
                     {entry.ref && entry.record ? (
                       <NewTabLink href={recordHref(entry.record)} title={`Open this ${entry.record.type} in a new tab`}>

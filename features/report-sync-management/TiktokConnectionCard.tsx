@@ -40,7 +40,7 @@ export const TiktokConnectionCard: React.FC = () => {
     dispatch(
       addNotification(
         result === 'connected'
-          ? { message: 'TikTok Shop connected. Its syncs start on their next run.', type: 'success' }
+          ? { message: 'TikTok connected. Its syncs start on their next run.', type: 'success' }
           : { message: 'TikTok authorisation failed. Please try again.', type: 'error' },
       ),
     )
@@ -62,7 +62,7 @@ export const TiktokConnectionCard: React.FC = () => {
     <div className="mb-6 rounded border border-gray-200 bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-gray-900">TikTok Shop connection</h2>
+          <h2 className="text-base font-semibold text-gray-900">TikTok connection</h2>
           <span className={`mt-1 inline-block rounded border px-2 py-0.5 text-xs font-medium ${status.tone}`}>{status.label}</span>
         </div>
         <button

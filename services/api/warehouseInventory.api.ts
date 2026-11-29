@@ -43,9 +43,12 @@ export interface WarehouseEntry {
   record: { type: 'container' | 'shipment' | 'order'; id: string } | null
   by: string | null
   note: string | null
+  /** A line standing for a whole count (the total's breakdown): the history that lists what makes it up. */
+  opens?: WarehouseEntryKind | null
 }
 
-export type WarehouseEntryKind = 'units' | 'damaged' | 'return'
+/** The counts that open a history: our warehouse, returns, damaged, what a platform holds, what is on its way, the total available. */
+export type WarehouseEntryKind = 'units' | 'damaged' | 'return' | 'platform-ca' | 'platform-us' | 'in-transit' | 'total'
 
 export interface WarehouseInventoryParams {
   /** YYYY-MM-DD; today when left out. */

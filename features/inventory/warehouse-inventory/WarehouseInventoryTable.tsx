@@ -7,7 +7,10 @@ import type { WarehouseEntryKind, WarehouseInventoryReport, WarehouseInventoryRo
 import { cn } from '@/utils/cn'
 import { useColumnResize } from '@/hooks/useColumnResize'
 import { ColumnResizeHandle, columnWidthStyle, fillRemainingWidth } from '@/components/column-resize-handle/ColumnResizeHandle'
-import { FIGURE_COLUMNS, FigureColumn, headerGroups } from './warehouseInventoryFilters'
+import { FIGURE_COLUMNS, FigureColumn, headerGroups, PLACE_TONE, TONE_CLASSES } from './warehouseInventoryFilters'
+
+/** The colour classes of a column's place (our warehouse, 3PL, platform); none for the ungrouped columns. */
+const toneOf = (group: string | undefined) => (group && PLACE_TONE[group] ? TONE_CLASSES[PLACE_TONE[group]] : null)
 
 /** Every body cell is centred both ways. */
 const CELL = 'text-center align-middle'
@@ -63,7 +66,7 @@ export const WarehouseInventoryTable: React.FC<WarehouseInventoryTableProps> = (
               <TableHead colSpan={IDENTITY_COLUMNS} className={cn(STICKY, 'sticky-corner')} />
               {TOP_HEADERS.map(({ label, span, column }) =>
                 label ? (
-                  <TableHead key={label} colSpan={span} className="border-b border-border text-center">
+                  <TableHead key={label} colSpan={span} className={cn('border-b border-border text-center', toneOf(label)?.header)}>
                     {label}
                   </TableHead>
                 ) : (
@@ -82,7 +85,7 @@ export const WarehouseInventoryTable: React.FC<WarehouseInventoryTableProps> = (
               <TableHead className="min-w-[8rem] text-center">ASIN</TableHead>
               <TableHead className="min-w-[8rem] text-center">UPC</TableHead>
               {GROUPED_COLUMNS.map((column) => (
-                <TableHead key={column.key} className="min-w-[6.5rem] whitespace-nowrap text-center" style={column.key === LAST_COLUMN_KEY ? fillRemainingWidth : undefined} title={untracked(column) ? 'Not tracked yet' : undefined}>
+                <TableHead key={column.key} className={cn('min-w-[6.5rem] whitespace-nowrap text-center', toneOf(column.group)?.header)} style={column.key === LAST_COLUMN_KEY ? fillRemainingWidth : undefined} title={untracked(column) ? 'Not tracked yet' : undefined}>
                   {column.label}
                 </TableHead>
               ))}
@@ -108,13 +111,13 @@ export const WarehouseInventoryTable: React.FC<WarehouseInventoryTableProps> = (
                   <TableCell className={cn(CELL, 'whitespace-nowrap')}>{row.asins.length ? row.asins.join(', ') : <span className="text-text-muted">—</span>}</TableCell>
                   <TableCell className={cn(CELL, 'whitespace-nowrap')}>{row.product.upc ?? <span className="text-text-muted">—</span>}</TableCell>
                   {FIGURE_COLUMNS.map((column) => (
-                    <TableCell key={column.key} className={cn(NUM, column.strong && 'font-semibold')}>
+                    <TableCell key={column.key} className={cn(NUM, column.strong && 'font-semibold', toneOf(column.group)?.cell)}>
                       {column.opensSamples && onOpenSamples && row.samples > 0 ? (
                         <button type="button" className="font-semibold text-primary-600 hover:underline" onClick={() => onOpenSamples(row.product)}>
                           {row.samples.toLocaleString()}
                         </button>
-                      ) : onOpenEntries && (column.source === 'own' || column.source === 'returns' || column.source === 'damaged') && (column.value(row) ?? 0) > 0 ? (
-                        <button type="button" className="font-semibold text-primary-600 hover:underline" onClick={() => onOpenEntries(row.product, column.source === 'own' ? 'units' : column.source === 'returns' ? 'return' : 'damaged')}>
+                      ) : onOpenEntries && column.history && (column.value(row) ?? 0) > 0 ? (
+                        <button type="button" className="font-semibold text-primary-600 hover:underline" onClick={() => onOpenEntries(row.product, column.history!)}>
                           {figure(column, row)}
                         </button>
                       ) : (

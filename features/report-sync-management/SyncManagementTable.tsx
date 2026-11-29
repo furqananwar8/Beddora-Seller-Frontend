@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { format, parseISO } from "date-fns";
 import DateRangePicker, {
   DateRangeValue,
@@ -47,7 +47,9 @@ interface SyncManagementTableProps {
   busyText: string;
 }
 
-const getDefaultDateStr = (dateVal: string | null | undefined): string => {
+const EMPTY_RANGE: DateRangeValue = { startDate: null, endDate: null };
+
+const getDefaultDateStr =(dateVal: string | null | undefined): string => {
   if (!dateVal) return "2026-09-01";
   return dateVal.split("T")[0];
 };
@@ -69,14 +71,48 @@ export const SyncManagementTable: React.FC<SyncManagementTableProps> = ({
   busyText,
 }) => {
   const [activeId, setActiveId] = useState(groups[0]?.id);
+  const [bulkDate, setBulkDate] = useState<DateRangeValue>(EMPTY_RANGE);
+  const selectAllRef = useRef<HTMLInputElement>(null);
   const group = groups.find((item) => item.id === activeId) ?? groups[0];
+
+  const rows = group?.rows ?? [];
+  const selectedRows = group
+    ? rows.filter((row) => group.selectionMap[row.key]?.selected)
+    : [];
+  const allSelected = rows.length > 0 && selectedRows.length === rows.length;
+  // "Run again now" syncs have no start date, so a date does not apply to them
+  const datedSelected = selectedRows.filter((row) => row.hasStartDate);
+
+  useEffect(() => {
+    if (selectAllRef.current)
+      selectAllRef.current.indeterminate =
+        selectedRows.length > 0 && !allSelected;
+  }, [selectedRows.length, allSelected]);
+
+  // A date picked for one channel should not look applied to another
+  useEffect(() => setBulkDate(EMPTY_RANGE), [activeId]);
+
   if (!group) return null;
 
   const selectedIn = (item: SyncTableGroup) =>
     item.rows.filter((row) => item.selectionMap[row.key]?.selected).length;
 
+  // A toggle flips a row, so only the rows that differ from the wanted state are toggled
+  const toggleAll = () => {
+    rows.forEach((row) => {
+      const isSelected = !!group.selectionMap[row.key]?.selected;
+      if (isSelected === allSelected)
+        group.onToggle(row.key, getDefaultDateStr(row.currentStart));
+    });
+  };
+
+  const applyBulkDate = (range: DateRangeValue) => {
+    setBulkDate(range);
+    datedSelected.forEach((row) => group.onDateChange(row.key, range));
+  };
+
   return (
-    <div className="relative flex flex-col gap-4 md:flex-row md:items-start">
+    <div className="relative flex flex-col gap-4 md:flex-row md:items-stretch">
       {isBusy && (
         <div className="absolute inset-0 z-50 flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-lg border bg-white">
           <Spinner size="lg" />
@@ -89,7 +125,7 @@ export const SyncManagementTable: React.FC<SyncManagementTableProps> = ({
       {/* Fixed width, fixed row height; the list scrolls on its own when the channels outgrow the screen */}
       <nav
         aria-label="Channels"
-        className="max-h-[70vh] w-full shrink-0 overflow-y-auto rounded-lg border bg-white shadow-sm md:sticky md:top-4 md:w-56"
+        className="max-h-[70vh] w-full shrink-0 overflow-y-auto rounded-lg border bg-white shadow-sm md:max-h-[calc(100vh-14rem)] md:w-56"
       >
         {groups.map((item) => {
           const isActive = item.id === group.id;
@@ -128,23 +164,50 @@ export const SyncManagementTable: React.FC<SyncManagementTableProps> = ({
         })}
       </nav>
 
-      <div className="min-w-0 flex-1">
+      {/* Same height as the channel list; scrolls on its own when its syncs outgrow the screen (the date popup is portalled, so it is not clipped) */}
+      <div className="min-w-0 flex-1 md:max-h-[calc(100vh-14rem)] md:overflow-y-auto">
         {group.header}
-        {/* The date picker popup must overflow the card, so scrolling is only kept where the table does not fit */}
         <div className="rounded-lg border bg-white shadow-sm">
-          <div className="ds-scroll-x md:overflow-visible">
+          <div className="ds-scroll-x">
             <table className="w-full border-collapse overflow-visible text-left">
               <thead>
                 <tr className="relative z-0 border-b bg-gray-50 text-xs font-semibold uppercase tracking-wider text-gray-600">
                   <th className="w-12 rounded-tl-lg px-4 py-3 text-center">
-                    Select
+                    <input
+                      ref={selectAllRef}
+                      type="checkbox"
+                      aria-label="Select all syncs"
+                      title="Select all"
+                      checked={allSelected}
+                      disabled={isBusy || rows.length === 0}
+                      onChange={toggleAll}
+                      className="h-4 w-4 cursor-pointer rounded border-gray-300 text-blue-600 focus:ring-blue-500 disabled:cursor-not-allowed"
+                    />
                   </th>
                   <th className="w-44 px-4 py-3">Sync Type</th>
                   <th className="w-28 px-4 py-3">Mode</th>
                   <th className="w-28 px-4 py-3">Status</th>
                   <th className="px-4 py-3 text-center">Current Start Date</th>
                   <th className="w-52 rounded-tr-lg px-4 py-3">
-                    New Start Date
+                    <div className="flex flex-col gap-1">
+                      <span>New Start Date</span>
+                      {/* One date for every selected row that has a start date */}
+                      <div
+                        className={`normal-case ${isBusy || datedSelected.length === 0 ? "pointer-events-none opacity-50" : ""}`}
+                      >
+                        <DateRangePicker
+                          selectionMode="single"
+                          disableFutureDates={true}
+                          showPresets={false}
+                          value={bulkDate}
+                          onChange={applyBulkDate}
+                          displayFormat="MMM d, yyyy"
+                          placeholder="Set for selected"
+                          placement="right"
+                          triggerClassName="w-44 [&>span]:flex-1 [&>span]:text-left"
+                        />
+                      </div>
+                    </div>
                   </th>
                 </tr>
               </thead>

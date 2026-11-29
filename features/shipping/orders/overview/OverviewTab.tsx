@@ -11,16 +11,22 @@ import { Spinner } from '@/design-system/loaders'
 import { useGetOrderChannelsQuery, useGetOrdersOverviewQuery } from '@/services/api/shipping.api'
 import { cn } from '@/utils/cn'
 import { MARKETPLACES } from '@/utils/marketplaces'
-import type { ChannelId } from '../../types'
-import { AttentionCard, KpiStrip, MarketCard, PerDayCard, PipelineCard, SpendCard } from './OverviewCards'
+import type { ChannelId, SalesCurrency } from '../../types'
+import { AttentionCard, KpiStrip, MarketCard, OrdersSourceCard, PerDayCard, PipelineCard, SalesCard, SpendCard } from './OverviewCards'
 
 interface Filters extends Record<string, unknown> {
   channels: ChannelId[]
   countries: string[]
   range: DateRangeValue
+  currency: SalesCurrency
 }
 
-const DEFAULT_FILTERS: Filters = { channels: [], countries: [], range: { startDate: null, endDate: null } }
+const DEFAULT_FILTERS: Filters = { channels: [], countries: [], range: { startDate: null, endDate: null }, currency: 'CAD' }
+const CURRENCY_OPTIONS: Array<{ value: SalesCurrency; label: string }> = [
+  { value: 'CAD', label: 'CAD (converted)' },
+  { value: 'USD', label: 'USD (converted)' },
+  { value: 'NATIVE', label: 'Each in its own currency' },
+]
 const MARKETPLACE_OPTIONS: FilterOption<string>[] = MARKETPLACES.map((marketplace) => ({ value: marketplace.code, label: marketplace.name }))
 const day = (value: string | null) => (value ? value.slice(0, 10) : undefined)
 
@@ -36,7 +42,7 @@ export const OverviewTab: React.FC = () => {
   const channelOptions: FilterOption<ChannelId>[] = channels.map((channel) => ({ value: channel.id, label: channel.label, disabledReason: channel.connected ? undefined : 'Not connected' }))
 
   const scope = { channels: applied.channels, countries: applied.countries, from: day(applied.range.startDate), to: day(applied.range.endDate) }
-  const { data, isLoading, isFetching, isError, refetch } = useGetOrdersOverviewQuery(scope)
+  const { data, isLoading, isFetching, isError, refetch } = useGetOrdersOverviewQuery({ ...scope, currency: applied.currency })
 
   return (
     <div className="space-y-4">
@@ -54,6 +60,22 @@ export const OverviewTab: React.FC = () => {
           <FilterItem>
             <FormField label="Marketplace" htmlFor="overview-marketplace">
               <FilterMultiSelect id="overview-marketplace" options={MARKETPLACE_OPTIONS} value={draft.countries} onChange={(value) => setDraft('countries', value)} anyLabel="All marketplaces" highlighted={changed.has('countries')} />
+            </FormField>
+          </FilterItem>
+          <FilterItem>
+            <FormField label="Currency" htmlFor="overview-currency">
+              <select
+                id="overview-currency"
+                value={draft.currency}
+                onChange={(event) => setDraft('currency', event.target.value as SalesCurrency)}
+                className={cn('h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm', changed.has('currency') && 'ring-1 ring-primary-500')}
+              >
+                {CURRENCY_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
             </FormField>
           </FilterItem>
           <FilterItem>
@@ -84,6 +106,10 @@ export const OverviewTab: React.FC = () => {
           <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
             <PipelineCard data={data} scope={{ ...scope, from: data.from, to: data.to }} />
             <PerDayCard data={data} />
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <SalesCard data={data} />
+            <OrdersSourceCard data={data} />
           </div>
           <div className="grid gap-4 lg:grid-cols-3">
             <AttentionCard data={data} scope={{ ...scope, from: data.from, to: data.to }} />

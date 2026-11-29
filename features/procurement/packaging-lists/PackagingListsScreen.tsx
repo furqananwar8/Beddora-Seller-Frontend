@@ -129,7 +129,9 @@ export const PackagingListsScreen: React.FC = () => {
       ...(canWrite && row.kind === 'TENTATIVE' ? [{ key: 'convert', label: 'Convert to final', onSelect: () => router.push(`${BASE}/${row.id}?convert=1`) }] : []),
       ...(canWrite ? [{ key: 'edit', label: 'Edit quantities', onSelect: () => router.push(`${BASE}/${row.id}?edit=1`), disabled: Boolean(shipped), disabledReason: shipped }] : []),
       // Containers are booked on the Containers screen: a list only asks for one, and stays in it once there
-      ...(canAssign && !row.container ? [{ key: 'attach', label: 'Add to container', onSelect: () => setAttaching(row) }, { key: 'request', label: 'Request container', onSelect: () => setRequesting(row) }] : []),
+      ...(canAssign && !row.container ? [{ key: 'attach', label: 'Add to container', onSelect: () => setAttaching(row) }] : []),
+      // Only a tentative list can ask for a container (the placeholder is filled in later; the list is then converted to final)
+      ...(canAssign && !row.container && row.kind === 'TENTATIVE' ? [{ key: 'request', label: 'Request container', onSelect: () => setRequesting(row) }] : []),
       ...(row.container ? [{ key: 'container', label: `Open ${containerLabel(row.container)}`, onSelect: () => router.push(CONTAINER_ROUTES.detail(row.container!.id)) }] : []),
       { key: 'pdf', label: 'Download PDF', onSelect: () => void download(row) },
       ...(canWrite ? [{ key: 'delete', label: 'Delete list', tone: 'danger' as const, onSelect: () => setDeleting(row), disabled: Boolean(row.container), disabledReason: row.container ? `In ${containerLabel(row.container)}; take it out of the container first` : undefined }] : []),

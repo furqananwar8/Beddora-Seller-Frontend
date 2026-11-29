@@ -632,6 +632,8 @@ export default function DashboardLayout({
         <Sidebar
           sections={navSections as any}
           user={{
+            id: user?.id,
+            avatarVersion: user?.avatarVersion,
             name: user?.name,
             email: user?.email || ''
           }}

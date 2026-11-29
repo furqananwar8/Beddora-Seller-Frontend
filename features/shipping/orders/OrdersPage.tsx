@@ -22,7 +22,7 @@ export const OrdersPage: React.FC = () => {
   const canCreate = MANUAL_SHIPMENT_FLOW && ability.can('write', 'shipping:orders')
   const wanted = params.get('tab') ?? (params.has('draft') ? 'shipment' : 'orders')
   const tab: Tab = wanted === 'shipment' && canCreate ? 'shipment' : 'orders'
-  const items = [...(canCreate ? [{ id: 'shipment', label: 'Shipment' }] : []), { id: 'orders', label: 'Orders' }]
+  const items = [...(canCreate ? [{ id: 'shipment', label: 'Manual Order' }] : []), { id: 'orders', label: 'Orders' }]
 
   return (
     <div className="space-y-4">

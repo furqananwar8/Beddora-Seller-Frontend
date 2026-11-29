@@ -1,6 +1,6 @@
 import { format } from 'date-fns'
 import type { SegmentedOption } from '@/components/segmented-toggle/SegmentedToggle'
-import type { StockColumn, StockFilter, WarehouseInventoryRow } from '@/services/api/warehouseInventory.api'
+import type { StockColumn, StockFilter, WarehouseEntryKind, WarehouseInventoryRow } from '@/services/api/warehouseInventory.api'
 import { earliestDay } from '../channel-invp/invpFilters'
 
 export const STOCK_OPTIONS: Array<SegmentedOption<StockFilter>> = [
@@ -35,9 +35,25 @@ export interface FigureColumn {
   strong?: boolean
   /** A count that opens the SKU's sample history when clicked. */
   opensSamples?: boolean
+  /** The history a click on the count opens (the entries that make it up). */
+  history?: WarehouseEntryKind
 }
 
-const stock = (source: StockColumn, label: string, group: string): FigureColumn => ({ key: `${group}:${source}`, label, group, source, value: (row) => row.stock[source] })
+/** Where the stock sits, so each place has its own colour: our warehouse, the 3PL, the sales platforms. */
+export type PlaceTone = 'warehouse' | 'third-party' | 'platform'
+
+export const PLACE_TONE: Record<string, PlaceTone> = { 'Our Warehouse': 'warehouse', '3PL': 'third-party', 'Platform Inventory': 'platform' }
+
+/** Header and cell classes of a place: the same colour runs down the column. */
+export const TONE_CLASSES: Record<PlaceTone, { header: string; cell: string }> = {
+  warehouse: { header: 'bg-primary-50 text-primary-800', cell: 'bg-primary-50/40' },
+  'third-party': { header: 'bg-warning-50 text-warning-800', cell: 'bg-warning-50/40' },
+  platform: { header: 'bg-success-50 text-success-800', cell: 'bg-success-50/40' },
+}
+
+const HISTORY_OF: Partial<Record<StockColumn, WarehouseEntryKind>> = { own: 'units', returns: 'return', damaged: 'damaged', canada: 'platform-ca', usa: 'platform-us' }
+
+const stock = (source: StockColumn, label: string, group: string): FigureColumn => ({ key: `${group}:${source}`, label, group, source, value: (row) => row.stock[source], history: HISTORY_OF[source] })
 
 const OUR_WAREHOUSE = 'Our Warehouse'
 const THIRD_PARTY = '3PL'
@@ -54,8 +70,8 @@ export const FIGURE_COLUMNS: FigureColumn[] = [
   stock('thirdParty', 'USA', THIRD_PARTY),
   stock('canada', 'Canada', PLATFORM_INVENTORY),
   stock('usa', 'USA', PLATFORM_INVENTORY),
-  { key: 'totalAvailable', label: 'Total available units', value: (row) => row.totalAvailable, strong: true },
-  { key: 'inTransit', label: 'Intransit', value: (row) => row.inTransit },
+  { key: 'totalAvailable', label: 'Total available units', value: (row) => row.totalAvailable, strong: true, history: 'total' },
+  { key: 'inTransit', label: 'Intransit', value: (row) => row.inTransit, history: 'in-transit' },
   // Information only: not part of the total available, the pipeline or its cost
   { key: 'samples', label: 'Samples', value: (row) => row.samples, opensSamples: true },
 ]

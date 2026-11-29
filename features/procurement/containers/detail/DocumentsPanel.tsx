@@ -23,6 +23,7 @@ export const DocumentsPanel: React.FC<DocumentsPanelProps> = ({ container, canWr
   const { failure } = useApiFeedback()
   const [uploading, setUploading] = useState(false)
   const [viewing, setViewing] = useState<ContainerDocument | null>(null)
+  const [downloadingAll, setDownloadingAll] = useState(false)
   const canUpload = canWrite && container.permissions.canUpload
   const fileUrl = (document: ContainerDocument) => `/procurement/containers/${container.id}/documents/${document.id}`
 
@@ -56,6 +57,22 @@ export const DocumentsPanel: React.FC<DocumentsPanelProps> = ({ container, canWr
   )
 
   const documents = container.documents
+
+  /** One file after the other: browsers drop downloads that start all at once. */
+  const downloadAll = async () => {
+    setDownloadingAll(true)
+    try {
+      for (const document of documents) {
+        await downloadApiFile(fileUrl(document), document.originalName)
+        await new Promise((resolve) => setTimeout(resolve, 300))
+      }
+    } catch (error) {
+      failure(error, 'Could not download all the files')
+    } finally {
+      setDownloadingAll(false)
+    }
+  }
+
   const shown = documents.slice(0, SUMMARY_ROWS)
 
   return (
@@ -65,6 +82,13 @@ export const DocumentsPanel: React.FC<DocumentsPanelProps> = ({ container, canWr
         count={documents.length}
         modalTitle="Documents"
         hasMore={documents.length > 0}
+        modalAction={
+          documents.length > 1 ? (
+            <Button type="button" size="sm" variant="outline" disabled={downloadingAll} onClick={() => void downloadAll()}>
+              {downloadingAll ? 'Downloading…' : `Download all (${documents.length})`}
+            </Button>
+          ) : null
+        }
         action={
           canUpload ? (
             <Button type="button" size="sm" variant="outline" onClick={() => setUploading(true)}>

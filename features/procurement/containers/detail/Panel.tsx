@@ -40,6 +40,8 @@ interface ExpandablePanelProps extends Omit<PanelProps, 'children' | 'footer' | 
   modalTitle: string
   /** False when there is nothing more than the summary shows (hides the More button). */
   hasMore?: boolean
+  /** Shown at the top of the modal, e.g. a "Download all" button. */
+  modalAction?: React.ReactNode
   /** The full detail, shown in a modal when "More" is clicked. */
   children: React.ReactNode
 }
@@ -48,7 +50,7 @@ interface ExpandablePanelProps extends Omit<PanelProps, 'children' | 'footer' | 
  * A fixed-height panel of a container's overview: major stats by default, the full detail behind "More" in a modal,
  * so the row of panels under an expanded container stays short however much it holds.
  */
-export const ExpandablePanel: React.FC<ExpandablePanelProps> = ({ summary, modalTitle, hasMore = true, children, className, ...panel }) => {
+export const ExpandablePanel: React.FC<ExpandablePanelProps> = ({ summary, modalTitle, hasMore = true, modalAction, children, className, ...panel }) => {
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -69,7 +71,10 @@ export const ExpandablePanel: React.FC<ExpandablePanelProps> = ({ summary, modal
         {summary}
       </Panel>
       <Modal isOpen={open} onClose={() => setOpen(false)} title={modalTitle} size="xl">
-        <div className="flex flex-col gap-3">{children}</div>
+        <div className="flex flex-col gap-3">
+          {modalAction && <div className="flex justify-end">{modalAction}</div>}
+          {children}
+        </div>
       </Modal>
     </>
   )

@@ -12,6 +12,8 @@ interface User {
   name: string | null
   isVerified: boolean
   roles: string[]
+  /** Changes whenever the profile picture does; null / absent when there is none. It is part of the picture's URL. */
+  avatarVersion?: number | null
 }
 
 interface AuthState {
@@ -43,6 +45,13 @@ const authSlice = createSlice({
       state.accountId = action.payload.accountId || null
       state.isAuthenticated = true
     },
+    /** The profile picture changed (the realtime `avatar-done` event): the sidebar shows the new one at once. */
+    setAvatarVersion: (state, action: PayloadAction<number | null>) => {
+      if (state.user) state.user.avatarVersion = action.payload
+    },
+    setUserName: (state, action: PayloadAction<string | null>) => {
+      if (state.user) state.user.name = action.payload
+    },
     setAccountId: (state, action: PayloadAction<string | null>) => {
       state.accountId = action.payload
     },
@@ -63,6 +72,8 @@ const authSlice = createSlice({
 
 export const {
   setCredentials,
+  setAvatarVersion,
+  setUserName,
   setAccountId,
   clearCredentials,
   setLoading,

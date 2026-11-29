@@ -36,8 +36,8 @@ export const CHANNEL_SYNC_GROUPS = {
   },
   tiktok: {
     channel: 'tiktok',
-    title: 'TikTok Shop',
-    emptyText: 'No TikTok Shop is connected (no TikTok app key, access token or shop configured).',
+    title: 'TikTok',
+    emptyText: 'No TikTok is connected (no TikTok app key, access token or shop configured).',
   },
 } satisfies Record<string, ChannelSyncGroupConfig>
 
