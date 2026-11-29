@@ -25,8 +25,8 @@ const KIND_SUMMARY: Record<WarehouseEntryKind, string> = {
   units: 'net in our warehouse',
   return: 'added as returns',
   damaged: 'added as damaged',
-  'platform-ca': 'net change at Amazon Canada over the last 90 days (what Amazon has confirmed)',
-  'platform-us': 'net change at Amazon USA over the last 90 days (what Amazon has confirmed)',
+  'platform-ca': 'at Amazon Canada now (what Amazon reports, plus receipts it has not shown yet). Daily movements of the last 90 days follow',
+  'platform-us': 'at Amazon USA now (what Amazon reports, plus receipts it has not shown yet). Daily movements of the last 90 days follow',
   'in-transit': 'on their way: containers sailing to us and shipments Amazon or Walmart has not confirmed yet',
   total: 'available in total',
   pipeline: 'in total, available plus on their way',
@@ -49,7 +49,9 @@ export const WarehouseEntriesModal: React.FC<WarehouseEntriesModalProps> = ({ ta
   const { data = [], isLoading, isError } = useGetWarehouseEntriesQuery({ productId: target?.product.id ?? 0, kind: target?.kind ?? 'damaged' }, { skip: !target })
   const kind = target?.kind ?? 'damaged'
   const label = KIND_LABEL[kind]
-  const units = data.reduce((sum, entry) => sum + entry.units, 0)
+  // A platform count is what Amazon holds now (its current FBA stock) plus receipts it has not shown yet; the ledger days below are movements, not part of the sum
+  const platform = kind === 'platform-ca' || kind === 'platform-us'
+  const units = data.filter((entry) => !platform || !entry.screen.includes('(FBA ledger)')).reduce((sum, entry) => sum + entry.units, 0)
   const signed = kind === 'units' || kind === 'platform-ca' || kind === 'platform-us'
 
   return (
@@ -98,7 +100,7 @@ export const WarehouseEntriesModal: React.FC<WarehouseEntriesModalProps> = ({ ta
                     )}
                     {entry.note && !['units', 'damaged', 'return'].includes(kind) && <span className="block text-xs text-text-muted">{entry.note}</span>}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">
+                  <td className="min-w-[9rem] max-w-none overflow-visible text-clip whitespace-normal break-all px-3 py-2 font-mono text-xs [&_a]:whitespace-normal [&_a]:break-all">
                     {entry.ref && entry.record ? (
                       <NewTabLink href={recordHref(entry.record)} title={`Open this ${entry.record.type} in a new tab`}>
                         {entry.ref}

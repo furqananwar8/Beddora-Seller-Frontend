@@ -130,7 +130,7 @@ export const ChannelSkuPicker: React.FC<ChannelSkuPickerProps> = ({ scope, summa
               onChange={toggleShown}
             />
             <span className="text-text-primary">
-              Select all {shown.length} shown{(data?.totalRecords ?? 0) > shown.length ? ` of ${data?.totalRecords}` : ''}
+              Select all
             </span>
             {full && !allShownOn && <span className="text-text-muted">· graph full ({GRAPH_LIMIT})</span>}
           </label>
