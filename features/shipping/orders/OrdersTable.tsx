@@ -50,16 +50,36 @@ const HEAD = 'px-4 py-3 text-center align-middle text-xs font-medium uppercase t
 const CELL = 'px-4 py-3 text-center align-middle text-sm'
 const MUTED = <span className="text-text-muted">—</span>
 
-/** The first SKU, then "…" when there are more: the drawer (Get details) lists them all. */
-const Skus: React.FC<{ lines: ChannelOrderListItem['lines'] }> = ({ lines }) =>
-  lines.length ? (
-    <span className="mx-auto block max-w-[16rem] truncate font-mono text-xs" title={lines.map((line) => line.sku).join(', ')}>
-      {lines[0].sku}
-      {lines.length > 1 && <span className="text-text-muted"> …</span>}
+const SKU_LINK = 'block truncate font-mono text-xs hover:text-primary-600 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500'
+
+/** The first SKU (opens Channel Inventory on it) with the internal SKU it maps to below (opens Warehouse Inventory); "…" when there are more lines: the drawer lists them all. */
+const Skus: React.FC<{ lines: ChannelOrderListItem['lines']; channel: string; manual: boolean }> = ({ lines, channel, manual }) => {
+  if (!lines.length) return MUTED
+  const [first] = lines
+  const mapped = first.mappedSkus ?? []
+  const channelHref = `/dashboard/inventory/channel-inventory?${new URLSearchParams({ ...(channel === 'amazon' || channel === 'walmart' ? { channel } : {}), search: first.sku })}`
+  return (
+    <span className="mx-auto block max-w-[16rem]" title={lines.map((line) => line.sku).join(', ')}>
+      {manual ? (
+        <span className="block truncate font-mono text-xs">{first.sku}</span>
+      ) : (
+        <a href={channelHref} target="_blank" rel="noopener noreferrer" className={SKU_LINK}>
+          {first.sku}
+          {lines.length > 1 && <span className="text-text-muted"> …</span>}
+        </a>
+      )}
+      {!manual &&
+        (mapped.length ? (
+          <a href={`/dashboard/inventory/warehouse-inventory?${new URLSearchParams({ search: mapped[0] })}`} target="_blank" rel="noopener noreferrer" className={cn(SKU_LINK, 'text-text-muted')} title="Open in warehouse inventory">
+            {mapped[0]}
+            {mapped.length > 1 && ` +${mapped.length - 1}`}
+          </a>
+        ) : (
+          <span className="block text-[11px] italic text-text-muted">No mapped SKU</span>
+        ))}
     </span>
-  ) : (
-    MUTED
   )
+}
 
 /** What the order's tracking columns show: our booking's, else the channel's first package. */
 interface TrackingView {
@@ -251,7 +271,7 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
               </td>
               <td className={`${CELL} whitespace-nowrap`}>{shortDateTime(row.orderDate)}</td>
               <td className={CELL}>
-                <Skus lines={row.lines} />
+                <Skus lines={row.lines} channel={row.channel} manual={row.origin === 'MANUAL'} />
               </td>
               {/* every SKU's units, as the SKU column shows only the first */}
               <td className={`${CELL} tabular-nums`}>{row.lines.reduce((sum, line) => sum + line.quantity, 0)}</td>

@@ -45,6 +45,7 @@ const assigneeSchema = z.discriminatedUnion('kind', [
 
 const schema = z.object({
   isActive: z.boolean(),
+  lateRejecterIds: z.array(z.number()),
   steps: z.array(z.object({ uid: z.string(), completion: z.enum(['ANY', 'ALL', 'PER_GROUP']), assignees: z.array(assigneeSchema).min(1, 'Add at least one person to every step') })).max(10),
 })
 
@@ -58,6 +59,7 @@ const PLATFORM_NAME: Record<AssigneePlatform, string> = { ECOMMERCE: 'Ecommerce'
 
 const valuesOf = (rule: ApprovalRule): Values => ({
   isActive: rule.isActive,
+  lateRejecterIds: rule.lateRejecters.map((person) => person.id),
   steps: rule.steps.map((step, index) => ({
     uid: `s${index}`,
     completion: step.completion,
@@ -110,6 +112,8 @@ const RuleEditor: React.FC<EditorProps> = ({ guard, rule, lookups, readOnly, slo
   const { fields, append, remove, move } = useFieldArray({ control, name: 'steps' })
   const steps = watch('steps')
   const dragFrom = useRef<number | null>(null)
+  const lateIds = watch('lateRejecterIds')
+  const setLateIds = (next: number[]) => setValue('lateRejecterIds', next, { shouldDirty: true })
   const dirty = formState.isDirty
   // Steps that ask different people per brand (opened by the "Different people per brand" option, or because the rule already does)
   const [split, setSplit] = useState<Record<string, boolean>>({})
@@ -121,7 +125,7 @@ const RuleEditor: React.FC<EditorProps> = ({ guard, rule, lookups, readOnly, slo
   let saved = false
   const submit = handleSubmit(async (values) => {
     try {
-      const body = { isActive: true, steps: values.steps.map(({ completion, assignees }) => ({ completion, assignees })) }
+      const body = { isActive: true, lateRejecterIds: values.lateRejecterIds, steps: values.steps.map(({ completion, assignees }) => ({ completion, assignees })) }
       const result = await save({ key: rule.key, body }).unwrap()
       reset(valuesOf(result))
       success(`${rule.label}: rule saved`)
@@ -260,6 +264,30 @@ const RuleEditor: React.FC<EditorProps> = ({ guard, rule, lookups, readOnly, slo
             + Add step
           </Btn>
           <span className="text-xs text-slate-500">Each step can hold several people</span>
+        </div>
+      )}
+
+      {rule.supportsLateReject && (
+        <div className="mt-4 rounded-lg border border-slate-200 bg-white p-4">
+          <p className="text-[13px] font-semibold text-slate-700">Can still reject after approval</p>
+          <p className="mt-1 text-xs text-slate-500">These people keep a Reject button on {rule.where} even once every step approved it. It is refused when the PO&apos;s container has been delivered to the warehouse. They need the access this action asks for.</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {!readOnly && (
+              <AddPicker
+                label="+ Add person"
+                options={lookups.users.filter((user) => !lateIds.includes(user.id)).map((user) => ({ key: `u${user.id}`, label: nameOf(user), hint: 'Person' }))}
+                onAdd={(picked) => setLateIds([...lateIds, ...picked.map((option) => Number(option.key.slice(1)))])}
+                empty="Everyone is already here."
+                width="w-72"
+              />
+            )}
+            {lateIds.map((userId) => (
+              <Chip key={userId} onRemove={readOnly ? undefined : () => setLateIds(lateIds.filter((id) => id !== userId))}>
+                {nameOf(lookups.users.find((user) => user.id === userId) ?? { id: 0, name: 'Unknown person', email: '' })}
+              </Chip>
+            ))}
+            {lateIds.length === 0 && <span className="text-xs text-slate-400">nobody: once approved, it cannot be rejected</span>}
+          </div>
         </div>
       )}
 

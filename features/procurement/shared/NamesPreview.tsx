@@ -48,10 +48,10 @@ export const NamesPreview: React.FC<NamesPreviewProps> = ({ items, title, max = 
           </button>
         )}
       </div>
-      <Modal isOpen={open} onClose={() => setOpen(false)} title={`${title} (${items.length})`} size="sm" closeOnBackdropClick closeOnEscape>
-        <ul className={cn('flex max-h-[60vh] flex-col gap-1 overflow-y-auto text-sm', itemClassName)}>
+      <Modal isOpen={open} onClose={() => setOpen(false)} title={`${title} (${items.length})`} size="md" closeOnBackdropClick closeOnEscape>
+        <ul className={cn('grid max-h-[60vh] grid-cols-2 gap-x-4 gap-y-2 overflow-y-auto text-sm sm:grid-cols-3', itemClassName)}>
           {items.map((item, index) => (
-            <li key={`${item.label}-${index}`}>
+            <li key={`${item.label}-${index}`} className="min-w-0 break-words">
               <Entry item={item} />
             </li>
           ))}

@@ -5,11 +5,12 @@ import {
   useDeleteProcurementPurchaseOrderMutation,
   useMarkPurchaseOrderReadyToShipMutation,
   useRejectPurchaseOrderMutation,
+  useRejectApprovedPurchaseOrderMutation,
   useSetPurchaseOrderLockedMutation,
   useSubmitPurchaseOrderMutation,
 } from '@/services/api/procurement.api'
 
-export type PoAction = 'approve' | 'reject' | 'submit' | 'delete' | 'unlock' | 'lock' | 'readyToShip'
+export type PoAction = 'approve' | 'reject' | 'rejectApproved' | 'submit' | 'delete' | 'unlock' | 'lock' | 'readyToShip'
 
 interface PoRef {
   id: number
@@ -19,6 +20,7 @@ interface PoRef {
 const DONE: Record<PoAction, (poNo: string) => string> = {
   approve: (poNo) => `${poNo} approved and locked`,
   reject: (poNo) => `${poNo} rejected and sent back to draft`,
+  rejectApproved: (poNo) => `${poNo} rejected and sent back to draft`,
   submit: (poNo) => `${poNo} sent for approval`,
   delete: (poNo) => `${poNo} deleted`,
   unlock: (poNo) => `${poNo} unlocked for editing`,
@@ -33,6 +35,7 @@ const DONE: Record<PoAction, (poNo: string) => string> = {
 export function usePoActions() {
   const [approveMutation] = useApprovePurchaseOrderMutation()
   const [rejectMutation] = useRejectPurchaseOrderMutation()
+  const [rejectApprovedMutation] = useRejectApprovedPurchaseOrderMutation()
   const [submitMutation] = useSubmitPurchaseOrderMutation()
   const [deleteMutation] = useDeleteProcurementPurchaseOrderMutation()
   const [lockMutation] = useSetPurchaseOrderLockedMutation()
@@ -47,7 +50,7 @@ export function usePoActions() {
       success(DONE[action](po.poNo))
       return true
     } catch (error) {
-      failure(error, action === 'readyToShip' ? `Could not mark ${po.poNo} Ready to ship` : `Could not ${action} ${po.poNo}`)
+      failure(error, action === 'readyToShip' ? `Could not mark ${po.poNo} Ready to ship` : `Could not ${action === 'rejectApproved' ? 'reject' : action} ${po.poNo}`)
       return false
     } finally {
       setBusy(null)
@@ -57,6 +60,7 @@ export function usePoActions() {
   return {
     approve: (po: PoRef) => run(po, 'approve', () => approveMutation(po.id).unwrap()),
     reject: (po: PoRef, reason: string) => run(po, 'reject', () => rejectMutation({ id: po.id, reason }).unwrap()),
+    rejectApproved: (po: PoRef, reason: string) => run(po, 'rejectApproved', () => rejectApprovedMutation({ id: po.id, reason }).unwrap()),
     submit: (po: PoRef) => run(po, 'submit', () => submitMutation(po.id).unwrap()),
     remove: (po: PoRef) => run(po, 'delete', () => deleteMutation(po.id).unwrap()),
     unlock: (po: PoRef) => run(po, 'unlock', () => lockMutation({ id: po.id, locked: false }).unwrap()),

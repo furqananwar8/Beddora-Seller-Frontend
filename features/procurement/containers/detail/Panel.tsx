@@ -70,11 +70,19 @@ export const ExpandablePanel: React.FC<ExpandablePanelProps> = ({ summary, modal
       >
         {summary}
       </Panel>
-      <Modal isOpen={open} onClose={() => setOpen(false)} title={modalTitle} size="xl">
-        <div className="flex flex-col gap-3">
-          {modalAction && <div className="flex justify-end">{modalAction}</div>}
-          {children}
-        </div>
+      <Modal
+        isOpen={open}
+        onClose={() => setOpen(false)}
+        size="xl"
+        // the title row stays put (with the close button) while only the body scrolls under it
+        header={
+          <div className="flex items-center justify-between gap-3 border-b border-border pb-3 pr-10">
+            <h2 className="text-section-title">{modalTitle}</h2>
+            {modalAction}
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-3 pt-3">{children}</div>
       </Modal>
     </>
   )

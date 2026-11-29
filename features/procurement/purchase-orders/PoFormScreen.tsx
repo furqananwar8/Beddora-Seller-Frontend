@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ConfirmDialog } from '@/components/confirm-dialog/ConfirmDialog'
+import { ReasonDialog } from '@/components/reason-dialog/ReasonDialog'
 import { Container } from '@/components/layout'
 import { FormActions } from '@/components/form-actions/FormActions'
 import { useRealtime } from '@/components/realtime/RealtimeProvider'
@@ -94,6 +95,7 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
   const [saving, setSaving] = useState<'save' | 'submit' | null>(null)
   const [confirmClose, setConfirmClose] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [rejectingApproved, setRejectingApproved] = useState(false)
 
   const isNew = purchaseOrderId === undefined
   const editable = isNew ? canWrite : Boolean(po?.can.edit)
@@ -266,6 +268,11 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
                   Ready To Ship
                 </Button>
               )}
+              {po.can.rejectApproved && (
+                <Button type="button" size="sm" variant="outline" className="text-danger-600" isLoading={decisions.busy?.action === 'rejectApproved'} onClick={() => setRejectingApproved(true)}>
+                  Reject PO
+                </Button>
+              )}
               {po.can.unlock && (
                 <Button type="button" size="sm" variant="outline" isLoading={decisions.busy?.action === 'unlock'} onClick={() => void decisions.unlock(po)}>
                   Unlock for editing
@@ -315,6 +322,24 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
       >
         <p>This PO is deleted for good, with its lines and timeline. A PO with a packaging list attached cannot be deleted.</p>
       </ConfirmDialog>
+
+      {po && (
+        <ReasonDialog
+          isOpen={rejectingApproved}
+          title={`Reject ${po.poNo}?`}
+          description="It is already approved. Rejecting sends it back to draft and it must be submitted and approved again. This is refused once its container has been delivered to the warehouse."
+          confirmLabel="Reject PO"
+          placeholder="e.g. Supplier cancelled the order"
+          minLength={3}
+          submitting={decisions.busy?.action === 'rejectApproved'}
+          onConfirm={async (reason) => {
+            const done = await decisions.rejectApproved(po, reason)
+            if (done) setRejectingApproved(false)
+            return done
+          }}
+          onClose={() => setRejectingApproved(false)}
+        />
+      )}
 
       <ConfirmDialog isOpen={confirmClose} title={`Close ${po?.poNo ?? 'PO'}`} confirmLabel="Close PO" tone="danger" busy={toggling} onConfirm={() => void changeOpen(false)} onClose={() => setConfirmClose(false)}>
         <p>A closed PO takes no new packaging lists or payments and stops ERD reminders. Units not packed yet can move to a new PO with “Create PO from remaining”.</p>

@@ -353,6 +353,8 @@ export interface ChannelOrderLine {
   tax: number | null
   /** The channel's wording. */
   status: string
+  /** Internal SKUs this channel SKU is mapped to; empty when it isn't mapped. Absent on manual shipments. */
+  mappedSkus?: string[]
 }
 
 /** What an order's total is made of. Discounts are negative; tax is null when the channel doesn't report it. */

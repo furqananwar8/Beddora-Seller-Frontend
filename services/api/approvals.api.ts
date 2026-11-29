@@ -58,12 +58,16 @@ export interface ApprovalRule {
   /** What finishing the chain does (PO is approved and locked). */
   outcome: string
   supportsPlatform: boolean
+  /** The rule may name people who can still reject after it was approved. */
+  supportsLateReject: boolean
+  lateRejecters: Array<{ id: number; name: string }>
   isActive: boolean
   steps: Array<{ completion: Completion; assignees: Array<RuleAssignee & { label: string; people: string[] }> }>
 }
 
 export interface RuleBody {
   isActive: boolean
+  lateRejecterIds: number[]
   steps: Array<{ completion: Completion; assignees: RuleAssignee[] }>
 }
 

@@ -2,17 +2,20 @@ import React from 'react'
 import { cn } from '@/utils/cn'
 import type { ChannelId } from '../types'
 
-/** Placeholder marks until the channels' logo assets land: swap the badge for an <img> here and every screen follows. */
-const MARK: Record<ChannelId | 'manual', { initials: string; className: string }> = {
-  walmart: { initials: 'WM', className: 'bg-blue-600 text-white' },
-  amazon: { initials: 'AZ', className: 'bg-amber-500 text-black' },
-  temu: { initials: 'TM', className: 'bg-orange-600 text-white' },
-  manual: { initials: 'MN', className: 'bg-secondary-200 text-secondary-700' },
+/** Logos live in /public/channels, so they are static files served with the app: no outside requests per row. */
+const LOGO: Record<ChannelId, { src: string; label: string }> = {
+  walmart: { src: '/channels/walmart.svg', label: 'Walmart' },
+  amazon: { src: '/channels/amazon.svg', label: 'Amazon' },
+  temu: { src: '/channels/temu.svg', label: 'Temu' },
 }
 
-/** A sales channel's logo. */
-export const ChannelBadge: React.FC<{ channel: ChannelId | 'manual'; className?: string }> = ({ channel, className }) => (
-  <span aria-hidden className={cn('inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[10px] font-bold', MARK[channel].className, className)}>
-    {MARK[channel].initials}
-  </span>
-)
+/** A sales channel's logo; a shipment with no platform picked ('manual') keeps the initials badge. */
+export const ChannelBadge: React.FC<{ channel: ChannelId | 'manual'; className?: string }> = ({ channel, className }) =>
+  channel === 'manual' ? (
+    <span aria-hidden className={cn('inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-secondary-200 text-[10px] font-bold text-secondary-700', className)}>
+      MN
+    </span>
+  ) : (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={LOGO[channel].src} alt="" aria-hidden width={24} height={24} className={cn('h-6 w-6 shrink-0', className)} />
+  )

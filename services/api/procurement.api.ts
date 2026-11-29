@@ -411,7 +411,7 @@ export interface PurchaseOrderDetail {
   /** Set while an approver has unlocked this approved PO for editing; the next save locks it again. */
   unlockedAt: string | null
   unlockedBy: { id: number; name: string | null } | null
-  can: { edit: boolean; addBatch: boolean; setProductionDate: boolean; setArd: boolean; markReadyToShip: boolean; submit: boolean; delete: boolean; decide: boolean; unlock: boolean; lock: boolean; toggleOpen: boolean; createFromRemaining: boolean }
+  can: { edit: boolean; addBatch: boolean; setProductionDate: boolean; setArd: boolean; markReadyToShip: boolean; submit: boolean; delete: boolean; decide: boolean; unlock: boolean; lock: boolean; rejectApproved: boolean; toggleOpen: boolean; createFromRemaining: boolean }
 }
 
 export interface PurchaseOrderBody {
@@ -1518,6 +1518,12 @@ export const procurementApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       invalidatesTags: ['ProcurementPurchaseOrders'],
     }),
+    /** Rejects an already approved PO (people named on the PO approval rule only; refused once its container is delivered). */
+    rejectApprovedPurchaseOrder: b.mutation<PurchaseOrderDetail, { id: number; reason: string }>({
+      query: ({ id, reason }) => ({ url: `/procurement/purchase-orders/${id}/reject-approved`, method: 'POST', body: { reason } }),
+      transformResponse: unwrap,
+      invalidatesTags: ['ProcurementPurchaseOrders'],
+    }),
     /** Tagged with the finance partners so a supplier added in another tab shows up (live via SSE). */
     getSupplierOptions: b.query<SupplierOption[], string | void>({
       query: (search) => ({ url: '/procurement/suppliers/options', params: { search: search || undefined } }),
@@ -1889,6 +1895,7 @@ export const {
   useSetPurchaseOrderOpenMutation,
   useApprovePurchaseOrderMutation,
   useRejectPurchaseOrderMutation,
+  useRejectApprovedPurchaseOrderMutation,
   useSubmitPurchaseOrderMutation,
   useMarkPurchaseOrderReadyToShipMutation,
   useDeleteProcurementPurchaseOrderMutation,
