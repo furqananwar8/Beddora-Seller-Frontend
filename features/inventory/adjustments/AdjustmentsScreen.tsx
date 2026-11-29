@@ -47,7 +47,7 @@ export const AdjustmentsScreen: React.FC = () => {
   const dispatch = useAppDispatch()
   const [page, setPage] = useState(1)
   const defaults = useMemo(() => ({ search: '' }), [])
-  const filters = useStagedFilters(defaults, () => setPage(1))
+  const filters = useStagedFilters(defaults, () => setPage(1), undefined, { persist: true })
   const pageSize = usePageSize(PAGE_SIZE)
   const { data, isLoading, isFetching, isError } = useGetAdjustmentsQuery({ search: filters.applied.search.trim(), page, limit: pageSize })
   const rows = data?.data ?? []

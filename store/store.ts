@@ -35,6 +35,7 @@ import marketplacesReducer from './marketplaces.slice'
 import currenciesReducer from './currencies.slice'
 import amazonReducer from './amazon.slice'
 import skuMapperReducer from './skuMapper.slice'
+import { clearLocalPageStates } from '@/utils/pageState'
 
 const rootReducer = combineReducers({
   [baseApi.reducerPath]: baseApi.reducer,
@@ -79,6 +80,7 @@ sessionListener.startListening({
   actionCreator: clearCredentials,
   effect: (_action, api) => {
     api.dispatch(baseApi.util.resetApiState())
+    clearLocalPageStates()
   },
 })
 
