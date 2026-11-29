@@ -112,7 +112,7 @@ export const SyncManagementTable: React.FC<SyncManagementTableProps> = ({
   };
 
   return (
-    <div className="relative flex flex-col gap-4 md:flex-row md:items-stretch">
+    <div className="relative flex h-full min-h-0 flex-col gap-4 md:flex-row md:items-stretch">
       {isBusy && (
         <div className="absolute inset-0 z-50 flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-lg border bg-white">
           <Spinner size="lg" />
@@ -125,7 +125,7 @@ export const SyncManagementTable: React.FC<SyncManagementTableProps> = ({
       {/* Fixed width, fixed row height; the list scrolls on its own when the channels outgrow the screen */}
       <nav
         aria-label="Channels"
-        className="max-h-[70vh] w-full shrink-0 overflow-y-auto rounded-lg border bg-white shadow-sm md:max-h-[calc(100vh-14rem)] md:w-56"
+        className="max-h-[70vh] w-full shrink-0 overflow-y-auto rounded-lg border bg-white shadow-sm md:h-full md:max-h-none md:min-h-0 md:w-56"
       >
         {groups.map((item) => {
           const isActive = item.id === group.id;
@@ -165,7 +165,7 @@ export const SyncManagementTable: React.FC<SyncManagementTableProps> = ({
       </nav>
 
       {/* Same height as the channel list; scrolls on its own when its syncs outgrow the screen (the date popup is portalled, so it is not clipped) */}
-      <div className="min-w-0 flex-1 md:max-h-[calc(100vh-14rem)] md:overflow-y-auto">
+      <div className="min-w-0 flex-1 md:h-full md:min-h-0 md:overflow-y-auto">
         {group.header}
         <div className="rounded-lg border bg-white shadow-sm">
           <div className="ds-scroll-x">

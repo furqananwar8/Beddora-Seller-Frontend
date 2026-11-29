@@ -20,7 +20,7 @@ interface WarehouseEntriesModalProps {
 const recordHref = (record: NonNullable<WarehouseEntry['record']>) =>
   record.type === 'container' ? CONTAINER_ROUTES.detail(record.id) : record.type === 'order' ? orderSearchHref(record.id) : `/dashboard/inventory/shipments?search=${encodeURIComponent(`SHP-${record.id.padStart(4, '0')}`)}`
 
-const KIND_LABEL: Record<WarehouseEntryKind, string> = { units: 'Units', return: 'Returns', damaged: 'Damaged', 'platform-ca': 'Platform Canada', 'platform-us': 'Platform USA', 'in-transit': 'Intransit', total: 'Total available' }
+const KIND_LABEL: Record<WarehouseEntryKind, string> = { units: 'Units', return: 'Returns', damaged: 'Damaged', 'platform-ca': 'Platform Canada', 'platform-us': 'Platform USA', 'in-transit': 'Intransit', total: 'Total available', pipeline: 'Total' }
 const KIND_SUMMARY: Record<WarehouseEntryKind, string> = {
   units: 'net in our warehouse',
   return: 'added as returns',
@@ -29,6 +29,7 @@ const KIND_SUMMARY: Record<WarehouseEntryKind, string> = {
   'platform-us': 'net change at Amazon USA over the last 90 days (what Amazon has confirmed)',
   'in-transit': 'on their way: containers sailing to us and shipments Amazon or Walmart has not confirmed yet',
   total: 'available in total',
+  pipeline: 'in total, available plus on their way',
 }
 const KIND_EMPTY: Record<WarehouseEntryKind, string> = {
   units: 'No units have moved in or out of the warehouse for this SKU.',
@@ -38,6 +39,7 @@ const KIND_EMPTY: Record<WarehouseEntryKind, string> = {
   'platform-us': 'Amazon USA has reported no stock movement for this SKU in the last 90 days.',
   'in-transit': 'Nothing is on its way for this SKU.',
   total: 'No units are available for this SKU.',
+  pipeline: 'No units are available or on their way for this SKU.',
 }
 
 const WHEN = (iso: string) => new Date(iso).toLocaleString([], { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
@@ -55,7 +57,7 @@ export const WarehouseEntriesModal: React.FC<WarehouseEntriesModalProps> = ({ ta
       {target && (
         <p className="mb-3 text-sm text-text-muted">
           {target.product.name} · {units.toLocaleString('en-CA')} {units === 1 ? 'unit' : 'units'} {KIND_SUMMARY[kind]}
-          {kind === 'total' ? '. Click a line to see what makes it up.' : ', newest first.'}
+          {(kind === 'total' || kind === 'pipeline') ? '. Click a line to see what makes it up.' : ', newest first.'}
         </p>
       )}
       {isLoading ? (

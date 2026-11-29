@@ -48,7 +48,7 @@ export interface WarehouseEntry {
 }
 
 /** The counts that open a history: our warehouse, returns, damaged, what a platform holds, what is on its way, the total available. */
-export type WarehouseEntryKind = 'units' | 'damaged' | 'return' | 'platform-ca' | 'platform-us' | 'in-transit' | 'total'
+export type WarehouseEntryKind = 'units' | 'damaged' | 'return' | 'platform-ca' | 'platform-us' | 'in-transit' | 'total' | 'pipeline'
 
 export interface WarehouseInventoryParams {
   /** YYYY-MM-DD; today when left out. */

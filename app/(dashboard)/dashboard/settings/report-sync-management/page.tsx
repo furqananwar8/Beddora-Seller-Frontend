@@ -111,15 +111,16 @@ export default function ReportSyncManagementPage() {
   }
 
   return (
-    <div className="p-6 max-w-6xl mx-auto font-sans">
+    <div className="mx-auto flex h-full min-h-0 max-w-6xl flex-col overflow-y-auto p-6 font-sans md:overflow-hidden">
       {/* Header */}
-      <div className="mb-6">
+      <div className="mb-4 shrink-0">
         <h1 className="text-2xl font-bold text-gray-900">Report Sync Management</h1>
         <p className="text-sm text-gray-500 mt-1">
           Reset sync start dates, flush pending jobs, and purge cached report keys, so a sync can re-run from an earlier date.
         </p>
       </div>
 
+      <div className="min-h-0 flex-1">
       <SyncManagementTable
         isBusy={isBusy}
         busyText={busyText}
@@ -141,9 +142,10 @@ export default function ReportSyncManagementPage() {
           })),
         ]}
       />
+      </div>
 
       {/* Footer Action */}
-      <div className="mt-6 flex justify-end">
+      <div className="mt-4 flex shrink-0 justify-end">
         <button
           onClick={handleApplyResetWithToast}
           disabled={isBusy}

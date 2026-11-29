@@ -65,6 +65,20 @@ export const ChannelSkuPicker: React.FC<ChannelSkuPickerProps> = ({ scope, summa
     if (removed.length > 0) onRemove(removed)
   }
 
+  // "Select all" works on what the list shows (the search and status tab): the graph holds at most GRAPH_LIMIT SKUs, so it fills up to that
+  const shown = data?.data ?? []
+  const selectable = shown.filter((row) => !onGraphKeys.has(row.key) && !locked.has(row.key))
+  const allShownOn = shown.length > 0 && shown.every((row) => onGraphKeys.has(row.key))
+  const toggleShown = () => {
+    if (allShownOn) {
+      const removable = shown.filter((row) => !locked.has(row.key)).map((row) => row.key)
+      if (removable.length > 0) onRemove(removable)
+    } else {
+      const room = Math.max(0, GRAPH_LIMIT - onGraph.length)
+      if (room > 0 && selectable.length > 0) onAdd(selectable.slice(0, room))
+    }
+  }
+
   const tabOptions: TabOption[] = [
     { value: 'all', name: 'All', count: summary?.total },
     { value: 'mapped', name: 'Mapped', count: summary?.mapped },
@@ -107,6 +121,19 @@ export const ChannelSkuPicker: React.FC<ChannelSkuPickerProps> = ({ scope, summa
       doneLabel={false}
       footer={(close) => (
         <div className="space-y-2 p-1">
+          <label className={`flex items-center gap-2 px-1 text-xs ${selectable.length === 0 ? 'opacity-50' : 'cursor-pointer'}`}>
+            <input
+              type="checkbox"
+              className="h-4 w-4 rounded border-border"
+              checked={allShownOn}
+              disabled={selectable.length === 0 && !allShownOn}
+              onChange={toggleShown}
+            />
+            <span className="text-text-primary">
+              Select all {shown.length} shown{(data?.totalRecords ?? 0) > shown.length ? ` of ${data?.totalRecords}` : ''}
+            </span>
+            {full && !allShownOn && <span className="text-text-muted">· graph full ({GRAPH_LIMIT})</span>}
+          </label>
           <SegmentedToggle<Tab>
             ariaLabel="Mapping status"
             value={tab}

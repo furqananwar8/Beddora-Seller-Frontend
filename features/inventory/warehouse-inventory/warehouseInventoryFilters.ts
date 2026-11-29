@@ -46,7 +46,7 @@ export const PLACE_TONE: Record<string, PlaceTone> = { 'Our Warehouse': 'warehou
 
 /** Header and cell classes of a place: the same colour runs down the column. */
 export const TONE_CLASSES: Record<PlaceTone, { header: string; cell: string }> = {
-  warehouse: { header: 'bg-primary-50 text-primary-800', cell: 'bg-primary-50/40' },
+  warehouse: { header: 'bg-blue-50 text-blue-800', cell: 'bg-blue-50/40' },
   'third-party': { header: 'bg-warning-50 text-warning-800', cell: 'bg-warning-50/40' },
   platform: { header: 'bg-success-50 text-success-800', cell: 'bg-success-50/40' },
 }
@@ -74,6 +74,8 @@ export const FIGURE_COLUMNS: FigureColumn[] = [
   { key: 'inTransit', label: 'Intransit', value: (row) => row.inTransit, history: 'in-transit' },
   // Information only: not part of the total available, the pipeline or its cost
   { key: 'samples', label: 'Samples', value: (row) => row.samples, opensSamples: true },
+  // Total available plus what is on its way (samples are not part of it)
+  { key: 'totalPipeline', label: 'Total', value: (row) => row.totalPipeline, strong: true, history: 'pipeline' },
 ]
 
 export { headerGroups } from '@/utils/headerGroups'
