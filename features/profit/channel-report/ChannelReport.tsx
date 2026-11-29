@@ -38,6 +38,7 @@ import { buildProductRows, countUnlinked, rowBreakdown, type ProductRow } from '
 
 const STORAGE_KEY = 'profit-channel-report-preset'
 const DEFAULT_MARKETPLACES = ['Amazon.ca']
+const TIKTOK_DEFAULT_MARKETPLACES = ['Amazon.com']
 const CURRENCY_OPTIONS = [
   { value: 'CAD', label: 'CAD' },
   { value: 'USD', label: 'USD' },
@@ -89,10 +90,13 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
   const [appliedSelection, setAppliedChannels] = useState<ChannelId[] | null>(null)
   const draftChannels = draftSelection ?? connectedChannels
   const appliedChannels = appliedSelection ?? connectedChannels
-  const [draftMarketplaces, setDraftMarketplaces] = useState<string[]>(DEFAULT_MARKETPLACES)
-  const [appliedMarketplaces, setAppliedMarketplaces] = useState<string[]>(DEFAULT_MARKETPLACES)
-  const [draftCurrency, setDraftCurrency] = useState<CurrencyCode>('CAD')
-  const [appliedCurrency, setAppliedCurrency] = useState<CurrencyCode>('CAD')
+  // TikTok syncs the US shop only, so its tab opens on the US marketplace and USD
+  const defaultMarketplaces = channel === 'tiktok' ? TIKTOK_DEFAULT_MARKETPLACES : DEFAULT_MARKETPLACES
+  const defaultCurrency: CurrencyCode = channel === 'tiktok' ? 'USD' : 'CAD'
+  const [draftMarketplaces, setDraftMarketplaces] = useState<string[]>(defaultMarketplaces)
+  const [appliedMarketplaces, setAppliedMarketplaces] = useState<string[]>(defaultMarketplaces)
+  const [draftCurrency, setDraftCurrency] = useState<CurrencyCode>(defaultCurrency)
+  const [appliedCurrency, setAppliedCurrency] = useState<CurrencyCode>(defaultCurrency)
 
   const [searchTerm, setSearchTerm] = useState('')
   const debouncedSearch = useDebounce(searchTerm, 300)
@@ -401,13 +405,15 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
               </div>
 
               <div className="flex items-center gap-3 flex-wrap">
-                <ChannelMultiSelect
-                  prefix="Channel:"
-                  channels={appliedChannels}
-                  value={tableFilterValue}
-                  onChange={handleTableFilterChange}
-                  extraOptions={[UNLINKED_OPTION]}
-                />
+                {multiChannel && (
+                  <ChannelMultiSelect
+                    prefix="Channel:"
+                    channels={appliedChannels}
+                    value={tableFilterValue}
+                    onChange={handleTableFilterChange}
+                    extraOptions={[UNLINKED_OPTION]}
+                  />
+                )}
                 <div className="flex items-center gap-2">
                   <RowActionsMenu
                     label="products table"
