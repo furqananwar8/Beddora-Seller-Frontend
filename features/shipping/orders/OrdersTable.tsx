@@ -141,7 +141,7 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
   if (isLoading)
     return (
       <div className="flex justify-center p-12">
-        <Spinner size="lg" />
+        <Spinner />
       </div>
     )
   if (isError) return <p className="p-8 text-center text-sm text-danger-600">Could not load the orders.</p>
