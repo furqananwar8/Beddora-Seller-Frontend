@@ -18,7 +18,7 @@ import { SectionCard } from '../../shared/Card'
 import { Breakdown, TAG_CLASS } from '../../create/RateRow'
 import { tagRates, TAG_LABEL } from '../../create/rateRanking'
 import { CarrierLogo } from '../../shared/CarrierLogo'
-import { UNITS } from '../../create/shipmentForm'
+import { UNITS, type UnitSystem } from '../../create/shipmentForm'
 import { WizardStepper } from '../../create/WizardStepper'
 import { INCOTERM_META, money, ORDERS_LIST_HREF, shortDay, SKU_MAPPER_HREF, transitDays } from '../../shippingMeta'
 import { cn } from '@/utils/cn'
@@ -151,7 +151,7 @@ const PackageEditor: React.FC<{ row: BulkRow; bulk: BulkBook }> = ({ row, bulk }
       <div className="text-sm">
         <p className="mb-2 font-medium text-text-primary">{several ? `Whole booking (${row.unitNos.length} quantity)` : unitsLabel(row.unitNos)}</p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <PackageWithCarton pkg={values.pkg} units={values.units} name={`${bookingNote(row)} ${unitsLabel(row.unitNos)}`} onChange={(next) => bulk.setPackage(row.key, next)} />
+          <PackageWithCarton pkg={values.pkg} units={values.units} name={`${bookingNote(row)} ${unitsLabel(row.unitNos)}`} preferred={bulk.unitPref} onChange={(next) => bulk.setPackage(row.key, next)} />
           {bulk.pkgOf[row.key] ? (
             <button type="button" onClick={() => bulk.resetPackage(row.key)} className="whitespace-nowrap text-xs text-primary-600 underline">
               Reset to the products&apos; size
@@ -425,6 +425,17 @@ const ReviewStep: React.FC<{ bulk: BulkBook; onNext: () => void }> = ({ bulk, on
                 onChange={(option) => bulk.setDefaults({ ...defaults, signature: option.value === 'yes' })}
                 getKey={(option) => option.value}
                 getLabel={(option) => option.label}
+              />
+            </FormField>
+            <FormField label="Package units" htmlFor="bulk-units">
+              <SegmentedToggle<UnitSystem>
+                ariaLabel="Package units for every booking"
+                value={bulk.unitPref}
+                onChange={bulk.setUnitPref}
+                options={[
+                  { value: 'METRIC', label: 'cm / kg' },
+                  { value: 'IMPERIAL', label: 'in / lb' },
+                ]}
               />
             </FormField>
           </div>
@@ -855,7 +866,7 @@ const ConfirmStep: React.FC<{ bulk: BulkBook; onBack: () => void; onBook: () => 
 }
 
 /** Step 4: each order's own result as its background booking finishes. */
-const BookingStep: React.FC<{ bulk: BulkBook; onDone: () => void }> = ({ bulk, onDone }) => {
+const BookingStep: React.FC<{ bulk: BulkBook; onDone: () => void; onSwitchAddressType: (orderKey: string) => void }> = ({ bulk, onDone, onSwitchAddressType }) => {
   const [printing, setPrinting] = useState<number[] | null>(null)
   const rows = bulk.priced
   const booked = rows.filter((row) => row.work.book?.status === 'booked')
@@ -911,7 +922,14 @@ const BookingStep: React.FC<{ bulk: BulkBook; onDone: () => void }> = ({ bulk, o
                             {result?.status === 'booked' ? (
                               <span className="font-mono text-xs">{result.trackingNumber ?? result.bookingNo}</span>
                             ) : result?.status === 'failed' ? (
-                              <span className="text-danger-600">{result.error}</span>
+                              <>
+                                <span className="text-danger-600">{result.error}</span>
+                                {row.rate?.provider === 'stallion' && (
+                                  <Button size="sm" variant="outline" className="mt-1 block" onClick={() => onSwitchAddressType(row.orderKey)}>
+                                    Set address to {order.detail?.shipTo?.residential ? 'business' : 'residential'} &amp; get rates again
+                                  </Button>
+                                )}
+                              </>
                             ) : (
                               '—'
                             )}
@@ -951,6 +969,19 @@ export const BulkBookScreen: React.FC = () => {
   const canWrite = useAppAbility().can('write', 'shipping:orders')
   const bulk = useBulkBook()
   const [phase, setPhase] = useState<Phase>(0)
+  // Quoting waits for the render that holds the changed address, or it would quote the old one
+  const [requote, setRequote] = useState(false)
+  useEffect(() => {
+    if (!requote) return
+    setRequote(false)
+    void bulk.getRates()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requote])
+  const switchAddressType = (orderKey: string) => {
+    bulk.toggleResidential(orderKey)
+    setPhase(1)
+    setRequote(true)
+  }
 
   if (!canWrite) return <Alert variant="info">Booking orders needs the Shipping write permission.</Alert>
   if (bulk.orders.length === 0 && !bulk.loading)
@@ -990,7 +1021,7 @@ export const BulkBookScreen: React.FC = () => {
       {phase === 0 && <ReviewStep bulk={bulk} onNext={() => void go(1)} />}
       {phase === 1 && <RatesStep bulk={bulk} onBack={() => setPhase(0)} onNext={() => void go(2)} />}
       {phase === 2 && <ConfirmStep bulk={bulk} onBack={() => setPhase(1)} onBook={() => void go(3)} />}
-      {phase === 3 && <BookingStep bulk={bulk} onDone={() => router.push(ORDERS_LIST_HREF)} />}
+      {phase === 3 && <BookingStep bulk={bulk} onDone={() => router.push(ORDERS_LIST_HREF)} onSwitchAddressType={switchAddressType} />}
     </>
   )
 }

@@ -32,6 +32,8 @@ interface BookingStepProps {
   onBooked: (shipment: ParcelShipmentDto) => void
   /** 409 QUOTE_EXPIRED: back to Rates, re-quoted. */
   onQuoteExpired: () => void
+  /** Stallion rejects some addresses by their type: flips residential/business and quotes again. */
+  onToggleResidential?: () => void
   /** Booking a channel order: sent with the booking, and the order is marked shipped on its channel. */
   order?: ChannelOrderRef
   /** A manual shipment: the platform and marketplace it is for. */
@@ -61,7 +63,7 @@ const ReviewItem: React.FC<{ label: string; onEdit?: () => void; children: React
 )
 
 /** Step 4: review, label format, price, and Book & buy label. */
-export const BookingStep: React.FC<BookingStepProps> = ({ values, labelFormat: picked, onLabelFormatChange, onGoTo, shipFrom, rate, quoteId, onBooked, onQuoteExpired, order, channel, units: unitNos, onOrderNotBookable, editable = true }) => {
+export const BookingStep: React.FC<BookingStepProps> = ({ values, labelFormat: picked, onLabelFormatChange, onGoTo, shipFrom, rate, quoteId, onBooked, onQuoteExpired, onToggleResidential, order, channel, units: unitNos, onOrderNotBookable, editable = true }) => {
   const { failure, info, success } = useApiFeedback()
   // Booking buys postage, so the button only asks; the booking is started once it is confirmed in the dialog
   const [confirming, setConfirming] = useState(false)
@@ -211,6 +213,11 @@ export const BookingStep: React.FC<BookingStepProps> = ({ values, labelFormat: p
           {failed && !isLoading && !SELF_HANDLED_CODES.includes(failed.error?.code ?? '') && (
             <Alert variant="danger" className="mt-3">
               {failed.error?.message ?? 'The booking did not go through.'} Trying again is safe: it won&apos;t book twice.
+              {rate.provider === 'stallion' && onToggleResidential && (
+                <Button size="sm" variant="outline" className="mt-2 block" onClick={onToggleResidential}>
+                  Set address to {shipTo.residential ? 'business' : 'residential'} &amp; get rates again
+                </Button>
+              )}
             </Alert>
           )}
           <Button className="mt-4 w-full" onClick={() => setConfirming(true)} isLoading={isLoading} disabled={!labelFormat || isLoading}>

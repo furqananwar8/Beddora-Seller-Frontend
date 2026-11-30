@@ -87,6 +87,13 @@ export function useShipmentForm(addresses: ShipFromOption[], { requirePlatform =
     refetch()
   }, [refetch])
 
+  /** Flips the ship-to between residential and business: the quoted request changes, so the rates are fetched again. */
+  const toggleResidential = useCallback(() => {
+    setValue('shipTo.residential', !getValues('shipTo.residential'), { shouldDirty: true })
+    setSelectedRateId(null)
+    setStep(2)
+  }, [getValues, setValue])
+
   /**
    * "Get rates": moves on to the rates only when nothing blocks it (the ship-from's gaps, `blockedReason` from the
    * screen) and every field is valid. Otherwise says so in a toast; the invalid fields are marked on the form.
@@ -145,6 +152,7 @@ export function useShipmentForm(addresses: ShipFromOption[], { requirePlatform =
     stream,
     rate,
     refetchRates,
+    toggleResidential,
   }
 }
 

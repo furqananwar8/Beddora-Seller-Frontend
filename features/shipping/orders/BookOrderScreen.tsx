@@ -162,6 +162,7 @@ export const BookOrderScreen: React.FC = () => {
           editable={false}
           onBooked={setBooked}
           onQuoteExpired={wizard.refetchRates}
+          onToggleResidential={wizard.toggleResidential}
           onOrderNotBookable={backToOrders}
         />
       )}

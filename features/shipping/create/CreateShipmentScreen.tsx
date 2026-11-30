@@ -154,6 +154,7 @@ export const CreateShipmentScreen: React.FC = () => {
           quoteId={stream.quoteId}
           onBooked={setBooked}
           onQuoteExpired={wizard.refetchRates}
+          onToggleResidential={wizard.toggleResidential}
           channel={values.platform.channel && values.platform.market ? { channel: values.platform.channel, market: values.platform.market } : undefined}
         />
       )}

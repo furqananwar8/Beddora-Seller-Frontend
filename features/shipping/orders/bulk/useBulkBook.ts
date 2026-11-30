@@ -12,6 +12,7 @@ import { bulkJobKeys } from '../../bookingAnnounce'
 import { sortRates, tagRates } from '../../create/rateRanking'
 import { streamRates } from '../../useRateStream'
 import type { BookingJobDto, ChannelOrderDetail, ChannelOrderRef, Rate, ShipAddress } from '../../types'
+import type { UnitSystem } from '../../create/shipmentForm'
 import { chunkUnits, defaultPlan, detailForUnits, freeUnitNos, planGroups, unitIsMapped, type BookingPlan } from '../orderUnits'
 import { loadBulkOrders, orderKey } from './bulkSelection'
 import { runPool } from './pool'
@@ -141,6 +142,8 @@ export function useBulkBook() {
   const [details, setDetails] = useState<Record<string, { detail?: ChannelOrderDetail; error?: string }>>({})
   const [work, setWork] = useState<Record<string, RowWork>>({})
   const [shipFromId, setShipFromId] = useState<string | null>(null)
+  /** The unit system every booking's package is shown in; a booking can still switch a field to the other unit. */
+  const [unitPref, setUnitPref] = useState<UnitSystem>('METRIC')
   const [defaults, setDefaults] = useState<ShipmentDefaults>({ incoterm: 'DDP', signature: false, protection: false })
   const [rule, setRule] = useState<{ rule: PickRule; carrier: string }>({ rule: 'CHEAPEST', carrier: '' })
   /** Units per booking for every order (0 = all together), and each order's own override. */
@@ -247,6 +250,15 @@ export function useBulkBook() {
     setShipToOf((current) => ({ ...current, [key]: address }))
     setWork((current) => Object.fromEntries(Object.entries(current).filter(([workKey]) => !workKey.startsWith(`${key}#`))))
   }, [])
+
+  /** Flips the order's customer address between residential and business (Stallion rejects some by type); its old quotes are dropped. */
+  const toggleResidential = useCallback(
+    (key: string) => {
+      const shipTo = orders.find((order) => order.key === key)?.detail?.shipTo
+      if (shipTo) setShipTo(key, { ...shipTo, residential: !shipTo.residential })
+    },
+    [orders, setShipTo]
+  )
 
   /** Every booking: the order's bookings as cut by the stepper or built by hand, each with one package or one per quantity. */
   const plan = useMemo(() => {
@@ -533,6 +545,8 @@ export function useBulkBook() {
     setShipFromId,
     defaults,
     setDefaults,
+    unitPref,
+    setUnitPref,
     rule,
     pickRule,
     splitAll,
@@ -547,6 +561,7 @@ export function useBulkBook() {
     setPackage,
     resetPackage,
     setShipTo,
+    toggleResidential,
     setCustoms,
     setOrderPackage,
     getRates,
