@@ -118,6 +118,8 @@ const ProductThumbnail: React.FC<{ src: string; alt: string }> = ({ src, alt }) 
 export function ProductIdentityCell({ product, isChild = false, isExpanded = false, onToggle, titleInTooltip = false, showUnitStats = true, fbaStock, onFbaStockClick, currency, fullSku = false }: ProductIdentityCellProps) {
   // A parent's per-unit figures blend its children (often 0 when costs sit on the children): each child shows its own
   const isParentRow = !isChild && (product.children?.length ?? 0) > 0
+  // A variation (child, or a SKU on its own row) shows "ASIN · SKU" over its title; a parent or group row shows its ASIN over its title
+  const variantLayout = isChild || (product.children?.length ?? 0) === 0
   const unitStatsShown = showUnitStats && !isParentRow
   const fbaStockLink =
     fbaStock && onFbaStockClick ? (
@@ -154,7 +156,7 @@ export function ProductIdentityCell({ product, isChild = false, isExpanded = fal
     </div>
   ) : (
     <div className={`min-w-0 flex-1 ${fullSku ? 'max-w-[460px] overflow-hidden' : fbaStockLink ? 'max-w-[280px]' : 'max-w-[220px]'}`}>
-      {isChild && (
+      {variantLayout && (
         // A variation, as Sellerboard shows it: "ASIN · SKU xxx" over its title on one line
         <>
           <div className="text-xs text-text-muted mb-0.5 flex gap-1.5 items-center truncate">
@@ -175,7 +177,7 @@ export function ProductIdentityCell({ product, isChild = false, isExpanded = fal
         </>
       )}
 
-      {!isChild && <div className="text-xs text-text-muted mb-1 flex gap-1.5 items-center truncate">
+      {!variantLayout && <div className="text-xs text-text-muted mb-1 flex gap-1.5 items-center truncate">
         <MarketplaceFlag marketplace={product.marketplace} />
         {fullSku ? (
           // One line that follows the column's width, with the whole SKU on hover (the column can be dragged narrower)
@@ -187,14 +189,14 @@ export function ProductIdentityCell({ product, isChild = false, isExpanded = fal
         )}
       </div>}
 
-      {!isChild && product.asin && (
+      {!variantLayout && product.asin && (
         <div className="text-xs text-text-muted mb-1 truncate">
           <span className="font-semibold text-text-primary">ASIN</span>{' '}
           <AmazonLink asin={product.asin} marketplace={product.marketplace}>{product.asin}</AmazonLink>
         </div>
       )}
 
-      {!isChild && !titleInTooltip && (
+      {!variantLayout && !titleInTooltip && (
         <div className="font-medium text-text-primary text-sm mb-1.5 line-clamp-2 break-words">
           {product.productTitle || '-'}
         </div>
@@ -323,7 +325,7 @@ export function ProductIdentityCell({ product, isChild = false, isExpanded = fal
         </button>
       )}
 
-      {titleInTooltip && product.productTitle && !product.groupLabel && !isParentRow && !isChild ? (
+      {titleInTooltip && product.productTitle && !product.groupLabel && !isParentRow && !variantLayout ? (
         <Tooltip content={product.productTitle} side="bottom" multiline className={fullSku ? 'min-w-0 flex-1' : undefined}>
           {identity}
         </Tooltip>
