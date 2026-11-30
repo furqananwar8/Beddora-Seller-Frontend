@@ -15,7 +15,7 @@ import { formatUnits, unitsLabel, ChannelChip } from './ShipmentParts'
 import { nonNegativeNumber } from './numberInput'
 import { ShipFromChoice, ShipFromPicker, shipFromRequest } from './ShipFromPicker'
 import { CHANNEL_ORDER, SHIPMENT_CHANNELS } from './channels'
-import { charge, fitUnits, internalHolders, internalRemaining, overbookings } from './bookingCapacity'
+import { ALLOCATION_CHECKS_PAUSED, charge, fitUnits, internalHolders, internalRemaining, overbookings } from './bookingCapacity'
 
 /**
  * New shipment, per the "Shipment" canvas design: the channel first (Amazon FBA
@@ -219,7 +219,7 @@ const DrawerPanel: React.FC<Omit<CreateShipmentDrawerProps, 'isOpen'>> = ({
   }
 
   const booked = rows.map((r) => ({ ...r, qty: unitsOf(r.product) })).filter((r) => r.qty > 0)
-  const shared = overbookings(
+  const shared = ALLOCATION_CHECKS_PAUSED ? {} : overbookings(
     booked.map((r) => ({ productId: r.product.productId, sku: r.product.sku, mapping: r.product.mapping ?? [], units: r.qty })),
     remaining,
     holders,
@@ -236,7 +236,7 @@ const DrawerPanel: React.FC<Omit<CreateShipmentDrawerProps, 'isOpen'>> = ({
           if (!Number.isInteger(upc) || upc < 1) return [r.product.productId, 'Enter units per case']
         }
         const units = unitsOf(r.product)
-        if (units > r.available) return [r.product.productId, `Only ${formatUnits(r.available)} available`]
+        if (!ALLOCATION_CHECKS_PAUSED && units > r.available) return [r.product.productId, `Only ${formatUnits(r.available)} available`]
         if (shared[r.product.productId]) return [r.product.productId, shared[r.product.productId]]
         return null
       })
@@ -439,7 +439,7 @@ const DrawerPanel: React.FC<Omit<CreateShipmentDrawerProps, 'isOpen'>> = ({
               const picked = isPicked(p)
               const blocked = p.eligible === false
               const notice = p.notice
-              const full = available === 0 && !notice
+              const full = !ALLOCATION_CHECKS_PAUSED && available === 0 && !notice
               const error = errors[p.productId]
               const units = unitsOf(p)
               return (

@@ -6,6 +6,12 @@ import type { InboundShipment, PoolMapping } from './types'
  * booking table honest about that; the figures are in internal units, keyed by internal SKU.
  */
 
+/**
+ * Paused: a shipment can be booked past what the Planner allocated (the server keeps what was short).
+ * Set to false to bring the allocation limits back; the backend has the same switch (ALLOCATION_CHECKS_PAUSED).
+ */
+export const ALLOCATION_CHECKS_PAUSED = true
+
 /** Internal units each internal SKU still has free: what the channel allocated, less what open shipments already hold. */
 export function internalRemaining(mappings: PoolMapping[], openShipments: InboundShipment[]): Map<string, number> {
   const left = new Map<string, number>()
