@@ -613,6 +613,12 @@ export const SellerboardProductsTable: React.FC<
       }
     }, [activeProducts, searchTerm])
 
+    // A marketplace group opens with its products showing, as in Sellerboard
+    useEffect(() => {
+      const marketplaceKeys = (activeProducts ?? []).filter((product) => product.groupType === 'marketplace').map((product) => rowKeyOf(product))
+      if (marketplaceKeys.length > 0) setExpandedRows((previous) => new Set([...previous, ...marketplaceKeys]))
+    }, [activeProducts])
+
     const [productStat, setProductStat] = useState<{
       data: StatModalData
       anchorRect: DOMRect

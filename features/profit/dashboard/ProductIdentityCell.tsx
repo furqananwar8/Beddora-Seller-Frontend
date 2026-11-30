@@ -7,7 +7,7 @@ import { isReorderSoon } from './components/FbaStockPopover'
 import { MarketplaceFlag } from '@/components/marketplace-flag/MarketPlaceFlag'
 import { Tooltip } from '@/design-system/tooltips'
 import { formatCurrency, formatMoneyIn } from '@/utils/format'
-import { amazonProductUrl } from '@/utils/marketplaces'
+import { amazonProductUrl, marketplaceName } from '@/utils/marketplaces'
 
 /** The product fields the cell shows (a ProductProfitBreakdown row has them all). */
 export interface ProductIdentity {
@@ -22,6 +22,7 @@ export interface ProductIdentity {
   promoRebates?: number
   /** Set on a group row other than a parent (brand, supplier, ...): the group's name. */
   groupLabel?: string
+  groupType?: string
   children?: unknown[]
 }
 
@@ -136,10 +137,12 @@ export function ProductIdentityCell({ product, isChild = false, isExpanded = fal
         FBA stock{fbaStock.regions > 1 ? ` (${fbaStock.regions} regions)` : ''}: {fbaStock.fbaStock.toLocaleString('en-CA')}
       </button>
     ) : null
+  const isMarketplaceGroup = product.groupType === 'marketplace' && !!product.marketplace
   const details = product.groupLabel ? (
     <div className="min-w-0 flex-1 max-w-[220px]">
-      <div className="font-medium text-text-primary text-sm mb-1 truncate">{product.groupLabel}</div>
-      <div className="text-xs text-text-muted">{product.children?.length ?? 0} products</div>
+      <div className="font-medium text-text-primary text-sm truncate">{isMarketplaceGroup ? marketplaceName(product.marketplace) : product.groupLabel}</div>
+      {/* A marketplace is the flag and its name, as Sellerboard shows it; the other groups say how many products they hold */}
+      {!isMarketplaceGroup && <div className="text-xs text-text-muted mt-1">{product.children?.length ?? 0} products</div>}
     </div>
   ) : isParentRow ? (
     // A parent is the listing, not a SKU: its ASIN (linked) over its own title, as Sellerboard shows it
@@ -265,10 +268,12 @@ export function ProductIdentityCell({ product, isChild = false, isExpanded = fal
     <div className={`flex items-start gap-3 ${fullSku ? 'min-w-0 flex-1' : 'min-w-[280px]'}`}>
       <div
         className={`w-12 h-12 rounded flex items-center justify-center flex-shrink-0 overflow-hidden ${
-          product.imageUrl ? '' : 'bg-surface-secondary'
+          product.imageUrl || isMarketplaceGroup ? '' : 'bg-surface-secondary'
         }`}
       >
-        {product.imageUrl ? (
+        {isMarketplaceGroup ? (
+          <MarketplaceFlag marketplace={product.marketplace} className="!w-8 !h-6" />
+        ) : product.imageUrl ? (
           <ProductThumbnail src={product.imageUrl} alt={product.productTitle || product.sku || 'Product'} />
         ) : (
           <svg

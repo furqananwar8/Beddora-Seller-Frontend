@@ -23,3 +23,9 @@ export const marketplaceCodesParam = (marketplaceIds: string[]): string | undefi
 /** The country code (CA, US...) when exactly one marketplace is picked; undefined for none or several. */
 export const singleMarketplaceCode = (marketplaceIds: string[]): string | undefined =>
   marketplaceIds.length === 1 ? MARKETPLACES.find((marketplace) => marketplace.id === marketplaceIds[0])?.code : undefined
+
+/** The marketplace's id as Amazon names it (CA → Amazon.ca); a code that is not known is returned as given. */
+export const marketplaceName = (marketplace?: string | null): string => {
+  const key = String(marketplace ?? '').trim().toLowerCase()
+  return MARKETPLACES.find((item) => [item.id, item.name, item.code, item.domain].some((value) => value.toLowerCase() === key))?.id ?? String(marketplace ?? '')
+}
