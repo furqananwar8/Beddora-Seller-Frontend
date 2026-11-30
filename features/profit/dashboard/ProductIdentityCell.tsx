@@ -139,9 +139,43 @@ export function ProductIdentityCell({ product, isChild = false, isExpanded = fal
       <div className="font-medium text-text-primary text-sm mb-1 truncate">{product.groupLabel}</div>
       <div className="text-xs text-text-muted">{product.children?.length ?? 0} products</div>
     </div>
+  ) : isParentRow ? (
+    // A parent is the listing, not a SKU: its ASIN (linked) over its own title, as Sellerboard shows it
+    <div className="min-w-0 flex-1 max-w-[460px] overflow-hidden">
+      <div className="text-xs mb-1 flex gap-1.5 items-center truncate">
+        <MarketplaceFlag marketplace={product.marketplace} />
+        <span className="font-medium text-primary-600">
+          <AmazonLink asin={product.asin} marketplace={product.marketplace}>{product.asin || product.sku}</AmazonLink>
+        </span>
+      </div>
+      <div className="font-medium text-text-primary text-sm line-clamp-2 break-words" title={product.productTitle ?? undefined}>
+        {product.productTitle || '-'}
+      </div>
+    </div>
   ) : (
     <div className={`min-w-0 flex-1 ${fullSku ? 'max-w-[460px] overflow-hidden' : fbaStockLink ? 'max-w-[280px]' : 'max-w-[220px]'}`}>
-      <div className="text-xs text-text-muted mb-1 flex gap-1.5 items-center truncate">
+      {isChild && (
+        // A variation, as Sellerboard shows it: "ASIN · SKU xxx" over its title on one line
+        <>
+          <div className="text-xs text-text-muted mb-0.5 flex gap-1.5 items-center truncate">
+            <MarketplaceFlag marketplace={product.marketplace} />
+            <span className="min-w-0 truncate" title={product.sku}>
+              {product.asin && (
+                <>
+                  <span className="text-primary-600"><AmazonLink asin={product.asin} marketplace={product.marketplace}>{product.asin}</AmazonLink></span>
+                  {' · '}
+                </>
+              )}
+              SKU {product.sku}
+            </span>
+          </div>
+          <div className="text-sm text-text-primary truncate mb-0.5" title={product.productTitle ?? undefined}>
+            {product.productTitle || '-'}
+          </div>
+        </>
+      )}
+
+      {!isChild && <div className="text-xs text-text-muted mb-1 flex gap-1.5 items-center truncate">
         <MarketplaceFlag marketplace={product.marketplace} />
         {fullSku ? (
           // One line that follows the column's width, with the whole SKU on hover (the column can be dragged narrower)
@@ -151,16 +185,16 @@ export function ProductIdentityCell({ product, isChild = false, isExpanded = fal
         ) : (
           <AmazonLink asin={product.asin} marketplace={product.marketplace}>{product.sku}</AmazonLink>
         )}
-      </div>
+      </div>}
 
-      {product.asin && (
+      {!isChild && product.asin && (
         <div className="text-xs text-text-muted mb-1 truncate">
           <span className="font-semibold text-text-primary">ASIN</span>{' '}
           <AmazonLink asin={product.asin} marketplace={product.marketplace}>{product.asin}</AmazonLink>
         </div>
       )}
 
-      {!titleInTooltip && (
+      {!isChild && !titleInTooltip && (
         <div className="font-medium text-text-primary text-sm mb-1.5 line-clamp-2 break-words">
           {product.productTitle || '-'}
         </div>
@@ -289,7 +323,7 @@ export function ProductIdentityCell({ product, isChild = false, isExpanded = fal
         </button>
       )}
 
-      {titleInTooltip && product.productTitle && !product.groupLabel ? (
+      {titleInTooltip && product.productTitle && !product.groupLabel && !isParentRow && !isChild ? (
         <Tooltip content={product.productTitle} side="bottom" multiline className={fullSku ? 'min-w-0 flex-1' : undefined}>
           {identity}
         </Tooltip>
