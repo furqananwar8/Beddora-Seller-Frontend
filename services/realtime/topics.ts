@@ -44,6 +44,8 @@ export const REALTIME_TOPICS: Record<string, TagType[]> = {
   'system.jobs': [],
   /** Redis health, logins, scan locks, tokens and traffic: `useRedisLive` patches the cache itself. */
   'system.redis': [],
+  /** Live view: screen changes and activity lines of the person being watched, sent only to the watcher; `LiveViewScreen` applies them itself. */
+  'system.live-view': [],
   /** A scan session's counts or status changed (one event per matched batch); `SessionDetailScreen` refetches only its own session. */
   'barcode.scan-session': [],
   /** Any stock movement (adjustment, scan, allocation, receipt): the planner, internal inventory and adjustments re-read. */

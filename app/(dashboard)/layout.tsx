@@ -14,6 +14,9 @@ import { AiAssistant } from '@/components/ai-assistant'
 import { BarcodeScannerProvider } from '@/features/barcode/BarcodeScannerProvider'
 import { SYSTEM_EMAIL_ROUTE, SYSTEM_MENU_LABEL } from '@/features/system/email/routes'
 import { MONITOR_ROUTE } from '@/features/system/monitor/monitorMeta'
+import { LiveTracker } from '@/features/system/live-view/LiveTracker'
+import { LIVE_VIEW_ROUTE } from '@/features/system/live-view/liveViewMeta'
+import { useGetLiveViewAccessQuery } from '@/services/api/systemLiveView.api'
 import { useGetEmailAccessQuery } from '@/services/api/systemEmail.api'
 import { useGetMonitorAccessQuery } from '@/services/api/systemMonitor.api'
 
@@ -57,6 +60,8 @@ export default function DashboardLayout({
   const canOpenEmail = Boolean(emailAccess?.allowed)
   const { data: monitorAccess } = useGetMonitorAccessQuery()
   const canOpenMonitor = Boolean(monitorAccess?.allowed)
+  const { data: liveViewAccess } = useGetLiveViewAccessQuery()
+  const canOpenLiveView = Boolean(liveViewAccess?.allowed)
   const canOpenLiveReport = LIVE_REPORT_TABS.some((tab) => ability.can('read', liveReportSubject(tab.id)))
 
   const rawNavSections = useMemo(
@@ -379,12 +384,13 @@ export default function DashboardLayout({
             label: SYSTEM_MENU_LABEL,
             subject: 'system',
             action: 'read',
-            allow: canOpenEmail || canOpenMonitor,
-            href: canOpenEmail ? SYSTEM_EMAIL_ROUTE : MONITOR_ROUTE,
+            allow: canOpenEmail || canOpenMonitor || canOpenLiveView,
+            href: canOpenEmail ? SYSTEM_EMAIL_ROUTE : canOpenMonitor ? MONITOR_ROUTE : LIVE_VIEW_ROUTE,
             icon: NavIcons.bell,
             children: [
               { label: 'Email', subject: 'system:email', action: 'read', allow: canOpenEmail, href: SYSTEM_EMAIL_ROUTE },
               { label: 'Jobs & Redis', subject: 'system:monitor', action: 'read', allow: canOpenMonitor, href: MONITOR_ROUTE },
+              { label: 'Live view', subject: 'system:live-view', action: 'read', allow: canOpenLiveView, href: LIVE_VIEW_ROUTE },
             ],
           },
           {
@@ -447,7 +453,7 @@ export default function DashboardLayout({
         ],
       },
     ],
-    [canOpenEmail, canOpenMonitor, canOpenLiveReport]
+    [canOpenEmail, canOpenMonitor, canOpenLiveView, canOpenLiveReport]
   )
 
   // Filter sidebar using EACH item's own action + subject
@@ -660,6 +666,7 @@ export default function DashboardLayout({
           />
           <main className={fitsBelowHeader ? 'ds-content ds-content-fit' : 'ds-content'}>{children}</main>
           <AiAssistant />
+          <LiveTracker />
         </div>
       </div>
       </BarcodeScannerProvider>

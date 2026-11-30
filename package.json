@@ -36,6 +36,7 @@
     "react-signature-canvas": "^1.1.0-alpha.2",
     "recharts": "^2.15.4",
     "redux-persist": "^6.0.0",
+    "rrweb": "^2.0.0-alpha.18",
     "simple-icons": "^16.36.0",
     "styled-jsx": "^5.1.1",
     "tailwind-merge": "^2.2.0",
