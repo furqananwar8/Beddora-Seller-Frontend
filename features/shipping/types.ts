@@ -228,7 +228,7 @@ export interface BookShipmentBody {
 
 /** The platform and marketplace a shipment is for. */
 export interface ShipmentChannelRef {
-  channel: ChannelId
+  channel: PlatformId
   market: 'us' | 'ca'
 }
 
@@ -240,7 +240,7 @@ export interface ParcelShipmentListItem {
   /** From a channel order, or created by hand in Create shipment. */
   source: 'CHANNEL' | 'MANUAL'
   /** The platform and marketplace (a manual shipment records the one it is for). */
-  channel: { channel: ChannelId; market: string | null } | null
+  channel: { channel: PlatformId; market: string | null } | null
   provider: ProviderId
   providerLabel: string
   carrier: string
@@ -294,7 +294,7 @@ export interface ParcelShipmentDto extends ParcelShipmentListItem {
   events: TrackingEvent[]
   /** The channel order this parcel ships, and whether it was marked shipped there. */
   /** Platform and marketplace, whether booked from an order or created manually. */
-  channel: { channel: ChannelId; market: string | null } | null
+  channel: { channel: PlatformId; market: string | null } | null
   channelOrder: (ChannelOrderRef & { sync: ChannelSync; syncMessage: string | null; syncedAt: string | null }) | null
 }
 
@@ -322,6 +322,9 @@ export interface ShipmentSummary {
 /* ─────────────── Channel orders ─────────────── */
 
 export type ChannelId = 'walmart' | 'amazon' | 'temu'
+/** Platforms a manual shipment can be recorded for besides the connected channels (no order feed behind them). */
+export type ManualPlatformId = 'bestbuy' | 'shopify' | 'walmart_retail' | 'tiktok' | 'faire' | 'wayfair'
+export type PlatformId = ChannelId | ManualPlatformId
 /** Marking the order shipped on its channel after booking; SKIPPED while SHIPPING_ENV=sandbox. */
 export type ChannelSync = 'PENDING' | 'SENT' | 'SKIPPED' | 'FAILED'
 /** NOT_READY: the channel hasn't released the order for shipping yet (payment pending). */
@@ -477,7 +480,7 @@ export type OrderOrigin = 'CHANNEL' | 'MANUAL'
 export interface ManualOrderListItem extends Omit<ChannelOrderListItem, 'channel'> {
   origin: 'MANUAL'
   /** The platform it was created for, or "manual" when none was picked. */
-  channel: ChannelId | 'manual'
+  channel: PlatformId | 'manual'
   /** The saved draft behind a DRAFT row (Resume, Delete draft); null once it is a booking. */
   draftId: number | null
 }
@@ -546,7 +549,7 @@ export interface ShipmentDraftSummary {
   /** "DRAFT-000012" */
   draftNo: string
   source: 'MANUAL'
-  channel: { channel: ChannelId; market: string | null } | null
+  channel: { channel: PlatformId; market: string | null } | null
   reference: string | null
   recipient: { name: string | null; city: string | null; province: string | null; country: string | null }
   createdBy: { id: number; name: string } | null

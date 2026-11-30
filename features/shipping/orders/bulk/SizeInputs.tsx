@@ -61,6 +61,7 @@ export const SizeInputs: React.FC<{ pkg: PackageText; units: keyof typeof UNITS;
             setTyped((current) => ({ ...current, [key]: undefined }))
           }}
           options={options.map((option) => ({ value: option, label: option.toLowerCase() }))}
+          variant="primary"
           className="[&>button]:px-1.5 [&>button]:text-xs"
         />
       </label>

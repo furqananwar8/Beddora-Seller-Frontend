@@ -16,7 +16,7 @@ import { DrawerDetail as Detail, DrawerDetails, DrawerSection as Section, SideDr
 import { ProviderLogo } from '../shared/ProviderLogo'
 import { TrackingNumber } from '../shared/TrackingNumber'
 import { TrackingTimeline } from '../shared/TrackingTimeline'
-import { CHANNEL_LABEL, HANDOVER_META, money, orderSearchHref, shortDateTime, STATUS_TONE } from '../shippingMeta'
+import { CHANNEL_LABEL, PLATFORM_LABEL, HANDOVER_META, money, orderSearchHref, shortDateTime, STATUS_TONE } from '../shippingMeta'
 import type { DocumentType, ParcelShipmentDto } from '../types'
 import { CancelShipmentDialog } from './CancelShipmentDialog'
 
@@ -136,7 +136,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({ shipmentId, canWri
               <div className="flex items-center gap-2 text-sm">
                 <ChannelBadge channel={shipment.channel.channel} />
                 <span>
-                  {CHANNEL_LABEL[shipment.channel.channel]} · {shipment.channel.market === 'ca' ? 'Canada' : shipment.channel.market === 'us' ? 'USA' : shipment.channel.market}
+                  {PLATFORM_LABEL[shipment.channel.channel]} · {shipment.channel.market === 'ca' ? 'Canada' : shipment.channel.market === 'us' ? 'USA' : shipment.channel.market}
                   <span className="text-text-muted"> · created manually</span>
                 </span>
               </div>

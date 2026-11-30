@@ -84,7 +84,7 @@ export const shipToSchema = (lane: Lane) =>
  */
 const platformSchema = (required: boolean) =>
   z
-    .object({ channel: z.enum(['', 'walmart', 'amazon', 'temu']), market: z.enum(['', 'us', 'ca']) })
+    .object({ channel: z.enum(['', 'walmart', 'amazon', 'temu', 'bestbuy', 'shopify', 'walmart_retail', 'tiktok', 'faire', 'wayfair']), market: z.enum(['', 'us', 'ca']) })
     .superRefine((platform, ctx) => {
       if (!required) return
       if (!platform.channel) ctx.addIssue({ code: 'custom', path: ['channel'], message: 'Pick the platform' })

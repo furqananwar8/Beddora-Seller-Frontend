@@ -1,6 +1,6 @@
 import React from 'react'
 import { cn } from '@/utils/cn'
-import type { ChannelId } from '../types'
+import type { ChannelId, PlatformId } from '../types'
 
 /** Logos live in /public/channels, so they are static files served with the app: no outside requests per row. */
 const LOGO: Record<ChannelId, { src: string; label: string }> = {
@@ -9,13 +9,16 @@ const LOGO: Record<ChannelId, { src: string; label: string }> = {
   temu: { src: '/channels/temu.svg', label: 'Temu' },
 }
 
-/** A sales channel's logo; a shipment with no platform picked ('manual') keeps the initials badge. */
-export const ChannelBadge: React.FC<{ channel: ChannelId | 'manual'; className?: string }> = ({ channel, className }) =>
-  channel === 'manual' ? (
-    <span aria-hidden className={cn('inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-secondary-200 text-[10px] font-bold text-secondary-700', className)}>
-      MN
-    </span>
-  ) : (
+/** Initials for a shipment with no logo: no platform picked ('manual'), or a platform with no channel feed (Shopify, Faire...). */
+const INITIALS: Record<Exclude<PlatformId, ChannelId> | 'manual', string> = { manual: 'MN', bestbuy: 'BB', shopify: 'SH', walmart_retail: 'WR', tiktok: 'TT', faire: 'FA', wayfair: 'WF' }
+
+/** A sales channel's logo; platforms without one keep the initials badge. */
+export const ChannelBadge: React.FC<{ channel: PlatformId | 'manual'; className?: string }> = ({ channel, className }) =>
+  channel in LOGO ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={LOGO[channel].src} alt="" aria-hidden width={24} height={24} className={cn('h-6 w-6 shrink-0', className)} />
+    <img src={LOGO[channel as ChannelId].src} alt="" aria-hidden width={24} height={24} className={cn('h-6 w-6 shrink-0', className)} />
+  ) : (
+    <span aria-hidden className={cn('inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-secondary-200 text-[10px] font-bold text-secondary-700', className)}>
+      {INITIALS[channel as keyof typeof INITIALS]}
+    </span>
   )

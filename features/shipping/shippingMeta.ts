@@ -1,6 +1,6 @@
 import { format, parseISO } from 'date-fns'
 import type { StatusTone } from '@/components/status-badge/StatusBadge'
-import type { ChannelId, ChannelOrderRef, Fulfillment, Handover, Incoterm, ParcelStatus, PriceBreakdown, ProviderId, Rate } from './types'
+import type { ChannelId, PlatformId, ChannelOrderRef, Fulfillment, Handover, Incoterm, ParcelStatus, PriceBreakdown, ProviderId, Rate } from './types'
 
 export const SHIPPING_BASE = '/dashboard/shipping'
 export const ORDERS_HREF = `${SHIPPING_BASE}/orders`
@@ -25,6 +25,8 @@ export const draftHref = (id: number) => `${CREATE_HREF}&draft=${id}`
 export const PROVIDER_LABEL: Record<ProviderId, string> = { stallion: 'Stallion Express', shippo: 'Shippo', uniuni: 'UniUni', fedex: 'FedEx' }
 export const PROVIDERS = Object.keys(PROVIDER_LABEL) as ProviderId[]
 export const CHANNEL_LABEL: Record<ChannelId, string> = { walmart: 'Walmart', amazon: 'Amazon', temu: 'Temu' }
+/** Every platform a manual shipment can be for: the connected channels, then the ones with no order feed. */
+export const PLATFORM_LABEL: Record<PlatformId, string> = { ...CHANNEL_LABEL, bestbuy: 'Best Buy', shopify: 'Shopify', walmart_retail: 'Walmart Retail', tiktok: 'TikTok', faire: 'Faire', wayfair: 'Wayfair' }
 
 export const STATUS_TONE: Record<ParcelStatus, StatusTone> = {
   BOOKING: 'neutral',

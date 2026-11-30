@@ -432,6 +432,7 @@ const ReviewStep: React.FC<{ bulk: BulkBook; onNext: () => void }> = ({ bulk, on
                 ariaLabel="Package units for every booking"
                 value={bulk.unitPref}
                 onChange={bulk.setUnitPref}
+                variant="primary"
                 options={[
                   { value: 'METRIC', label: 'cm / kg' },
                   { value: 'IMPERIAL', label: 'in / lb' },

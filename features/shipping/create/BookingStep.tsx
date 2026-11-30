@@ -14,7 +14,7 @@ import { SectionCard } from '../shared/Card'
 import { PriceBreakdownTable } from '../shared/PriceBreakdownTable'
 import { CarrierLogo } from '../shared/CarrierLogo'
 import { RadioCards } from '../shared/RadioCards'
-import { CHANNEL_LABEL, INCOTERM_META, money, transitDays } from '../shippingMeta'
+import { PLATFORM_LABEL, INCOTERM_META, money, transitDays } from '../shippingMeta'
 import type { BookingJobDto, ChannelOrderRef, LabelFormat, ParcelShipmentDto, Rate, ShipmentChannelRef } from '../types'
 import { numberOf, UNITS, type WizardStep } from './shipmentForm'
 import type { ShipmentFormValues } from './shipmentSchema'
@@ -140,7 +140,7 @@ export const BookingStep: React.FC<BookingStepProps> = ({ values, labelFormat: p
             <div className="grid gap-4 sm:grid-cols-2">
               {channel && (
                 <ReviewItem label="Sales channel" onEdit={editTo(0)}>
-                  <b>{CHANNEL_LABEL[channel.channel]}</b> · {channel.market === 'us' ? 'USA' : 'Canada'}
+                  <b>{PLATFORM_LABEL[channel.channel]}</b> · {channel.market === 'us' ? 'USA' : 'Canada'}
                 </ReviewItem>
               )}
               <ReviewItem label="From" onEdit={editTo(0)}>

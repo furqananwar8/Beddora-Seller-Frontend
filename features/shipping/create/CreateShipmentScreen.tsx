@@ -9,7 +9,7 @@ import { Spinner } from '@/design-system/loaders'
 import { useApiFeedback } from '@/hooks/useApiFeedback'
 import { useAppAbility } from '@/hooks/useAppAbility'
 import { useDeleteShipmentDraftMutation, useGetShipFromOptionsQuery, useGetShipmentDraftQuery, useSaveShipmentDraftMutation } from '@/services/api/shipping.api'
-import { CHANNEL_LABEL, money, ORDERS_LIST_HREF } from '../shippingMeta'
+import { PLATFORM_LABEL, money, ORDERS_LIST_HREF } from '../shippingMeta'
 import type { ParcelShipmentDto } from '../types'
 import { AddressStep, defaultShipFrom } from './AddressStep'
 import { BookingConfirmed } from './BookingConfirmed'
@@ -98,7 +98,7 @@ export const CreateShipmentScreen: React.FC = () => {
   if (booked) return <BookingConfirmed shipment={booked} onShipmentChange={setBooked} next={{ label: 'Create another shipment', onClick: startOver }} />
 
   const units = UNITS[values.units]
-  const platform = values.platform.channel ? `${CHANNEL_LABEL[values.platform.channel]} ${values.platform.market === 'ca' ? 'Canada' : values.platform.market === 'us' ? 'USA' : ''}`.trim() : null
+  const platform = values.platform.channel ? `${PLATFORM_LABEL[values.platform.channel]} ${values.platform.market === 'ca' ? 'Canada' : values.platform.market === 'us' ? 'USA' : ''}`.trim() : null
   const summaries = [
     shipFrom && values.shipTo.address.city ? `${platform ? `${platform} · ` : ''}${shipFrom.city} → ${values.shipTo.address.city}, ${values.shipTo.address.province}` : null,
     `1 pkg · ${values.pkg.length}×${values.pkg.width}×${values.pkg.height} ${units.length.toLowerCase()} · ${values.pkg.weight} ${units.weight.toLowerCase()} · ${values.incoterm}`,

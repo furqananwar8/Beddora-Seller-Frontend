@@ -42,7 +42,7 @@ export const PackageCard: React.FC<PackageCardProps> = ({ onUnitsChange }) => {
   const notes = [auto.size > 0 && 'Grey = from product', dimWeight !== null && `Dim weight ${dimWeight.toFixed(1)} ${unit.weight.toLowerCase()}`].filter(Boolean)
 
   return (
-    <SectionCard title="Package" subtitle="carton from product, edit on the go" aside={<SegmentedToggle ariaLabel="Units" value={units} onChange={onUnitsChange} options={UNIT_OPTIONS} />}>
+    <SectionCard title="Package" subtitle="carton from product, edit on the go" aside={<SegmentedToggle ariaLabel="Units" value={units} onChange={onUnitsChange} options={UNIT_OPTIONS} variant="primary" />}>
       <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <CartonIllustration length={length} width={width} height={height} unit={unit.length.toLowerCase()} className="mx-auto w-full max-w-[290px]" />
         <div>

@@ -9,8 +9,8 @@ import { cn } from '@/utils/cn'
 import { PhoneField } from '@/components/phone-field/PhoneField'
 import { SearchableSelect } from '@/components/searchable-select/SearchableSelect'
 import { Button } from '@/design-system/buttons'
-import { CHANNEL_LABEL } from '../shippingMeta'
-import type { ShipFromOption } from '../types'
+import { PLATFORM_LABEL } from '../shippingMeta'
+import type { PlatformId, ShipFromOption } from '../types'
 import { SectionCard } from '../shared/Card'
 import { ShipFromFixModal } from '../shared/ShipFromFixModal'
 import { isCrossBorder } from './shipmentRequest'
@@ -182,11 +182,7 @@ interface Choice<T extends string> {
   label: string
 }
 
-const PLATFORMS: Choice<Exclude<ShipmentFormValues['platform']['channel'], ''>>[] = [
-  { value: 'walmart', label: CHANNEL_LABEL.walmart },
-  { value: 'amazon', label: CHANNEL_LABEL.amazon },
-  { value: 'temu', label: CHANNEL_LABEL.temu },
-]
+const PLATFORMS: Choice<Exclude<ShipmentFormValues['platform']['channel'], ''>>[] = (Object.keys(PLATFORM_LABEL) as PlatformId[]).map((value) => ({ value, label: PLATFORM_LABEL[value] }))
 
 const MARKETPLACES: Choice<Exclude<ShipmentFormValues['platform']['market'], ''>>[] = [
   { value: 'us', label: 'USA' },
