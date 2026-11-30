@@ -252,6 +252,7 @@ export interface PurchaseOrderListParams extends PageParams {
   paymentStatuses?: PaymentState[]
   etdAlerts?: Array<Exclude<EtdAlertLevel, 'NONE'>>
   colors?: string[]
+  supplierIds?: number[]
   etdFrom?: string
   etdTo?: string
   open?: 'ALL' | 'OPEN' | 'CLOSED'
@@ -460,9 +461,10 @@ export interface PoLastPurchase {
   poNo: string
 }
 
-/** Supplier, product and SKU have no box of their own: the search covers them. */
+/** Product and SKU have no box of their own: the search covers them. */
 export interface PoFilterOptions {
   colors: string[]
+  suppliers: Array<{ id: number; name: string }>
 }
 
 export interface SupplierOption extends SupplierRef {
@@ -1403,7 +1405,7 @@ export const procurementApi = baseApi.injectEndpoints({
 
     /* purchase orders */
     getProcurementPurchaseOrders: b.query<Page<PurchaseOrderListItem>, PurchaseOrderListParams>({
-      query: ({ search, destinations, statuses, paymentStatuses, etdAlerts, colors, ...params }) => ({
+      query: ({ search, destinations, statuses, paymentStatuses, etdAlerts, colors, supplierIds, ...params }) => ({
         url: '/procurement/purchase-orders',
         params: {
           ...params,
@@ -1413,6 +1415,7 @@ export const procurementApi = baseApi.injectEndpoints({
           paymentStatuses: csv(paymentStatuses),
           etdAlerts: csv(etdAlerts),
           colors: csv(colors),
+          supplierIds: csv(supplierIds),
         },
       }),
       providesTags: ['ProcurementPurchaseOrders'],

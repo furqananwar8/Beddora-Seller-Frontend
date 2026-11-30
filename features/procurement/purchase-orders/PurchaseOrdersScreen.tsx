@@ -48,6 +48,7 @@ type OpenFilter = 'ALL' | 'OPEN' | 'CLOSED'
 interface Filters extends Record<string, unknown> {
   search: string
   colors: string[]
+  supplierIds: number[]
   destinations: PoDestination[]
   statuses: PoStatus[]
   paymentStatuses: PaymentState[]
@@ -59,6 +60,7 @@ interface Filters extends Record<string, unknown> {
 const DEFAULT_FILTERS: Filters = {
   search: '',
   colors: [],
+  supplierIds: [],
   destinations: [],
   statuses: [],
   paymentStatuses: [],
@@ -111,11 +113,10 @@ export const PurchaseOrdersScreen: React.FC = () => {
   const { applied, draft, setDraft, changed } = filters
   const debouncedSearch = applied.search.trim()
 
-  const { data, isLoading, isFetching, isError } = useGetProcurementPurchaseOrdersQuery({
-    page,
-    limit: pageSize,
-    search: debouncedSearch,
+  // One source for the list query and the export, so they can't drift apart
+  const listFilters = {
     colors: applied.colors,
+    supplierIds: applied.supplierIds,
     destinations: applied.destinations,
     statuses: applied.statuses,
     paymentStatuses: applied.paymentStatuses,
@@ -123,6 +124,13 @@ export const PurchaseOrdersScreen: React.FC = () => {
     etdTo: day(applied.etd.endDate),
     etdAlerts: applied.etdAlerts,
     open: applied.open,
+  }
+
+  const { data, isLoading, isFetching, isError } = useGetProcurementPurchaseOrdersQuery({
+    page,
+    limit: pageSize,
+    search: debouncedSearch,
+    ...listFilters,
   })
   const { data: summary } = useGetProcurementPurchaseOrderSummaryQuery()
   const { data: options, isLoading: loadingOptions } = useGetPurchaseOrderFilterOptionsQuery()
@@ -139,6 +147,8 @@ export const PurchaseOrdersScreen: React.FC = () => {
       failure(error, `Could not ${isOpen ? 'reopen' : 'close'} ${row.poNo}`)
     }
   }
+
+  const supplierOptions: FilterOption<number>[] = (options?.suppliers ?? []).map(({ id, name }) => ({ value: id, label: name }))
 
   const filtered = Boolean(debouncedSearch) || filters.appliedCount > 0
   const box = (key: keyof Filters) => changed.has(key)
@@ -162,17 +172,7 @@ export const PurchaseOrdersScreen: React.FC = () => {
             variant="outline"
             disabled={isExporting}
             onClick={() =>
-              void startExport('xlsx', {
-                search: debouncedSearch || undefined,
-                colors: applied.colors,
-                destinations: applied.destinations,
-                statuses: applied.statuses,
-                paymentStatuses: applied.paymentStatuses,
-                etdFrom: day(applied.etd.startDate),
-                etdTo: day(applied.etd.endDate),
-                etdAlerts: applied.etdAlerts,
-                open: applied.open,
-              })
+              void startExport('xlsx', { search: debouncedSearch || undefined, ...listFilters })
             }
           >
             {isExporting ? 'Exporting…' : 'Export Excel'}
@@ -201,6 +201,11 @@ export const PurchaseOrdersScreen: React.FC = () => {
                 placeholder="PO #, sheet PO #, supplier, contact, product or SKU"
                 className="ds-input ds-input-default rounded-lg"
               />
+            </FormField>
+          </FilterItem>
+          <FilterItem>
+            <FormField label="Supplier" htmlFor="po-supplier">
+              <FilterMultiSelect id="po-supplier" options={supplierOptions} value={draft.supplierIds} onChange={(v) => setDraft('supplierIds', v)} anyLabel="Any supplier" highlighted={box('supplierIds')} loading={loadingOptions} />
             </FormField>
           </FilterItem>
           <FilterItem>
