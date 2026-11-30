@@ -140,8 +140,8 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
   const pageSelectable = rows.filter(isSelectable)
   if (isLoading)
     return (
-      <div className="flex justify-center p-10">
-        <Spinner size="sm" />
+      <div className="flex justify-center p-12">
+        <Spinner size="lg" />
       </div>
     )
   if (isError) return <p className="p-8 text-center text-sm text-danger-600">Could not load the orders.</p>
