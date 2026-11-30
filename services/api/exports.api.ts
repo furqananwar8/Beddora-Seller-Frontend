@@ -14,6 +14,7 @@ export type ExportReport =
   | "sku-binding-history"
   | "purchase-orders"
   | "purchase-order-pdf"
+  | "packaging-list-pdf"
   | "sku-landed"
   | "containers"
   | "container-cost-analysis"

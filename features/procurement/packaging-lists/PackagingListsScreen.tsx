@@ -22,9 +22,9 @@ import { useApiFeedback } from '@/hooks/useApiFeedback'
 import { useAppAbility } from '@/hooks/useAppAbility'
 import { useDeletePackagingListMutation, useGetContainerRequestRecipientsQuery, useGetPackagingListsQuery, useGetPackagingListSummaryQuery, useRequestContainerMutation, type ContainerFilter, type NotifiedPerson, type PackagingListItem, type PackagingListKind } from '@/services/api/procurement.api'
 import { cn } from '@/utils/cn'
-import { downloadApiFile } from '@/utils/downloadFile'
 import { CONTAINER_ROUTES } from '../containers/routes'
 import { NamesPreview } from '../shared/NamesPreview'
+import { usePackagingListPdfDownload } from './usePackagingListPdfDownload'
 import { containerLabel, formatPoNo, newPackagingListHref } from '../shared/poMeta'
 
 const BASE = '/dashboard/procurement/packaging-lists'
@@ -110,13 +110,8 @@ export const PackagingListsScreen: React.FC = () => {
     }
   }
 
-  const download = async (row: PackagingListItem) => {
-    try {
-      await downloadApiFile(`/procurement/packaging-lists/${row.id}/pdf`, `${row.plNo.replace('#', '')}.pdf`)
-    } catch (error) {
-      failure(error, 'Could not download the PDF')
-    }
-  }
+  const { download: downloadPdf } = usePackagingListPdfDownload()
+  const download = (row: PackagingListItem) => downloadPdf(row.id)
 
   const actionsFor = (row: PackagingListItem): RowActionItem[] => {
     // A list in a container has shipped: its lines stay as they are until it is taken out

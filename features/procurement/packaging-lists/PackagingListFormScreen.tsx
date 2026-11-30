@@ -23,12 +23,12 @@ import {
   type PackagingListBody,
 } from '@/services/api/procurement.api'
 import { serverIssues } from '@/utils/apiErrors'
-import { downloadApiFile } from '@/utils/downloadFile'
 import { DESTINATION_LABEL, containerLabel, supplierNames } from '../shared/poMeta'
 import { EMPTY_PLACE, LoadingPlaceFields, type LoadingPlace } from './LoadingPlaceFields'
 import { PackableBatchSelect } from './PackableBatchSelect'
 import { computeLine, EMPTY_LINE, lineKey, newLine, savedLine, toLineBody, type LineValue } from './packingLine'
 import { PackingLinesTable } from './PackingLinesTable'
+import { usePackagingListPdfDownload } from './usePackagingListPdfDownload'
 
 const LIST = '/dashboard/procurement/packaging-lists'
 /** Tentative lists live on the first tab of the Packaging lists screen, final ones on the second. */
@@ -45,6 +45,7 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
   const ability = useAppAbility()
   const canWrite = ability.can('write', 'procurement:packaging-lists')
   const { success, failure } = useApiFeedback()
+  const pdf = usePackagingListPdfDownload()
 
   const isNew = packagingListId === undefined
   const fromPoParam = Number(params.get('purchaseOrderId'))
@@ -368,11 +369,7 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
             {readOnly ? 'Back' : 'Cancel'}
           </Button>
           {existing && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => void downloadApiFile(`/procurement/packaging-lists/${existing.id}/pdf`, `${existing.plNo.replace('#', '')}.pdf`).catch((error) => failure(error, 'Could not download the PDF'))}
-            >
+            <Button type="button" variant="outline" isLoading={pdf.isExporting} onClick={() => pdf.download(existing.id)}>
               Download PDF
             </Button>
           )}

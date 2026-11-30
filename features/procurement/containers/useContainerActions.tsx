@@ -7,12 +7,12 @@ import type { RowActionItem } from '@/components/row-actions-menu/RowActionsMenu
 import { useApiFeedback } from '@/hooks/useApiFeedback'
 import { useAppAbility } from '@/hooks/useAppAbility'
 import { useDeleteContainerMutation, type ContainerItem } from '@/services/api/procurement.api'
-import { downloadApiFile } from '@/utils/downloadFile'
 import { isLockedStatus } from '../shared/poMeta'
 import { MarkFinalModal } from './MarkFinalModal'
 import { PackagingListsModal } from './PackagingListsModal'
 import { ContainerFormModal } from './ContainerFormModal'
 import { CONTAINER_ROUTES } from './routes'
+import { usePackagingListPdfDownload } from '../packaging-lists/usePackagingListPdfDownload'
 
 export const containerHref = CONTAINER_ROUTES.detail
 
@@ -46,13 +46,8 @@ export function useContainerActions() {
   const [editing, setEditing] = useState<ContainerItem | null>(null)
   const [changingList, setChangingList] = useState<ContainerItem | null>(null)
   const [finishing, setFinishing] = useState<ContainerItem | null>(null)
-  const downloadList = async (list: { id: number; plNo: string }) => {
-    try {
-      await downloadApiFile(`/procurement/packaging-lists/${list.id}/pdf`, `${list.plNo.replace('#', '')}.pdf`)
-    } catch (error) {
-      failure(error, 'Could not download the PDF')
-    }
-  }
+  const { download: downloadPdf } = usePackagingListPdfDownload()
+  const downloadList = (list: { id: number }) => downloadPdf(list.id)
 
   const actionsFor = (container: ContainerItem, { onPage = false } = {}): RowActionItem[] => {
     const { permissions } = container
