@@ -6,6 +6,7 @@ import { useScrollLock } from '@/hooks/useScrollLock'
 import { usePagedSearch } from '@/hooks/usePagedSearch'
 import { DrawerButton } from '@/components/allocation-drawer/drawerUi'
 import { PaginationFooter } from '@/components/pagination-footer/PaginationFooter'
+import { ChoiceSelect } from '@/components/choice-select/ChoiceSelect'
 import { cn } from '@/utils/cn'
 import { useGetShipmentPoolQuery, type ChannelConfig } from '@/services/api/inboundShipments.api'
 import { InboundShipment, Marketplace, ReservedPoolItem, ShipmentChannel } from './types'
@@ -295,23 +296,15 @@ const DrawerPanel: React.FC<Omit<CreateShipmentDrawerProps, 'isOpen'>> = ({
               </h2>
               <p className="text-sm text-slate-600">{def.copy.newSubtitle}</p>
             </div>
-            <div className="flex w-full flex-col gap-1 sm:w-[220px]">
-              <label htmlFor="shipment-destination" className="text-[13px] font-medium text-slate-700">
-                Destination
-              </label>
-              <select
+            <div className="w-full sm:w-[220px]">
+              <ChoiceSelect<Marketplace>
                 id="shipment-destination"
+                title="Destination"
                 value={marketplace}
                 disabled={!!submitting}
-                onChange={(e) => patch({ marketplace: e.target.value as Marketplace, book: wfs ? {} : book, inventoryTransfer: false })}
-                className="h-10 !rounded-lg border border-slate-300 bg-white px-3 text-[15px] font-medium focus:outline-none focus:ring-2 focus:ring-slate-300"
-              >
-                {connectedMarketplaces(channel).map((mp) => (
-                  <option key={mp.id} value={mp.id}>
-                    {mp.id}
-                  </option>
-                ))}
-              </select>
+                onChange={(next) => patch({ marketplace: next, book: wfs ? {} : book, inventoryTransfer: false })}
+                options={connectedMarketplaces(channel).map((mp) => ({ value: mp.id as Marketplace, label: mp.id }))}
+              />
             </div>
           </div>
 
