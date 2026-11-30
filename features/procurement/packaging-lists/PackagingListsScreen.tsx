@@ -24,7 +24,6 @@ import { useDeletePackagingListMutation, useGetContainerRequestRecipientsQuery, 
 import { cn } from '@/utils/cn'
 import { downloadApiFile } from '@/utils/downloadFile'
 import { CONTAINER_ROUTES } from '../containers/routes'
-import { AttachContainerModal } from './AttachContainerModal'
 import { NamesPreview } from '../shared/NamesPreview'
 import { containerLabel, formatPoNo, newPackagingListHref } from '../shared/poMeta'
 
@@ -83,7 +82,6 @@ export const PackagingListsScreen: React.FC = () => {
   const { data: summary } = useGetPackagingListSummaryQuery()
 
   const [requesting, setRequesting] = useState<PackagingListItem | null>(null)
-  const [attaching, setAttaching] = useState<PackagingListItem | null>(null)
   const [requestContainer, { isLoading: requestBusy }] = useRequestContainerMutation()
   const [requested, setRequested] = useState<{ plNo: string; containerNo: string; notified: NotifiedPerson[] } | null>(null)
   const { data: willNotify, isLoading: willNotifyLoading } = useGetContainerRequestRecipientsQuery(undefined, { skip: requesting === null })
@@ -126,11 +124,9 @@ export const PackagingListsScreen: React.FC = () => {
     const shipped = row.container && (row.kind === 'FINAL' || row.container.status !== 'BOOKED') ? `In ${containerLabel(row.container)}; its quantities are locked` : undefined
     return [
       { key: 'view', label: 'View packaging list', onSelect: () => router.push(`${BASE}/${row.id}`) },
-      ...(canWrite && row.kind === 'TENTATIVE' ? [{ key: 'convert', label: 'Convert to final', onSelect: () => router.push(`${BASE}/${row.id}?convert=1`) }] : []),
+      ...(canWrite && row.kind === 'TENTATIVE' ? [{ key: 'convert', label: 'Convert to final', onSelect: () => router.push(`${BASE}/${row.id}?convert=1`), disabled: !row.container, disabledReason: 'Request a container first' }] : []),
       ...(canWrite ? [{ key: 'edit', label: 'Edit quantities', onSelect: () => router.push(`${BASE}/${row.id}?edit=1`), disabled: Boolean(shipped), disabledReason: shipped }] : []),
-      // Containers are booked on the Containers screen: a list only asks for one, and stays in it once there
-      ...(canAssign && !row.container ? [{ key: 'attach', label: 'Add to container', onSelect: () => setAttaching(row) }] : []),
-      // Only a tentative list can ask for a container (the placeholder is filled in later; the list is then converted to final)
+            // Only a tentative list can ask for a container (the placeholder is filled in later; the list is then converted to final)
       ...(canAssign && !row.container && row.kind === 'TENTATIVE' ? [{ key: 'request', label: 'Request container', onSelect: () => setRequesting(row) }] : []),
       ...(row.container ? [{ key: 'container', label: `Open ${containerLabel(row.container)}`, onSelect: () => router.push(CONTAINER_ROUTES.detail(row.container!.id)) }] : []),
       { key: 'pdf', label: 'Download PDF', onSelect: () => void download(row) },
@@ -163,7 +159,7 @@ export const PackagingListsScreen: React.FC = () => {
           {summary && (
             <p className="text-sm text-text-muted">
               {kind === 'TENTATIVE'
-                ? `${summary.tentative} tentative ${summary.tentative === 1 ? 'list' : 'lists'} · convert one to final to book it in a container`
+                ? `${summary.tentative} tentative ${summary.tentative === 1 ? 'list' : 'lists'} · request a container for one, then convert it to final`
                 : `${summary.final} packaging ${summary.final === 1 ? 'list' : 'lists'} · ${summary.withoutContainer} without a container`}
             </p>
           )}
@@ -273,7 +269,6 @@ export const PackagingListsScreen: React.FC = () => {
         {data && <PaginationFooter selectablePageSize page={data.page} pageSize={data.limit} totalItems={data.totalRecords} totalPages={data.totalPages} onPageChange={setPage} itemLabel="packaging lists" />}
       </div>
 
-      <AttachContainerModal list={attaching} onClose={() => setAttaching(null)} />
 
       <ConfirmDialog
         isOpen={requesting !== null}
