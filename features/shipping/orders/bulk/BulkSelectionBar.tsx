@@ -8,7 +8,7 @@ import { useApiFeedback } from '@/hooks/useApiFeedback'
 import { useRefreshTrackingMutation } from '@/services/api/shipping.api'
 import { cn } from '@/utils/cn'
 import { BULK_BOOK_HREF } from '../../shippingMeta'
-import type { OrderListItem } from '../../types'
+import type { ChannelId, OrderListItem } from '../../types'
 import { BulkPrintDialog } from './BulkPrintDialog'
 import { BulkVoidDialog } from './BulkVoidDialog'
 import { BULK_LIMIT, canBulkBook, canBulkPrint, canBulkTrack, canBulkVoid, saveBulkOrders } from './bulkSelection'
@@ -78,7 +78,7 @@ export const BulkSelectionBar: React.FC<BulkSelectionBarProps> = ({ rows, canWri
   ]
 
   const getRates = () => {
-    saveBulkOrders(toBook.map(({ channel, market, orderId }) => ({ channel: channel as 'walmart' | 'amazon' | 'temu', market, orderId })))
+    saveBulkOrders(toBook.map(({ channel, market, orderId }) => ({ channel: channel as ChannelId, market, orderId })))
     router.push(BULK_BOOK_HREF)
   }
 

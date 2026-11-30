@@ -321,9 +321,11 @@ export interface ShipmentSummary {
 
 /* ─────────────── Channel orders ─────────────── */
 
-export type ChannelId = 'walmart' | 'amazon' | 'temu'
+/** Sales channels with an order feed: their orders are listed and booked in Shipping. */
+export const CHANNEL_IDS = ['walmart', 'amazon', 'temu', 'shopify'] as const
+export type ChannelId = (typeof CHANNEL_IDS)[number]
 /** Platforms a manual shipment can be recorded for besides the connected channels (no order feed behind them). */
-export type ManualPlatformId = 'bestbuy' | 'shopify' | 'walmart_retail' | 'tiktok' | 'faire' | 'wayfair'
+export type ManualPlatformId = 'bestbuy' | 'walmart_retail' | 'tiktok' | 'faire' | 'wayfair'
 export type PlatformId = ChannelId | ManualPlatformId
 /** Marking the order shipped on its channel after booking; SKIPPED while SHIPPING_ENV=sandbox. */
 export type ChannelSync = 'PENDING' | 'SENT' | 'SKIPPED' | 'FAILED'

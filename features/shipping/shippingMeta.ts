@@ -24,9 +24,9 @@ export const draftHref = (id: number) => `${CREATE_HREF}&draft=${id}`
 
 export const PROVIDER_LABEL: Record<ProviderId, string> = { stallion: 'Stallion Express', shippo: 'Shippo', uniuni: 'UniUni', fedex: 'FedEx' }
 export const PROVIDERS = Object.keys(PROVIDER_LABEL) as ProviderId[]
-export const CHANNEL_LABEL: Record<ChannelId, string> = { walmart: 'Walmart', amazon: 'Amazon', temu: 'Temu' }
+export const CHANNEL_LABEL: Record<ChannelId, string> = { walmart: 'Walmart', amazon: 'Amazon', temu: 'Temu', shopify: 'Shopify' }
 /** Every platform a manual shipment can be for: the connected channels, then the ones with no order feed. */
-export const PLATFORM_LABEL: Record<PlatformId, string> = { ...CHANNEL_LABEL, bestbuy: 'Best Buy', shopify: 'Shopify', walmart_retail: 'Walmart Retail', tiktok: 'TikTok', faire: 'Faire', wayfair: 'Wayfair' }
+export const PLATFORM_LABEL: Record<PlatformId, string> = { ...CHANNEL_LABEL, bestbuy: 'Best Buy', walmart_retail: 'Walmart Retail', tiktok: 'TikTok', faire: 'Faire', wayfair: 'Wayfair' }
 
 export const STATUS_TONE: Record<ParcelStatus, StatusTone> = {
   BOOKING: 'neutral',

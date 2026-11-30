@@ -17,13 +17,13 @@ import { ShipmentStep } from '../create/ShipmentStep'
 import { useShipmentForm } from '../create/useShipmentForm'
 import { ORDER_STEPS, WizardStepper } from '../create/WizardStepper'
 import { FULFILLMENT_META, money, ORDERS_LIST_HREF } from '../shippingMeta'
-import type { ChannelId, ChannelOrderRef, ParcelShipmentDto } from '../types'
+import { CHANNEL_IDS, type ChannelId, type ChannelOrderRef, type ParcelShipmentDto } from '../types'
 import { unmappedLines, valuesFromOrder } from './orderDraft'
 import { detailForUnits, freeUnitNos } from './orderUnits'
 import { OrderProductsCard } from './OrderProductsCard'
 import { OrderSummaryCard } from './OrderSummaryCard'
 
-const CHANNELS: ChannelId[] = ['walmart', 'amazon', 'temu']
+const CHANNELS: readonly ChannelId[] = CHANNEL_IDS
 
 /** `?channel=walmart&market=US&orderId=…`, or null when incomplete. */
 function useOrderRef(): ChannelOrderRef | null {

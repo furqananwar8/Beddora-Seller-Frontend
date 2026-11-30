@@ -21,7 +21,7 @@ import { useAppDispatch } from '@/store/hooks'
 import { cn } from '@/utils/cn'
 import { MARKETPLACES } from '@/utils/marketplaces'
 import { FULFILLMENT_META } from '../shippingMeta'
-import type { ChannelId, ChannelOrderRef, Fulfillment, OrderListItem, OrderOrigin } from '../types'
+import { CHANNEL_IDS, type ChannelId, type ChannelOrderRef, type Fulfillment, type OrderListItem, type OrderOrigin } from '../types'
 import { PrintDialog } from '../print/PrintDialog'
 import { BookingDrawer } from './BookingDrawer'
 import { BulkSelectionBar } from './bulk/BulkSelectionBar'
@@ -66,7 +66,7 @@ function filtersFromAddress(params: URLSearchParams | ReturnType<typeof useSearc
     ...DEFAULT_FILTERS,
     search: params.get('search') ?? '',
     states: csvParam(params.get('states'), Object.keys(FULFILLMENT_META) as Fulfillment[]),
-    channels: csvParam(params.get('channels'), ['walmart', 'amazon', 'temu'] as const),
+    channels: csvParam(params.get('channels'), CHANNEL_IDS),
     countries: csvParam(params.get('countries'), MARKETPLACES.map((marketplace) => marketplace.code)),
     ordered: { startDate: from, endDate: to },
   }
