@@ -652,6 +652,11 @@ export interface PackagingListDetail {
   finalizedAt: string | null
   suppliers: Array<{ id: number; name: string }>
   destination: PoDestination
+  /** Where the goods load from: country code, city (with its province code) and port; set while the list is tentative. */
+  loadingCountry: string | null
+  loadingCity: string | null
+  loadingProvince: string | null
+  portOfLoading: string | null
   createdBy: { id: number; name: string | null }
   createdAt: string
   updatedAt: string
@@ -725,6 +730,10 @@ export interface PackagingListBody {
   batchIds: number[]
   lines: PackagingLineBody[]
   closePurchaseOrderIds: number[]
+  loadingCountry?: string | null
+  loadingCity?: string | null
+  loadingProvince?: string | null
+  portOfLoading?: string | null
   expectedUpdatedAt?: string
 }
 
@@ -1602,6 +1611,10 @@ export const procurementApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       providesTags: ['ProcurementPackagingLists'],
     }),
+    getLoadingPorts: b.query<string[], string>({
+      query: (country) => ({ url: '/procurement/packaging-lists/loading-ports', params: { country } }),
+      transformResponse: unwrap,
+    }),
     getPackagingList: b.query<PackagingListDetail, number>({
       query: (id) => `/procurement/packaging-lists/${id}`,
       transformResponse: unwrap,
@@ -1944,6 +1957,7 @@ export const {
   useGetContainerDetailQuery,
   useUploadContainerDocumentsMutation,
   useGetContainerPortsQuery,
+  useGetLoadingPortsQuery,
   useCreateContainerMutation,
   useUpdateContainerMutation,
   useRequestContainerMutation,
