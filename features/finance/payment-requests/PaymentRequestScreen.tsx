@@ -43,9 +43,6 @@ const STATUS_CHOICES: ReadonlySet<string> = new Set<RequestStatus>(['PENDING_APP
 /** A link may open the list on one choice (`?tab=`); ALL (or anything else) leaves the filter empty. */
 const choicesFromTab = (tab: string | null): string[] => (tab && (PAYMENT_CHOICES.has(tab) || STATUS_CHOICES.has(tab)) ? [tab] : [])
 
-/** No date range: every request, whenever it was raised. */
-const ANY_DATE: DateRangeValue = { startDate: null, endDate: null, presetId: null }
-
 const FILTER_PRESETS: DateRangePreset[] = [
   {
     id: 'thisMonth',
@@ -66,7 +63,8 @@ const FILTER_PRESETS: DateRangePreset[] = [
   { id: 'custom', label: 'Custom', getRange: () => ({ startDate: format(startOfMonth(new Date()), 'yyyy-MM-dd'), endDate: format(new Date(), 'yyyy-MM-dd') }) },
 ]
 
-const THIS_MONTH: DateRangeValue = { ...FILTER_PRESETS[0].getRange(), presetId: 'thisMonth' }
+/** The list opens on every request, whenever it was raised; the picker shows the "All time" preset. */
+const ALL_TIME: DateRangeValue = { startDate: '', endDate: '', presetId: 'all' }
 
 /** Custom range (or preset) to ISO bounds covering whole days; all time sends no bounds. */
 function rangeFor(range: DateRangeValue): { dateFrom?: string; dateTo?: string } {
@@ -84,7 +82,7 @@ interface ListFilters extends Record<string, unknown> {
   dateRange: DateRangeValue
 }
 
-const DEFAULT_FILTERS: ListFilters = { search: '', statuses: [], costCenterIds: [], batched: [], dateRange: THIS_MONTH }
+const DEFAULT_FILTERS: ListFilters = { search: '', statuses: [], costCenterIds: [], batched: [], dateRange: ALL_TIME }
 
 const BATCH_OPTIONS = [
   { value: 'yes', label: 'Batched' },
@@ -128,9 +126,7 @@ export const PaymentRequestScreen: React.FC = () => {
   const canCreateRequests = approverStatus?.canCreateRequests ?? false
 
   // `pickerRange` is what the picker shows while a custom range is being chosen; the staged filter only takes it on the picker's own Apply.
-  // A linked request may be older than this month, so the list then starts without a date range
-  const startRange = highlightId ? ANY_DATE : THIS_MONTH
-  const [pickerRange, setPickerRange] = useState<DateRangeValue>(startRange)
+  const [pickerRange, setPickerRange] = useState<DateRangeValue>(DEFAULT_FILTERS.dateRange)
   const pickerIsCustom = !pickerRange.presetId || pickerRange.presetId === 'custom'
   const [page, setPage] = useState(1)
   const pageSize = usePageSize(PAGE_SIZE)
@@ -140,7 +136,7 @@ export const PaymentRequestScreen: React.FC = () => {
   const [showTypes, setShowTypes] = useState(false)
 
   // A link can start the list filtered, e.g. a container's page opens its container number here
-  const initialFilters = useMemo<ListFilters>(() => ({ ...DEFAULT_FILTERS, search: searchParams.get('search') ?? '', statuses: choicesFromTab(tabParam), dateRange: startRange }), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const initialFilters = useMemo<ListFilters>(() => ({ ...DEFAULT_FILTERS, search: searchParams.get('search') ?? '', statuses: choicesFromTab(tabParam) }), []) // eslint-disable-line react-hooks/exhaustive-deps
   // Search, status, expense, batch and date only reach the lists on Apply filters
   const staged = useStagedFilters(DEFAULT_FILTERS, () => setPage(1), initialFilters)
   const { draft, applied, setDraft, changed } = staged
