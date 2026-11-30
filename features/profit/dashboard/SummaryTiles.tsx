@@ -13,7 +13,7 @@ export const RESPONSIVE_TILE_COLUMNS = 'grid gap-4 grid-cols-[repeat(auto-fit,mi
 export const SUMMARY_TILE_GRID = `${RESPONSIVE_TILE_COLUMNS} mb-6`
 
 /** Optional cells of the tile's metric grid. */
-export type SummaryTileMetric = 'refunds' | 'secondary'
+export type SummaryTileMetric = 'refunds' | 'secondary' | 'advCost'
 
 interface SummaryTilesProps {
     period: any
@@ -196,6 +196,7 @@ const SummaryTiles = ({
                     <Tooltip fieldKey="refunds" />
                 </div>
                 )}
+                {isShown('advCost') && (
                 <div className="min-w-0 group relative cursor-pointer">
                     <div className="text-text-muted break-words">Adv. cost</div>
                     <div className="font-semibold text-danger-600 break-words">
@@ -203,6 +204,7 @@ const SummaryTiles = ({
                     </div>
                     <Tooltip fieldKey="advCost" />
                 </div>
+                )}
                 {isShown('secondary') && (
                 <div className="min-w-0 group relative cursor-pointer">
                     <div className="text-text-muted break-words">{secondaryMetric?.label ?? 'Est. payout'}</div>

@@ -13,11 +13,13 @@ export interface ChannelDefinition {
   itemIdLabel: string
   /** Shown as a warning when the channel settles with a delay. */
   settlementNote?: string
+  /** False when the channel's live report has no ad spend to show (default true). */
+  hasAds?: boolean
 }
 
 const CHANNELS: ChannelDefinition[] = [
   { id: 'amazon', name: 'Amazon', color: '#FF9900', itemIdLabel: 'ASIN' },
-  { id: 'walmart', name: 'Walmart', color: '#2563EB', itemIdLabel: 'Item ID' },
+  { id: 'walmart', name: 'Walmart', color: '#2563EB', itemIdLabel: 'Item ID', hasAds: false },
   { id: 'shopify', name: 'Shopify', color: '#5E8E3E', itemIdLabel: 'Variant' },
   { id: 'wayfair', name: 'Wayfair', color: '#7B189F', itemIdLabel: 'Wayfair SKU' },
   {
@@ -37,6 +39,8 @@ const FALLBACK_COLOR = '#6B7280'
 /** Definition of a channel. Unknown ids (a channel the backend added first) still render with a neutral colour. */
 export const getChannel = (id: ChannelId): ChannelDefinition =>
   CHANNEL_MAP.get(id) ?? { id, name: id, color: FALLBACK_COLOR, itemIdLabel: 'Item ID' }
+
+export const channelHasAds = (id: ChannelId) => getChannel(id).hasAds !== false
 
 export const getChannelName = (id: ChannelId) => getChannel(id).name
 

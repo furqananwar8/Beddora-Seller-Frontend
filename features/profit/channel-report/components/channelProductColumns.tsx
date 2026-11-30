@@ -22,6 +22,8 @@ interface ColumnOptions {
   onLinkProduct: (row: ProductRow) => void
   /** Opens the row's breakdown (same modal as the tiles). */
   onShowDetails: (row: ProductRow) => void
+  /** False leaves the Ads column out. */
+  showAds: boolean
 }
 
 /** The Settlement Report's product cell (flag, image, linked SKU / ASIN, title on hover), plus the unlinked badge. */
@@ -84,6 +86,7 @@ const costColumn = (id: ListingBucketId, header: string): ProductTableColumn<Pro
 export const buildChannelProductColumns = ({
   onLinkProduct,
   onShowDetails,
+  showAds,
 }: ColumnOptions): ProductTableColumn<ProductRow>[] => [
   {
     id: 'name',
@@ -130,7 +133,7 @@ export const buildChannelProductColumns = ({
     sortValue: (row) => row.amounts.sales ?? 0,
     render: (row) => <Money amount={row.amounts.sales} className="font-semibold" />,
   },
-  costColumn('ads', 'Ads'),
+  ...(showAds ? [costColumn('ads', 'Ads')] : []),
   costColumn('cogs', 'COGS'),
   {
     id: 'margin',

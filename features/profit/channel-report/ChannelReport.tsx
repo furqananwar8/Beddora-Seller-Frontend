@@ -23,8 +23,8 @@ import { formatNumber } from '@/utils/format'
 import { formatDateRangePST, nowInPST, type CurrencyCode } from '@/utils/profitDashboard.util'
 
 import type { ChannelId, ChannelReportParams, ReportBasis } from './channelReport.types'
-import { LISTING_COST_BUCKETS, type BucketDefinition } from './config/buckets'
-import { joinChannelNames } from './config/channels'
+import { COST_BUCKETS, LISTING_COST_BUCKETS, type BucketDefinition } from './config/buckets'
+import { channelHasAds, joinChannelNames } from './config/channels'
 import { ChannelBreakdown } from './components/ChannelBreakdown'
 import { ChannelChips } from './components/ChannelBadges'
 import { ChannelMultiSelect } from './components/ChannelMultiSelect'
@@ -238,6 +238,11 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
     [tiles],
   )
 
+  // A channel without ad spend (Walmart live data) shows no ads field on its tiles, table or breakdowns
+  const showAds = channelHasAds(channel)
+  const withoutAds = (sections: BucketDefinition[]) => (showAds ? sections : sections.filter((bucket) => bucket.id !== 'ads'))
+  const tileMetrics = useMemo(() => (showAds ? HIDDEN_TILE_METRICS : [...HIDDEN_TILE_METRICS, 'advCost' as const]), [showAds])
+
   const { selectedTile, selectedTileRange } = period
   const openRowDetails = useCallback(
     (row: ProductRow) =>
@@ -245,9 +250,9 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
         title: row.title,
         dateRange: `${selectedTile.label} · ${formatDateRangePST(selectedTileRange.startDate, selectedTileRange.endDate)}`,
         data: rowBreakdown(row, selectedTile.apiPeriod),
-        sections: LISTING_COST_BUCKETS,
+        sections: withoutAds(LISTING_COST_BUCKETS),
       }),
-    [selectedTile, selectedTileRange],
+    [selectedTile, selectedTileRange, showAds],
   )
 
   const columns = useMemo(
@@ -256,8 +261,9 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
         onLinkProduct: (row: ProductRow) =>
           toast.info(`Linking "${row.listing?.channelSku}" to a product arrives with the API phase.`),
         onShowDetails: openRowDetails,
+        showAds,
       }),
-    [openRowDetails, toast],
+    [openRowDetails, toast, showAds],
   )
 
   // Excel export of the products table, with the same filters the table shows
@@ -378,7 +384,7 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
                       )
                     }
                     advertisingDisplay={ads === null ? NOT_REPORTED : money(ads)}
-                    hiddenMetrics={HIDDEN_TILE_METRICS}
+                    hiddenMetrics={tileMetrics}
                     showNetProfit={false}
                     moreLabel="See breakdown"
                     setSelectedPeriodForDetails={openTileDetails}
@@ -475,7 +481,7 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
             currency={appliedCurrency}
             headerExtra={<ChannelChips channels={details.data.channels} className="mt-2" />}
             renderBody={(data: CombinedPeriod) => (
-              <ChannelBreakdown period={data} sections={details.sections} />
+              <ChannelBreakdown period={data} sections={details.sections ?? withoutAds(COST_BUCKETS)} />
             )}
           />
         )}
