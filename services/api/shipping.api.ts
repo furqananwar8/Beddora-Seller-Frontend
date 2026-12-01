@@ -137,9 +137,9 @@ export const shippingApi = baseApi.injectEndpoints({
       keepUnusedDataFor: 600,
     }),
     getChannelOrders: builder.query<Page<OrderListItem>, ChannelOrderListParams>({
-      query: ({ search, channels, countries, states, ...params }) => ({
+      query: ({ search, channels, countries, states, scan, ...params }) => ({
         url: '/shipping/channel-orders',
-        params: { ...params, search: search || undefined, channels: csv(channels), countries: csv(countries), states: csv(states) },
+        params: { ...params, search: search || undefined, channels: csv(channels), countries: csv(countries), states: csv(states), scan: csv(scan) },
       }),
       providesTags: ['ShippingChannelOrders'],
     }),

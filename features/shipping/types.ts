@@ -429,6 +429,16 @@ export interface ChannelOrderListItem extends ChannelOrderRef {
   liveBookingCount: number
   /** The Status column; null for shipments created by hand. Fulfillment is separate. */
   shipStatus: ShipStatus | null
+  scan?: OrderScan
+}
+
+export type ScanFilter = 'NOT_SCANNED' | 'IN_PROGRESS' | 'SCANNED' | 'SHORT' | 'RETURNED'
+
+export type OutScanState = 'NOT_SCANNED' | 'IN_PROGRESS' | 'SCANNED' | 'SHORT'
+
+export interface OrderScan {
+  out: { state: OutScanState; sessionId: number | null; scanned: number; expected: number; at: string | null; discardedSessionId: number | null }
+  returns: Array<{ sessionId: number; scanned: number; expected: number; at: string | null }>
 }
 
 export type ShipStatusCode = 'NONE' | 'PARTIAL' | 'SHIPPED' | 'SHIPPED_THROUGH'
@@ -497,6 +507,8 @@ export interface ChannelOrderListParams {
   /** Marketplace countries: "CA", "US", "MX". */
   countries?: string[]
   states?: Fulfillment[]
+  /** Scan status: where the order stands in its scan sessions (Returned = a return was scanned in). */
+  scan?: ScanFilter[]
   /** Channel orders, shipments created by hand, or both (default). */
   origin?: OrderOrigin | 'ALL'
   /** yyyy-mm-dd, on the order date. */

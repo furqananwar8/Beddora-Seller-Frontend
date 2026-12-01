@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { SelectionCheckbox } from '@/components/selection-checkbox/SelectionCheckbox'
 import { RowActionsMenu, type RowActionItem } from '@/components/row-actions-menu/RowActionsMenu'
 import { MarketplaceFlag } from '@/components/marketplace-flag/MarketPlaceFlag'
+import { OrderScanCell } from './OrderScanCell'
 import { StatusBadge, type StatusTone } from '@/components/status-badge/StatusBadge'
 import { cn } from '@/utils/cn'
 import { Spinner } from '@/design-system/loaders'
@@ -228,6 +229,7 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
           <th className={HEAD}>Qty</th>
           <th className={HEAD}>Fulfillment</th>
           <th className={HEAD}>Status</th>
+          <th className={HEAD}>Scan status</th>
           <th className={HEAD}>Tracking status</th>
           <th className={HEAD}>Carrier</th>
           <th className={HEAD}>Tracking #</th>
@@ -285,6 +287,9 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
               </td>
               <td className={CELL}>
                 <ShipStatusCell row={row} onHistory={onHistory} />
+              </td>
+              <td className={CELL}>
+                <OrderScanCell scan={'scan' in row ? row.scan : undefined} />
               </td>
               <td className={CELL}>
                 {tracking?.status ? (

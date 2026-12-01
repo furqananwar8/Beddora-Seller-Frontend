@@ -21,7 +21,7 @@ import { useAppDispatch } from '@/store/hooks'
 import { cn } from '@/utils/cn'
 import { MARKETPLACES } from '@/utils/marketplaces'
 import { FULFILLMENT_META } from '../shippingMeta'
-import { CHANNEL_IDS, type ChannelId, type ChannelOrderRef, type Fulfillment, type OrderListItem, type OrderOrigin } from '../types'
+import { CHANNEL_IDS, type ChannelId, type ChannelOrderRef, type Fulfillment, type OrderListItem, type OrderOrigin, type ScanFilter } from '../types'
 import { PrintDialog } from '../print/PrintDialog'
 import { BookingDrawer } from './BookingDrawer'
 import { BulkSelectionBar } from './bulk/BulkSelectionBar'
@@ -41,15 +41,24 @@ interface Filters extends Record<string, unknown> {
   /** Marketplace countries: "CA", "US", "MX". */
   countries: string[]
   states: Fulfillment[]
+  scan: ScanFilter[]
   /** Channel orders and/or shipments created by hand; none or both means all. */
   origins: OrderOrigin[]
   ordered: DateRangeValue
 }
 
-const DEFAULT_FILTERS: Filters = { search: '', channels: [], countries: [], states: [], origins: [], ordered: { startDate: null, endDate: null } }
+const DEFAULT_FILTERS: Filters = { search: '', channels: [], countries: [], states: [], scan: [], origins: [], ordered: { startDate: null, endDate: null } }
 /** Canada, USA, Mexico: the marketplaces the profit screens offer, by country. */
 const MARKETPLACE_OPTIONS: FilterOption<string>[] = MARKETPLACES.map((marketplace) => ({ value: marketplace.code, label: marketplace.name }))
 const FULFILLMENT_OPTIONS: FilterOption<Fulfillment>[] = (Object.keys(FULFILLMENT_META) as Fulfillment[]).map((value) => ({ value, label: FULFILLMENT_META[value].label }))
+
+const SCAN_OPTIONS: FilterOption<ScanFilter>[] = [
+  { value: 'NOT_SCANNED', label: 'Not scanned' },
+  { value: 'IN_PROGRESS', label: 'Scanning' },
+  { value: 'SCANNED', label: 'Scanned' },
+  { value: 'SHORT', label: 'Scanned short' },
+  { value: 'RETURNED', label: 'Returned' },
+]
 
 const ORIGIN_OPTIONS: FilterOption<OrderOrigin>[] = [
   { value: 'CHANNEL', label: 'Channel orders' },
@@ -66,6 +75,7 @@ function filtersFromAddress(params: URLSearchParams | ReturnType<typeof useSearc
     ...DEFAULT_FILTERS,
     search: params.get('search') ?? '',
     states: csvParam(params.get('states'), Object.keys(FULFILLMENT_META) as Fulfillment[]),
+    scan: csvParam(params.get('scan'), SCAN_OPTIONS.map((option) => option.value)),
     channels: csvParam(params.get('channels'), CHANNEL_IDS),
     countries: csvParam(params.get('countries'), MARKETPLACES.map((marketplace) => marketplace.code)),
     ordered: { startDate: from, endDate: to },
@@ -138,6 +148,7 @@ export const OrdersScreen: React.FC = () => {
     channels: applied.channels,
     countries: applied.countries,
     states: applied.states,
+    scan: applied.scan,
     origin: applied.origins.length === 1 ? applied.origins[0] : 'ALL',
     from: day(applied.ordered.startDate),
     to: day(applied.ordered.endDate),
@@ -191,6 +202,7 @@ export const OrdersScreen: React.FC = () => {
             channels: applied.channels,
             countries: applied.countries,
             states: applied.states,
+            scan: applied.scan,
             origin: applied.origins.length === 1 ? applied.origins[0] : 'ALL',
             from: day(applied.ordered.startDate),
             to: day(applied.ordered.endDate),
@@ -235,6 +247,11 @@ export const OrdersScreen: React.FC = () => {
           <FilterItem>
             <FormField label="Fulfillment" htmlFor="order-fulfillment">
               <FilterMultiSelect id="order-fulfillment" options={FULFILLMENT_OPTIONS} value={draft.states} onChange={(value) => setDraft('states', value)} anyLabel="Any fulfillment" highlighted={changed.has('states')} />
+            </FormField>
+          </FilterItem>
+          <FilterItem>
+            <FormField label="Scan status" htmlFor="order-scan">
+              <FilterMultiSelect id="order-scan" options={SCAN_OPTIONS} value={draft.scan} onChange={(value) => setDraft('scan', value)} anyLabel="Any scan status" highlighted={changed.has('scan')} />
             </FormField>
           </FilterItem>
           <FilterItem>

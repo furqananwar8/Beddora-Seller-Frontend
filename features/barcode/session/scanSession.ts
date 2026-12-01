@@ -23,11 +23,11 @@ export const CHANNEL_LABEL: Record<string, string> = {
 }
 export const channelName = (channel: string | null) => (channel ? CHANNEL_LABEL[channel] ?? channel : '-')
 
-/** The wording on the listing: in progress, completed, or completed with UPCs that did not match. */
+/** The wording on the listing: in progress, completed or discarded (unmatched UPCs show in the Not matched column). */
 export function sessionStatus(session: Pick<ScanSessionSummary, 'status' | 'notMatched'>): { label: string; tone: 'live' | 'ok' | 'warn' | 'neutral' } {
   if (session.status === 'IN_PROGRESS') return { label: 'In progress', tone: 'live' }
   if (session.status === 'DISCARDED') return { label: 'Discarded', tone: 'neutral' }
-  return session.notMatched > 0 ? { label: 'Completed · unmatched', tone: 'warn' } : { label: 'Completed', tone: 'ok' }
+  return { label: 'Completed', tone: 'ok' }
 }
 
 export const sessionCode = (id: number) => `S-${id}`
