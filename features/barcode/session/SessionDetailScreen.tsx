@@ -97,7 +97,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: number }) {
 
       <Card>
         <CardContent className="p-0">
-          <div className="border-b border-border px-4 py-3 text-sm font-bold">Matched SKUs · {countOnly ? 'counted for the receipt' : 'inventory adjusted'}</div>
+          <div className="border-b border-border px-4 py-3 text-sm font-bold">SKUs on this record · {countOnly ? 'counted for the receipt' : 'inventory adjusted'}</div>
           <table className="w-full text-sm">
             <thead className="bg-secondary-100 text-xs text-secondary-600">
               <tr>
@@ -110,22 +110,24 @@ export function SessionDetailScreen({ sessionId }: { sessionId: number }) {
               </tr>
             </thead>
             <tbody>
-              {matchedRows.length === 0 && (
+              {session.applied.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-4 py-6 text-center text-text-muted">
-                    No code matched.
+                    No SKUs on this record.
                   </td>
                 </tr>
               )}
-              {matchedRows.map((row) => (
+              {session.applied.map((row) => (
                 <tr key={row.inventoryItemId} className="border-t border-border">
                   <td className="px-4 py-2.5 font-mono text-xs text-center align-middle">{row.sku}</td>
                   <td className="px-4 py-2.5 font-mono text-xs text-center align-middle">{row.upc ?? '-'}</td>
                   <td className="px-4 py-2.5 font-mono text-xs text-center align-middle">{row.asin ?? '-'}</td>
                   <td className="px-4 py-2.5 text-center align-middle">{row.expected}</td>
-                  <td className="px-4 py-2.5 text-center align-middle">{row.scanned}</td>
+                  <td className={`px-4 py-2.5 text-center align-middle ${row.scanned < row.expected ? 'font-semibold text-warning-700' : ''}`}>{row.scanned}</td>
                   <td className="px-4 py-2.5 text-center align-middle">
-                    {countOnly ? (
+                    {row.scanned === 0 && session.status === 'COMPLETED' ? (
+                      <span className="text-text-muted">Not scanned</span>
+                    ) : countOnly ? (
                       <Badge variant="secondary" size="sm">
                         {row.scanned} counted
                       </Badge>

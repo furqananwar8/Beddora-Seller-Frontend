@@ -70,6 +70,8 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
   const [choosing, setChoosing] = useState(false)
   // Inventory-in: per product, how many units were damaged / a normal return (asked once, when ending); the rest are sellable
   const [split, setSplit] = useState<ConditionCounts>({})
+  /** Why the last attempt to end the session was refused: kept on screen, a toast alone is gone before it can be read. */
+  const [endError, setEndError] = useState<string | null>(null)
   const [lastSaved, setLastSaved] = useState<Date | null>(null)
   // Scans sent but not yet matched: each shows as a skeleton row until the session read that matches it arrives
   const [waiting, setWaiting] = useState<Array<{ key: number; upc: string }>>([])
@@ -154,6 +156,7 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
 
   /** Shipments and orders: leaves the session open for later. Its scans are kept and inventory is untouched. */
   const pauseSession = async () => {
+    setEndError(null)
     try {
       await pause(sessionId).unwrap()
       feedback.success('Scans saved. Inventory is updated when scanning is closed')
@@ -161,14 +164,17 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
       setChoosing(false)
       onClose(false)
     } catch (e) {
-      setChoosing(false)
-      feedback.error(apiErrorMessage(e, 'Could not save the session'))
+      // The choice dialog stays open with the reason: a toast alone never shows on a handheld scanner
+      const message = apiErrorMessage(e, 'Could not save the session')
+      setEndError(message)
+      feedback.error(message)
     }
   }
 
   /** Ends the session and closes the record's scanning, applying inventory; receiving can end without closing. */
   const finish = async (closeScanning: boolean) => {
     if (!session) return
+    setEndError(null)
     try {
       if (session.scanned === 0) {
         await discard(sessionId).unwrap()
@@ -183,9 +189,11 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
       setChoosing(false)
       onClose(true)
     } catch (e) {
+      // The choice dialog stays open with the reason, so the user is not sent back to the scan screen to guess
       setConfirming(false)
-      setChoosing(false)
-      feedback.error(apiErrorMessage(e, 'Could not end the session'))
+      const message = apiErrorMessage(e, 'Could not end the session')
+      setEndError(message)
+      feedback.error(message)
     }
   }
 
@@ -240,6 +248,17 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
       >
         {session.status === 'IN_PROGRESS' && !session.mine && (
           <div className="mb-4 rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">Locked by {session.by.name}. You can look, but only they can scan or end the session.</div>
+        )}
+
+        {endError && (
+          <div role="alert" className="mb-4 flex items-start justify-between gap-3 rounded-lg border border-danger-200 bg-danger-50 p-3 text-sm text-danger-800">
+            <span>
+              <b>The session was not ended.</b> {endError}
+            </span>
+            <button type="button" onClick={() => setEndError(null)} className="font-semibold hover:underline">
+              Dismiss
+            </button>
+          </div>
         )}
 
         <div className="flex flex-col gap-5 lg:flex-row">
@@ -469,9 +488,9 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
         receipt={receipt}
         onKeep={() => setConfirming(false)}
         // Nothing scanned: there is nothing to choose, the session is simply discarded
-        onConfirm={() => (session.scanned === 0 ? void finish(false) : (setConfirming(false), setChoosing(true)))}
+        onConfirm={() => (session.scanned === 0 ? void finish(false) : (setConfirming(false), setEndError(null), setChoosing(true)))}
       />
-      <EndChoice session={session} open={choosing} busy={ending || discarding || pausing} onBack={() => (setChoosing(false), setConfirming(true))} onEnd={(closeScanning) => (closeScanning && short > 0 ? setConfirmingShort(true) : void finish(closeScanning))} onPause={() => void pauseSession()} />
+      <EndChoice session={session} open={choosing} error={endError} busy={ending || discarding || pausing} onBack={() => (setChoosing(false), setConfirming(true))} onEnd={(closeScanning) => (closeScanning && short > 0 ? setConfirmingShort(true) : void finish(closeScanning))} onPause={() => void pauseSession()} />
       <ConfirmDialog
         isOpen={confirmingShort}
         title="Close with units short?"
@@ -490,7 +509,7 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
 }
 
 /** The last question: inventory is updated either way; the record is left open for another round, or closed for good. */
-function EndChoice({ session, open, busy, onBack, onEnd, onPause }: { session: ScanSession; open: boolean; busy: boolean; onBack: () => void; onEnd: (closeScanning: boolean) => void; onPause: () => void }) {
+function EndChoice({ session, open, error, busy, onBack, onEnd, onPause }: { session: ScanSession; open: boolean; error: string | null; busy: boolean; onBack: () => void; onEnd: (closeScanning: boolean) => void; onPause: () => void }) {
   const missing = session.lines.reduce((sum, l) => sum + Math.max(0, l.expected - l.scanned), 0)
   const noun = session.scenario === 'FBM_ORDER' ? 'order' : session.scenario === 'CONTAINER' ? 'receiving' : 'shipment'
   const settles = session.scenario === 'FBA_WFS' && session.direction === 'OUT'
@@ -507,6 +526,11 @@ function EndChoice({ session, open, busy, onBack, onEnd, onPause }: { session: S
         {countOnly ? 'Inventory does not change here: the scanned counts are kept for the receipt, and inventory is updated when the receipt is signed.' : onClose ? `Inventory is ${verb} what you scanned only when scanning is closed.` : `Inventory is ${verb} what you scanned either way.`}
         {missing > 0 ? ` ${missing} expected unit${missing === 1 ? ' is' : 's are'} still not scanned.` : ''}
       </p>
+      {error && (
+        <div role="alert" className="mb-4 rounded-lg border border-danger-200 bg-danger-50 p-3 text-sm text-danger-800">
+          <b>The session was not ended.</b> {error}
+        </div>
+      )}
       <div className="space-y-3">
         <button type="button" disabled={busy} onClick={() => (onClose ? onPause() : onEnd(false))} className="block w-full rounded-lg border border-border p-4 text-left hover:bg-secondary-50 disabled:opacity-50">
           <span className="block text-sm font-semibold text-text-primary">{onClose ? 'Save and continue later' : 'End session, keep scanning open'}</span>

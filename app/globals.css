@@ -535,8 +535,9 @@
     @apply relative bg-surface shadow-lg border border-border w-full mx-4 max-h-[90vh] overflow-y-auto;
   }
 
+  /* pr-14: the close button sits in the corner (top-4 right-4, 24px wide), so a long title wraps before it instead of running under it */
   .ds-modal-header {
-    @apply px-6 py-4 border-b border-border;
+    @apply pl-6 pr-14 py-4 border-b border-border;
   }
 
   .ds-modal-content {
