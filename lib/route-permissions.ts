@@ -27,7 +27,7 @@ export const ROUTE_PERMISSIONS: RoutePermission[] = [
   { pattern: '/dashboard/inventory/shipments', subject: 'inventory:shipments' },
   { pattern: '/dashboard/inventory/adjustments', subject: 'inventory:planner' },
   { pattern: '/dashboard/inventory/stock-adjustment', subject: 'inventory:stock-adjustment' },
-  { pattern: '/dashboard/inventory/channel-inventory', subject: 'inventory:planner' },
+  { pattern: '/dashboard/inventory/channel-inventory', subject: 'inventory:channel-inventory' },
   { pattern: '/dashboard/inventory/channel-invp', subject: 'inventory:channel-invp' },
   { pattern: '/dashboard/inventory/warehouse-inventory', subject: 'inventory:warehouse-inventory' },
   { pattern: '/dashboard/inventory/samples', subject: 'inventory:samples' },
@@ -69,8 +69,7 @@ export const ROUTE_PERMISSIONS: RoutePermission[] = [
   { pattern: '/breakeven-analysis', subject: 'breakeven-analysis' },
 
   // Alerts
-  { pattern: '/dashboard/alerts/dashboard', subject: 'alerts:dashboard' },
-  { pattern: '/dashboard/alerts/settings', subject: 'alerts:settings' },
+  { pattern: '/dashboard/alerts/fees', subject: 'alerts:fees' },
   { pattern: '/dashboard/alerts', subject: 'alerts' },
 
   // Settings
@@ -109,8 +108,7 @@ export const SUBJECT_ROUTE_MAP: Record<string, string> = {
   'shipping:orders': '/dashboard/shipping/orders',
   'breakeven-analysis:period-analysis': '/breakeven-analysis/period-analysis',
   'breakeven-analysis:amazon': '/breakeven-analysis/amazon',
-  'alerts:dashboard': '/dashboard/alerts/dashboard',
-  'alerts:settings': '/dashboard/alerts/settings',
+  'alerts:fees': '/dashboard/alerts/fees',
   'settings:general': '/dashboard/settings/general',
   'settings:users': '/dashboard/settings/users',
 }

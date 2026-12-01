@@ -220,8 +220,7 @@ export default function DashboardLayout({
               {
                 // Each channel's current stock (formerly "Channel Inventory (IP)" under Inventory Management)
                 label: 'Inventory',
-                // Shares the Planner permission until the backend seeds 'inventory:channel-inventory'.
-                subject: 'inventory:planner',
+                subject: 'inventory:channel-inventory',
                 action: 'read',
                 href: '/dashboard/inventory/channel-inventory',
               },
@@ -360,25 +359,9 @@ export default function DashboardLayout({
             label: 'Alerts',
             subject: 'alerts',
             action: 'read',
-            href: '/dashboard/alerts',
+            href: '/dashboard/alerts/fees',
             icon: NavIcons.alerts,
-            badge: '3',
-            disabled: true,
-            hidden: true,
-            children: [
-              {
-                label: 'Dashboard',
-                subject: 'alerts:dashboard',
-                action: 'read',
-                href: '/dashboard/alerts/dashboard',
-              },
-              {
-                label: 'Settings',
-                subject: 'alerts:settings',
-                action: 'read',
-                href: '/dashboard/alerts/settings',
-              },
-            ],
+            children: [{ label: 'Fees', subject: 'alerts:fees', action: 'read', href: '/dashboard/alerts/fees' }],
           },
           {
             label: SYSTEM_MENU_LABEL,
@@ -464,9 +447,6 @@ export default function DashboardLayout({
         ...section,
         items: section.items
           .map((item) => {
-            // Kept in the list but left out of the sidebar for now; the routes still exist
-            if (item.hidden) return null
-
             const visibleChildren = item.children?.filter((child) => canSee(child)) ?? []
 
             // Show parent if user has the parent's required action OR has visible children

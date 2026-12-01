@@ -12,7 +12,7 @@ import { Ability } from '@casl/ability'
 
 type GuardState = 'checking' | 'allowed' | 'redirecting' | 'denied'
 
-const DISABLED_ROUTE_PREFIXES = ['/dashboard/alerts']
+const DISABLED_ROUTE_PREFIXES: string[] = []
 
 function isDisabledRoute(pathname: string | null): boolean {
   if (!pathname) return false

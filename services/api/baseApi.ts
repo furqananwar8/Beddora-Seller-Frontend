@@ -101,6 +101,7 @@ export const tagTypes = [
   'ShippingConfig',
   'ShippingShipments',
   'ShippingChannelOrders',
+  'FeeAlerts',
   'ShippingDrafts',
   'ShipmentBols',
   'SystemEmail',
