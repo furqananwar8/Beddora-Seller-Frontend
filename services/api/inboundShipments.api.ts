@@ -120,6 +120,17 @@ export interface CreateShipmentArg extends CreateShipmentRequest {
  * Amazon steps run the SP-API Fulfillment Inbound v2024-03-20 workflow on the
  * backend (which polls Amazon's async operations before responding).
  */
+/** What a shipment's channel received, when, and where it closed short or damaged (GET /inventory/shipments/:id/receiving). */
+export interface ShipmentReceiving {
+  shipmentId: number
+  channel: string
+  marketplace: string
+  status: string
+  lines: Array<{ channelSku: string; title: string | null; sent: number; received: number; pending: number; damaged: number; awaitingInInventory: number }>
+  events: Array<{ kind: 'SCANNED_OUT' | 'SHIPPED' | 'RECEIVED'; at: string; channelSku: string | null; units: number | null; state: 'open' | 'absorbed' | 'unmatched' | null; note: string | null }>
+  discrepancies: Array<{ channelSku: string; sent: number; received: number; damaged: number; detectedAt: string; resolvedAt: string | null; note: string | null }>
+}
+
 export const inboundShipmentsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getInboundShipments: builder.query<InboundShipment[], void>({
@@ -128,6 +139,16 @@ export const inboundShipmentsApi = baseApi.injectEndpoints({
     }),
 
     /** sandbox: true when the backend sends the Amazon steps to the SP-API sandbox (FBA_SANDBOX). */
+    getShipmentReceiving: builder.query<ShipmentReceiving, string>({
+      query: (id) => ({ url: `/inventory/shipments/${id}/receiving` }),
+      providesTags: (_result, _error, id) => [{ type: 'InboundShipments', id: `receiving-${id}` }, 'InboundShipments'],
+    }),
+
+    resolveShipmentDifference: builder.mutation<ShipmentReceiving, { id: string; channelSku: string; note?: string }>({
+      query: ({ id, channelSku, note }) => ({ url: `/inventory/shipments/${id}/receiving/differences/${encodeURIComponent(channelSku)}/resolve`, method: 'POST', body: { note } }),
+      invalidatesTags: ['InboundShipments'],
+    }),
+
     getShipmentsConfig: builder.query<ShipmentsConfig, void>({
       query: () => ({ url: '/inventory/shipments/config' }),
     }),
@@ -282,6 +303,8 @@ export const inboundShipmentsApi = baseApi.injectEndpoints({
 
 export const {
   useGetInboundShipmentsQuery,
+  useGetShipmentReceivingQuery,
+  useResolveShipmentDifferenceMutation,
   useGetShipmentsConfigQuery,
   useGetShipmentPoolQuery,
   useGetShipmentPoolSummaryQuery,
