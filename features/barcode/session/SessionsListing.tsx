@@ -13,10 +13,14 @@ import { orderSearchHref } from '@/features/shipping/shippingMeta'
 import { RECEIVING_ROUTES } from '@/features/inventory/inbound-receiving/routes'
 import { Spinner } from '@/design-system/loaders'
 import { useRealtime } from '@/components/realtime/RealtimeProvider'
-import { useGetScanSessionsQuery, useGetScanSessionStatsQuery, useGetScanStartersQuery, type ScanSessionFilters, type ScanSessionSummary } from '@/services/api/barcode.api'
+import { useGetScanSessionsQuery, useGetScanSessionStatsQuery, useGetScanStartersQuery, useSetScanSessionStatusMutation, useDeleteScanSessionMutation, type ScanSessionFilters, type ScanSessionStatus, type ScanSessionSummary } from '@/services/api/barcode.api'
 import { RowActionsMenu } from '@/components/row-actions-menu/RowActionsMenu'
 import { CHANNEL_LABEL, SOURCE_LABEL, channelName, sessionCode } from './scanSession'
 import { StatusChip } from './StatusChip'
+import { ConfirmDialog } from '@/components/confirm-dialog/ConfirmDialog'
+import { ChoiceSelect } from '@/components/choice-select/ChoiceSelect'
+import { useApiFeedback } from '@/hooks/useApiFeedback'
+import { useAppAbility } from '@/hooks/useAppAbility'
 import { PaginationFooter } from '@/components/pagination-footer/PaginationFooter'
 import { usePageSize } from '@/hooks/usePageSize'
 
@@ -42,6 +46,12 @@ const STATUS_OPTIONS: FilterOption[] = [
   { value: 'IN_PROGRESS', label: 'In progress' },
   { value: 'COMPLETED', label: 'Completed' },
   { value: 'COMPLETED_UNMATCHED', label: 'Completed with unmatched' },
+  { value: 'DISCARDED', label: 'Discarded' },
+]
+/** What a session can be moved to by hand; "completed with unmatched" is a Completed session, not a status of its own. */
+const SETTABLE_STATUS: Array<{ value: ScanSessionStatus; label: string }> = [
+  { value: 'IN_PROGRESS', label: 'In progress' },
+  { value: 'COMPLETED', label: 'Completed' },
   { value: 'DISCARDED', label: 'Discarded' },
 ]
 const DIRECTION_OPTIONS: FilterOption[] = [
@@ -77,6 +87,29 @@ export function SessionsListing() {
   const [applied, setApplied] = useState<Draft>(EMPTY)
   const [page, setPage] = useState(1)
   const pageSize = usePageSize(PAGE_SIZE)
+  const canChangeStatus = useAppAbility().can('write', 'barcode:scans.change-status')
+  const [setStatus, { isLoading: changingStatus }] = useSetScanSessionStatusMutation()
+  const { success, failure } = useApiFeedback()
+  const [deleteSession, { isLoading: deleting }] = useDeleteScanSessionMutation()
+  const [toDelete, setToDelete] = useState<ScanSessionSummary | null>(null)
+  const confirmDelete = async () => {
+    if (!toDelete) return
+    try {
+      await deleteSession(toDelete.id).unwrap()
+      success(`${sessionCode(toDelete.id)} deleted`)
+      setToDelete(null)
+    } catch (error) {
+      failure(error, 'Could not delete the session')
+    }
+  }
+  const changeStatus = async (id: number, status: ScanSessionStatus) => {
+    try {
+      await setStatus({ id, status }).unwrap()
+      success(`${sessionCode(id)} moved to ${SETTABLE_STATUS.find((o) => o.value === status)?.label.toLowerCase()}`)
+    } catch (error) {
+      failure(error, 'Could not change the status')
+    }
+  }
   const set = <K extends keyof Draft>(key: K) => (value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }))
 
   const { data: stats, refetch: refetchStats } = useGetScanSessionStatsQuery(undefined, { pollingInterval: REFRESH_MS })
@@ -216,12 +249,26 @@ export function SessionsListing() {
                           </Badge>
                         </td>
                         <td className="whitespace-nowrap px-3.5 py-3.5 text-center align-middle">
-                          <StatusChip session={s} />
+                          {canChangeStatus && s.status !== 'IN_PROGRESS' ? (
+                            <ChoiceSelect<ScanSessionStatus>
+                              variant="cell"
+                              title="Session status"
+                              value={s.status}
+                              options={SETTABLE_STATUS}
+                              disabled={changingStatus}
+                              onChange={(status) => void changeStatus(s.id, status)}
+                            />
+                          ) : (
+                            <StatusChip session={s} />
+                          )}
                         </td>
                         <td className="px-3.5 py-3.5 text-center align-middle">
                           <RowActionsMenu
                             label={`session ${sessionCode(s.id)}`}
-                            items={[{ key: 'open', label: s.status === 'IN_PROGRESS' ? 'Open' : 'View', onSelect: () => router.push(`/dashboard/barcode/session/${s.id}`) }]}
+                            items={[
+                              { key: 'open', label: s.status === 'IN_PROGRESS' ? 'Open' : 'View', onSelect: () => router.push(`/dashboard/barcode/session/${s.id}`) },
+                              ...(canChangeStatus && s.status !== 'IN_PROGRESS' ? [{ key: 'delete', label: 'Delete session', tone: 'danger' as const, onSelect: () => setToDelete(s) }] : []),
+                            ]}
                           />
                         </td>
                       </tr>
@@ -231,6 +278,9 @@ export function SessionsListing() {
               </table>
             </div>
           )}
+          <ConfirmDialog isOpen={toDelete !== null} title="Delete session" confirmLabel="Delete session" tone="danger" busy={deleting} onConfirm={() => void confirmDelete()} onClose={() => setToDelete(null)}>
+            Deletes {toDelete ? sessionCode(toDelete.id) : 'this session'} with its scans, and lifts the scanning closure on {toDelete?.ref}, so scanning can start again. Stock the session already applied is not reversed.
+          </ConfirmDialog>
           {data && <PaginationFooter selectablePageSize page={data.page} pageSize={data.limit} totalItems={data.totalRecords} totalPages={data.totalPages} onPageChange={setPage} itemLabel="sessions" />}
         </CardContent>
       </Card>

@@ -142,7 +142,8 @@ export const skuMappingApi = baseApi.injectEndpoints({
     saveBindings: builder.mutation<{ saved: number }, { channel: string; changes: BindingChange[] }>({
       query: (body) => ({ url: '/inventory/sku-mapping/bindings', method: 'PUT', body }),
       transformResponse: (response: { data: { saved: number } }) => response.data,
-      invalidatesTags: ['SkuMapping'],
+      // Orders resolve their internal SKUs through these bindings
+      invalidatesTags: ['SkuMapping', 'ShippingChannelOrders'],
     }),
   }),
 })

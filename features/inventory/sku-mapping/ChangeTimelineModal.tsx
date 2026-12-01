@@ -104,7 +104,7 @@ export const ChangeTimelineModal: React.FC<ChangeTimelineModalProps> = ({ isOpen
                     </span>
                   </TableCell>
                   <TableCell className="font-mono text-xs">{row.channelSku}</TableCell>
-                  <TableCell className="whitespace-nowrap">{describe(row)}</TableCell>
+                  <TableCell className="!whitespace-normal break-all font-mono text-xs">{describe(row)}</TableCell>
                   <TableCell>{row.by}</TableCell>
                   <TableCell>
                     {unsaved ? (

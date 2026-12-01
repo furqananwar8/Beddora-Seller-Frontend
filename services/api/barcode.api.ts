@@ -383,6 +383,16 @@ export const barcodeApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       invalidatesTags: ['Barcode'],
     }),
+    setScanSessionStatus: b.mutation<ScanSession, { id: number; status: ScanSessionStatus }>({
+      query: ({ id, status }) => ({ url: `/barcode/sessions/${id}/status`, method: 'PUT', body: { status } }),
+      transformResponse: unwrap,
+      invalidatesTags: ['Barcode', 'ShippingChannelOrders'],
+    }),
+    deleteScanSession: b.mutation<{ id: number }, number>({
+      query: (id) => ({ url: `/barcode/sessions/${id}`, method: 'DELETE' }),
+      transformResponse: unwrap,
+      invalidatesTags: ['Barcode', 'ShippingChannelOrders'],
+    }),
     scanSessionHeartbeat: b.mutation<{ id: number }, number>({
       query: (id) => ({ url: `/barcode/sessions/${id}/heartbeat`, method: 'POST' }),
       transformResponse: unwrap,
@@ -449,6 +459,8 @@ export const {
   useRecheckUnmatchedScansMutation,
   useEndScanSessionMutation,
   useDiscardScanSessionMutation,
+  useSetScanSessionStatusMutation,
+  useDeleteScanSessionMutation,
   usePauseScanSessionMutation,
   useScanSessionHeartbeatMutation,
 } = barcodeApi

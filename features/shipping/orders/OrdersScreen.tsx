@@ -155,6 +155,10 @@ export const OrdersScreen: React.FC = () => {
   })
 
   // A booking started, finished or failed (here or in another tab): the rows' Status and counts change without a reload
+  // The Scan status column follows its session, including a status changed by hand
+  useRealtime('barcode.scan-session', () => {
+    dispatch(baseApi.util.invalidateTags(['ShippingChannelOrders']))
+  })
   useRealtime('shipping.booking', () => {
     dispatch(baseApi.util.invalidateTags(['ShippingChannelOrders', 'ShippingShipments']))
   })

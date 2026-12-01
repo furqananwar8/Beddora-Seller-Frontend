@@ -10,6 +10,8 @@ const INVALIDATE_ON: Record<string, Parameters<typeof baseApi.util.invalidateTag
   'seller-central:sync': ['SellerCentralShipments', 'SellerCentralSync'],
   // The platform sync imported or updated shipments on the Shipments page
   'shipments:sync': ['InboundShipments'],
+  // Someone saved SKU bindings: orders resolve their internal SKUs through them
+  'sku-mapping:changed': ['SkuMapping', 'ShippingChannelOrders'],
 }
 
 interface SyncPayload {
