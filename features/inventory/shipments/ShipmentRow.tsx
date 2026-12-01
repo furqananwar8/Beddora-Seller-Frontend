@@ -11,6 +11,7 @@ import { formatCurrency } from '@/utils/format'
 import { formatAddressLine } from './AddressForm'
 import { ShipFromChoice, ShipFromPicker, shipFromRequest } from './ShipFromPicker'
 import { LabelDownloadControl } from './labelFormats'
+import { ReceivingTimeline } from './ReceivingTimeline'
 import type { RewindTarget, ShipFromRequest } from './useShipments'
 import {
   InboundShipment,
@@ -807,6 +808,10 @@ See ${item.sku} on Channel Inventory`}
                 </table>
                 </div>
               </div>
+
+              {(shipment.status === 'shipped' || showReceived) && !shipment.readOnly && (
+                <ReceivingTimeline shipmentId={shipment.id} channelName={channelOf(shipment).label} />
+              )}
 
               {/* Action bar */}
               <div className="flex flex-wrap items-center justify-between gap-3">
