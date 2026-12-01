@@ -18,12 +18,12 @@ interface OriginCountrySelectProps {
   ariaLabel?: string
 }
 
-/** Country of origin: Canada (the default) or the USA, the only places goods are shipped from for now. */
+/** Country of origin: any country, Canada (the default) and the USA first. */
 export const OriginCountrySelect: React.FC<OriginCountrySelectProps> = ({ id, value, onChange, error, prefilled, ariaLabel }) => (
   <SearchableSelect<Origin>
     id={id}
     ariaLabel={ariaLabel}
-    searchable={false}
+    searchable
     value={ORIGIN_COUNTRIES.find((country) => country.code === value) ?? null}
     onChange={(country) => onChange(country.code)}
     options={[...ORIGIN_COUNTRIES]}

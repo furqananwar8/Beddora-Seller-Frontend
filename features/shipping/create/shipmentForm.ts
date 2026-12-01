@@ -1,4 +1,5 @@
 import { format } from 'date-fns'
+import { getCountries } from 'libphonenumber-js'
 import { EMPTY_PHONE } from '@/components/phone-field/PhoneField'
 import { cmTo, convertLength, convertWeight, kgTo } from '@/features/procurement/shared/units'
 import type { DimensionUnit, ShippingProduct, WeightUnit } from '../types'
@@ -20,11 +21,15 @@ export type CustomsValues = ProductLine['customs']
 export type PackageField = 'length' | 'width' | 'height' | 'weight'
 export const PACKAGE_FIELDS: PackageField[] = ['length', 'width', 'height', 'weight']
 
-/** Countries goods are shipped from for now; the origin picker offers only these, Canada first. */
-export const ORIGIN_COUNTRIES = [
-  { code: 'CA', name: 'Canada' },
-  { code: 'US', name: 'United States' },
-] as const
+/** Every country a product can be made in: Canada and the USA first, the rest A–Z. */
+const regionNames = new Intl.DisplayNames(['en'], { type: 'region' })
+const FIRST_ORIGINS = ['CA', 'US']
+export const ORIGIN_COUNTRIES: ReadonlyArray<{ code: string; name: string }> = [
+  ...FIRST_ORIGINS,
+  ...getCountries()
+    .filter((code) => !FIRST_ORIGINS.includes(code))
+    .sort((a, b) => (regionNames.of(a) ?? a).localeCompare(regionNames.of(b) ?? b)),
+].map((code) => ({ code, name: regionNames.of(code) ?? code }))
 export const DEFAULT_ORIGIN = 'CA'
 
 /** What the booking API accepts for a customs line's description; a marketplace title is cut to it. */
