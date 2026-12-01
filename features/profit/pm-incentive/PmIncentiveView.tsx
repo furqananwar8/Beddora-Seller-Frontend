@@ -9,6 +9,7 @@ import { useLocalStorage } from '@/hooks/useLocalStorage'
 import { useGetProductManagersQuery, type ProductManager } from '@/services/api/productManagers.api'
 import { CompanyPanel, RewardsPanel, TotalsPanel } from './IncentiveSettingsPanels'
 import { ManagerIncentiveCard, type ManualMetrics } from './ManagerIncentiveCard'
+import { pmViewSubject } from './pmViews'
 import { ProductManagerDialog } from './managers/ProductManagerDialog'
 import { calculateIncentives, type CompanyMonth, type ManagerMonth, type RewardPicks } from './plan/incentiveCalculator'
 import { EMPTY_SALES, useManagerSales } from './useManagerProducts'
@@ -61,7 +62,7 @@ export const PmIncentiveView: React.FC = () => {
   const inputs = inputsByMonth[month] ?? DEFAULT_INPUTS
   const [selectedId, setSelectedId] = useState('')
   const [dialog, setDialog] = useState<{ manager: ProductManager | null } | null>(null)
-  const canWrite = useAppAbility().can('write', 'profit:pm-incentive')
+  const canWrite = useAppAbility().can('write', pmViewSubject('managers'))
 
   const { data: managers = [], isLoading, isError } = useGetProductManagersQuery()
   const { salesByManager, isFetching } = useManagerSales(month, managers)

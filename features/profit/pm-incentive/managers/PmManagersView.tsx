@@ -14,6 +14,7 @@ import { Badge } from '@/design-system/badges'
 import { Button } from '@/design-system/buttons'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableStatusRow, TABLE_STATUS_VIEWPORT } from '@/design-system/tables'
 import { useApiFeedback } from '@/hooks/useApiFeedback'
+import { pmViewSubject } from '../pmViews'
 import { useAppAbility } from '@/hooks/useAppAbility'
 import {
   useDeleteProductManagerMutation,
@@ -47,7 +48,7 @@ const ASSIGNMENT_OPTIONS = [
 
 /** Profit > PM Incentive > PM Managers: the product managers, the products each looks after, and their upkeep. */
 export const PmManagersView: React.FC = () => {
-  const canWrite = useAppAbility().can('write', 'profit:pm-incentive')
+  const canWrite = useAppAbility().can('write', pmViewSubject('managers'))
   const { success, failure } = useApiFeedback()
   const [page, setPage] = useState(1)
   const pageSize = usePageSize(PAGE_SIZE)
