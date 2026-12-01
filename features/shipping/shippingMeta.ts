@@ -1,4 +1,4 @@
-import { format, parseISO } from 'date-fns'
+import { format, isValid, parseISO } from 'date-fns'
 import type { StatusTone } from '@/components/status-badge/StatusBadge'
 import type { ChannelId, PlatformId, ChannelOrderRef, Fulfillment, Handover, Incoterm, ParcelStatus, PriceBreakdown, ProviderId, Rate } from './types'
 
@@ -99,10 +99,11 @@ export function transitDays({ minDays, maxDays }: Pick<Rate, 'minDays' | 'maxDay
 }
 
 /** A yyyy-mm-dd day as `Thu, Nov 6`. */
-export const shortDay = (day: string) => format(parseISO(day), 'EEE, MMM d')
+export const shortDay = (day?: string | null) => (day && isValid(parseISO(day)) ? format(parseISO(day), 'EEE, MMM d') : '—')
 
 /** `Oct 31, 10:42` */
-export const shortDateTime = (iso: string) => format(new Date(iso), 'MMM d, HH:mm')
+/** Missing or unparseable timestamps show a dash; date-fns would throw `RangeError: Invalid time value` mid-render. */
+export const shortDateTime = (iso?: string | null) => (iso && isValid(new Date(iso)) ? format(new Date(iso), 'MMM d, HH:mm') : '—')
 
 /** The lines of a price breakdown, in the order they are shown; total aside. */
 export function breakdownLines(price: PriceBreakdown, incoterm?: Incoterm): { label: string; amount: number | string }[] {
