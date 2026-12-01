@@ -1,0 +1,158 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Stock Dispatch and Customers design</title><style>
+  @page { size: A4 landscape; margin: 10mm; }
+  :root { --text:#111827; --muted:#6b7280; --faint:#94a3b8; --border:#e5e7eb; --soft:#f8fafc; --ink:#111827;
+          --ok:#16a34a; --ok-bg:#dcfce7; --warn:#b45309; --warn-bg:#fef3c7; --bad:#dc2626; --bad-bg:#fee2e2; --info:#1d4ed8; --info-bg:#dbeafe; --neu-bg:#f1f5f9; --neu:#475569; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:11.5px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--text); background:#fff; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .page { page-break-after:always; height:187mm; overflow:hidden; }
+  .page:last-child { page-break-after:auto; }
+  .doc { font-size:10px; color:var(--faint); text-transform:uppercase; letter-spacing:.06em; margin-bottom:4px; display:flex; justify-content:space-between; }
+  .note { font-size:10.5px; color:var(--muted); border-left:3px solid var(--ink); padding:1px 0 1px 8px; margin:0 0 8px; }
+  .app { display:grid; grid-template-columns:150px 1fr; border:1px solid var(--border); border-radius:10px; overflow:hidden; height:calc(100% - 52px); }
+  .side { background:#fff; border-right:1px solid var(--border); padding:10px; font-size:11px; }
+  .brand { font-weight:800; font-size:14px; text-align:center; padding:4px 0 12px; letter-spacing:.02em; }
+  .nav { padding:6px 8px; border-radius:6px; color:var(--neu); margin-bottom:3px; }
+  .nav.on { background:var(--ink); color:#fff; }
+  .sub { padding:4px 8px 4px 22px; color:var(--muted); }
+  .sub.on { color:var(--ink); font-weight:700; }
+  .main { background:var(--soft); display:flex; flex-direction:column; min-width:0; }
+  .top { height:34px; background:#fff; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:flex-end; padding:0 14px; gap:10px; color:var(--muted); font-size:10.5px; }
+  .avatar { width:20px; height:20px; border-radius:50%; background:var(--ink); }
+  .content { padding:12px 14px; overflow:hidden; }
+  .head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  h1 { font-size:18px; margin:0; }
+  .btn { height:28px; padding:0 11px; border-radius:6px; border:1px solid var(--border); background:#fff; display:inline-flex; align-items:center; font-weight:500; font-size:10.5px; gap:5px; }
+  .btn.p { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .tabs { display:flex; gap:18px; border-bottom:1px solid var(--border); margin-bottom:10px; }
+  .tab { padding:5px 2px 7px; color:var(--muted); font-weight:500; }
+  .tab.on { color:var(--ink); border-bottom:2px solid var(--ink); font-weight:700; }
+  .bar { display:flex; gap:8px; align-items:center; margin-bottom:10px; }
+  .chip { border:1px solid var(--border); background:#fff; border-radius:6px; height:28px; padding:0 10px; display:inline-flex; align-items:center; gap:6px; font-size:10.5px; }
+  .chip::after { content:"▾"; color:var(--faint); font-size:9px; }
+  .chip.plain::after { content:none; }
+  .grid { display:grid; gap:10px; }
+  .card { background:#fff; border:1px solid var(--border); border-radius:8px; padding:10px 12px; min-width:0; }
+  .card h3 { margin:0 0 6px; font-size:11.5px; display:flex; justify-content:space-between; align-items:center; }
+  .card h3 small { font-weight:400; color:var(--faint); font-size:10px; }
+  .kpi { background:#fff; border:1px solid var(--border); border-radius:8px; padding:6px 12px; position:relative; }
+  .kpi.act { border-color:#f59e0b; box-shadow:0 0 0 1px #f59e0b inset; }
+  .kpi.bad { border-color:#fca5a5; }
+  .kpi span { font-size:10.5px; color:var(--muted); }
+  .kpi b { display:block; font-size:21px; font-weight:700; margin-top:1px; }
+  .kpi i { font-style:normal; font-size:10px; color:var(--faint); }
+  .kpi .go { position:absolute; right:10px; top:9px; font-size:10px; color:var(--info); font-weight:600; }
+  .up { color:var(--ok); font-weight:600; }
+  .pill { font-size:9.5px; font-weight:600; padding:2px 8px; border-radius:999px; display:inline-block; white-space:nowrap; }
+  .ok { background:var(--ok-bg); color:#166534; } .warn { background:var(--warn-bg); color:var(--warn); } .bad { background:var(--bad-bg); color:#991b1b; } .info { background:var(--info-bg); color:var(--info); } .neu { background:var(--neu-bg); color:var(--neu); }
+  table { width:100%; border-collapse:collapse; }
+  th { font-size:9px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:600; padding:6px; border-bottom:1px solid var(--border); text-align:center; }
+  td { padding:6px; border-bottom:1px solid var(--border); text-align:center; font-size:10.5px; }
+  tr:last-child td { border-bottom:0; }
+  td.l, th.l { text-align:left; }
+  .mono { font-family:ui-monospace,Consolas,monospace; font-size:10px; }
+  .muted { color:var(--muted); } .faint { color:var(--faint); }
+  .ch { display:inline-block; width:16px; height:16px; border-radius:4px; color:#fff; font-size:9px; font-weight:700; line-height:16px; text-align:center; }
+  .amz { background:#f59e0b; } .wm { background:#2563eb; } .tm { background:#ea580c; }
+  .hb { height:9px; border-radius:5px; background:var(--neu-bg); overflow:hidden; }
+  .hb u { display:block; height:100%; background:var(--ink); }
+  .row { display:flex; align-items:center; gap:8px; margin:6px 0; font-size:10.5px; }
+  .row .n { width:92px; } .row .v { width:48px; text-align:right; font-weight:600; } .row .hb { flex:1; }
+  .att { display:flex; align-items:center; gap:8px; padding:3px 0; border-bottom:1px solid var(--border); font-size:10.5px; }
+  .att:last-child { border:0; }
+  .att .dot { width:8px; height:8px; border-radius:50%; flex:none; }
+  .att .t { flex:1; min-width:0; } .att .t b { display:block; } .att .t span { color:var(--muted); font-size:10px; }
+  .link { color:var(--info); font-weight:600; font-size:10px; }
+  .legend { display:flex; gap:10px; font-size:9.5px; color:var(--muted); margin-top:4px; }
+  .legend s { text-decoration:none; display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:4px; }
+  h2 { font-size:15px; margin:0 0 6px; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  ul.t { margin:4px 0 0; padding-left:15px; } ul.t li { margin:3px 0; }
+  .spec td, .spec th { text-align:left; vertical-align:top; padding:5px 7px; font-size:10px; }
+  .tag { font-size:9px; font-weight:700; padding:1px 6px; border-radius:4px; white-space:nowrap; }
+  .have { background:var(--ok-bg); color:#166534; } .need { background:var(--warn-bg); color:var(--warn); }
+  .phone { width:150px; flex:none; border:2px solid var(--ink); border-radius:16px; padding:8px; background:var(--soft); }
+  .fgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:10px; align-items:end; }
+  .fgrid .w { grid-column:span 2; }
+  .fld label { display:block; font-size:10px; font-weight:500; margin-bottom:3px; color:var(--text); }
+  .ctl { height:34px; border:1px solid var(--border); border-radius:8px; background:#fff; padding:0 10px; display:flex; align-items:center; justify-content:space-between; font-size:10.5px; box-shadow:0 1px 2px rgba(0,0,0,.04); white-space:nowrap; overflow:hidden; }
+  .ctl.ph { color:var(--muted); }
+  .ctl.chg { border-color:var(--ink); box-shadow:0 0 0 1px var(--ink); }
+  .ctl svg { width:12px; height:12px; color:var(--muted); flex:none; margin-left:6px; }
+  .fact { display:flex; justify-content:flex-end; align-items:center; gap:8px; margin-top:8px; }
+  .hint { background:#fffbeb; color:#b45309; border-radius:999px; padding:3px 10px; font-size:10px; font-weight:500; }
+  .btn.dis { opacity:.45; }
+  .dots { font-size:14px; font-weight:700; letter-spacing:0; line-height:1; }
+  .big { font-size:19px; font-weight:700; margin:3px 0 2px; }
+  .chev{width:12px;height:12px;color:var(--muted);flex:none;margin-left:6px}
+  .drawer{position:absolute;top:0;right:0;bottom:0;width:300px;background:#fff;border-left:1px solid var(--border);box-shadow:-6px 0 18px rgba(0,0,0,.08);padding:12px;font-size:10.5px}
+  .rel{position:relative;flex:1}
+  .scrim{position:absolute;inset:0;background:rgba(17,24,39,.18)}
+  .kv{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--border)}
+  .kv:last-child{border:0}
+  .old{color:var(--faint);text-decoration:line-through}
+  .red{color:var(--bad);font-weight:600}
+  .pg{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:var(--faint);font-size:10px}
+  .pg b{display:inline-block;min-width:20px;text-align:center;border:1px solid var(--border);border-radius:5px;padding:2px 0;margin-left:3px;color:var(--text);font-weight:500}
+  .pg b.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .sel{border:1px solid var(--border);border-radius:6px;padding:3px 8px;font-size:10px;background:#fff;display:inline-flex;justify-content:space-between;align-items:center;width:112px;min-width:112px;box-sizing:border-box;text-align:left}
+  .sel.lock{background:var(--neu-bg);color:var(--faint)}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .box{border:1px dashed var(--faint);border-radius:8px;padding:8px 10px;margin-bottom:8px;background:#fff}
+  .box h4{margin:0 0 4px;font-size:11px}
+  .box ul{margin:2px 0 0 14px;padding:0;color:var(--muted)}
+  .flow{display:flex;gap:6px;align-items:stretch;margin:6px 0 10px}
+  .flow div{flex:1;border:1px solid var(--border);border-radius:8px;padding:7px 8px;background:#fff;font-size:10px}
+  .flow div b{display:block;margin-bottom:2px;font-size:10.5px}
+  .flow i{align-self:center;color:var(--faint);font-style:normal}
+  .chk{display:inline-block;width:11px;height:11px;border:1px solid var(--muted);border-radius:3px;vertical-align:-2px;margin-right:5px}
+  .chk.on{background:var(--ink);border-color:var(--ink)}
+</style></head><body><section class="page"><div class="doc"><span>Beddora · Finance › Customers</span><span>1 / 5 · Customer list</span></div><p class="note">New <b>Customers</b> tab under Finance. It is a copy of Partner profile (same list, search, create / edit / delete, bank and payment-method sections). New and Edit open on their own screen with one difference: <b>there is no Type field</b>, so every record in it is a customer. Stored in the same table with type = CUSTOMER, so nothing is duplicated and Vendor / Supplier pickers never show customers.</p>
+<div class="app"><aside class="side"><div class="brand">beddora</div><div class="nav">Dashboard</div><div class="nav">Procurement</div>
+<div class="nav ">Shipping ▾</div>
+<div class="nav on">Finance ▾</div><div class="sub">Partner profile</div><div class="sub on">Customers</div>
+<div class="nav">Inventory</div><div class="nav">Settings</div></aside>
+<div class="main"><div class="top"><span>User</span><div class="avatar"></div></div><div class="content rel"><div class="head"><h1>All customers (3)</h1><div style="display:flex;gap:6px"><span class="btn p">+ New customer</span></div></div><div class="ctl ph" style="margin-bottom:10px;justify-content:flex-start">⌕&nbsp; Search name, contact, email or city...</div>
+<div class="card"><table><tr><th class="l">Name</th><th class="l">Contact</th><th class="l">Email</th><th>City</th><th>Country</th><th>Currency</th><th>Term</th></tr>
+<tr><td class="l"><b>Northwind Traders</b></td><td class="l">Ava Lin</td><td class="l muted">ava@northwind.com</td><td>Toronto</td><td>Canada</td><td>CAD</td><td>Net 30</td></tr><tr><td class="l"><b>Pacific Home Co.</b></td><td class="l">Mark Reid</td><td class="l muted">mark@pacifichome.com</td><td>Seattle</td><td>United States</td><td>USD</td><td>Net 15</td></tr><tr><td class="l"><b>Maple Retail Group</b></td><td class="l">Sara Khan</td><td class="l muted">sara@mapleretail.ca</td><td>Calgary</td><td>Canada</td><td>CAD</td><td>—</td></tr></table><div class="pg"><span>Showing 1–3</span><span>Rows <b>10</b> &nbsp; <b>‹</b><b class="on">1</b><b>2</b><b>›</b></span></div></div></div></div></div></section><section class="page"><div class="doc"><span>Beddora · Finance › Customers › New</span><span>2 / 5 · Create customer</span></div><p class="note">Create customer opens on <b>its own screen</b> (/dashboard/finance/customers/new), the same way New partner does. Same sections as the partner form, no Type field. Edit uses the same screen.</p>
+<div class="app"><aside class="side"><div class="brand">beddora</div><div class="nav">Dashboard</div><div class="nav">Procurement</div>
+<div class="nav ">Shipping ▾</div>
+<div class="nav on">Finance ▾</div><div class="sub">Partner profile</div><div class="sub on">Customers</div>
+<div class="nav">Inventory</div><div class="nav">Settings</div></aside>
+<div class="main"><div class="top"><span>User</span><div class="avatar"></div></div><div class="content rel"><div class="head"><h1>New customer</h1><div style="display:flex;gap:6px"><span class="btn">Cancel</span><span class="btn p">Save</span></div></div>
+<div class="card"><h3>Basic details <small>no Type field</small></h3><div class="fgrid" style="grid-template-columns:1fr 1fr">
+<div class="fld "><label>Name *</label><div class="ctl  ">Northwind Traders</div></div><div class="fld "><label>Contact name</label><div class="ctl  ">Ava Lin</div></div><div class="fld "><label>Email</label><div class="ctl  ">ava@northwind.com</div></div><div class="fld "><label>Currency *</label><div class="ctl  ">CAD<svg class="chev" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></div></div>
+<div class="fld "><label>Country</label><div class="ctl  ">Canada<svg class="chev" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></div></div><div class="fld "><label>Province</label><div class="ctl  ">Ontario<svg class="chev" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></div></div><div class="fld "><label>City</label><div class="ctl  ">Toronto</div></div><div class="fld "><label>Postal code</label><div class="ctl  ">M5V 2T6</div></div><div class="fld w"><label>Street address</label><div class="ctl  ">12 King St W</div></div><div class="fld w"><label>Payment term</label><div class="ctl  ">Net 30<svg class="chev" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></div></div></div>
+<div class="box" style="margin:8px 0 0"><h4>Payment methods</h4><span class="faint">Same section as partner profile (bank / card link, documents).</span></div>
+<div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px"><span class="btn">Cancel</span><span class="btn p">Save</span></div></div></div></div></div></section><section class="page"><div class="doc"><span>Beddora · Shipping › Stock Dispatch</span><span>3 / 5 · Listing</span></div><p class="note">New <b>Stock Dispatch</b> screen under Shipping. Listing follows the PO listing: search, staged filter card (Filter / Reset), status legend, row selection, page-size footer. The Action column is the standard <b>three-dot menu</b> (same RowActionsMenu as the PO listing): View dispatch, Edit dispatch, Delete dispatch. Once SHIPPED, Edit and Delete stay in the menu but are disabled with the reason shown underneath.</p>
+<div class="app"><aside class="side"><div class="brand">beddora</div><div class="nav">Dashboard</div><div class="nav">Procurement</div>
+<div class="nav on">Shipping ▾</div><div class="sub">Orders</div><div class="sub on">Stock Dispatch</div>
+<div class="nav ">Finance ▾</div>
+<div class="nav">Inventory</div><div class="nav">Settings</div></aside>
+<div class="main"><div class="top"><span>User</span><div class="avatar"></div></div><div class="content rel"><div class="head"><h1>Stock dispatch (3)</h1><div style="display:flex;gap:6px"><span class="btn">Export Excel</span><span class="btn p">+ New dispatch</span></div></div><div class="ctl ph" style="margin-bottom:10px;justify-content:flex-start">⌕&nbsp; Search dispatch #, customer, PO reference or SKU...</div>
+<div class="card" style="margin-bottom:10px"><h3 style="margin-bottom:4px">Filters <small>Pick filters, then filter</small></h3><div class="fgrid"><div class="fld "><label>Status</label><div class="ctl ph ">All statuses<svg class="chev" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></div></div><div class="fld "><label>Dispatch type</label><div class="ctl ph ">All types<svg class="chev" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></div></div><div class="fld "><label>Customer</label><div class="ctl ph ">All customers<svg class="chev" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></div></div><div class="fld "><label>Warehouse</label><div class="ctl ph ">All warehouses<svg class="chev" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></div></div><div class="fld "><label>Currency</label><div class="ctl ph ">All<svg class="chev" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></div></div><div class="fld w"><label>Dispatch date</label><div class="ctl ph ">Any date<svg class="chev" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></div></div>
+  <div class="fact" style="margin:0;grid-column:1/-1;justify-content:flex-end"><span class="btn dis">Reset</span><span class="btn p dis">Filter</span></div></div></div>
+<div class="card"><table><tr><th class="l">Dispatch ref</th><th class="l">Type</th><th>Dispatch date</th><th class="l">Customer</th><th class="l">Warehouse</th><th>PO ref</th><th>SKUs</th><th>Qty</th><th>Total cost</th><th>Status</th><th>Action</th></tr>
+<tr><td class="l mono"><b>SD#12</b></td><td class="l">Wholesale / B2B Sale</td><td>Nov 28, 2026</td><td class="l">Northwind Traders</td><td class="l">Toronto warehouse</td><td class="mono">PO-88231</td><td>3</td><td>240</td><td><b>CAD 5,880.00</b></td><td><span class="pill warn">PENDING SHIPMENT</span></td><td style="position:relative"><svg width="16" height="16" viewBox="0 0 20 20" fill="#6b7280"><circle cx="10" cy="4" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="10" cy="16" r="1.5"/></svg><div style="position:absolute;right:14px;top:24px;z-index:5;width:170px;text-align:left;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.12);padding:3px 0;font-size:10.5px"><div style="padding:6px 12px;">View dispatch</div><div style="padding:6px 12px;">Edit dispatch</div><div style="padding:6px 12px;color:var(--bad)">Delete dispatch</div></div></td></tr><tr><td class="l mono"><b>SD#11</b></td><td class="l">Intercompany Transfer</td><td>Nov 24, 2026</td><td class="l">Beddora US LLC</td><td class="l">Toronto warehouse</td><td class="mono">—</td><td>2</td><td>600</td><td><b>USD 9,300.00</b></td><td><span class="pill info">INTRANSIT</span></td><td style="position:relative"><svg width="16" height="16" viewBox="0 0 20 20" fill="#6b7280"><circle cx="10" cy="4" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="10" cy="16" r="1.5"/></svg></td></tr><tr><td class="l mono"><b>SD#10</b></td><td class="l">Wholesale / B2B Sale</td><td>Nov 15, 2026</td><td class="l">Pacific Home Co.</td><td class="l">Vancouver warehouse</td><td class="mono">PO-87710</td><td>5</td><td>1,120</td><td><b>USD 17,640.00</b></td><td><span class="pill ok">SHIPPED</span></td><td style="position:relative"><svg width="16" height="16" viewBox="0 0 20 20" fill="#6b7280"><circle cx="10" cy="4" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="10" cy="16" r="1.5"/></svg></td></tr></table><div class="pg"><span>Showing 1–3</span><span>Rows <b>10</b> &nbsp; <b>‹</b><b class="on">1</b><b>2</b><b>›</b></span></div></div>
+<div style="margin-top:10px;display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;font-size:10px;color:var(--muted)"><span><b>Status</b></span><span><span class="pill warn">PENDING SHIPMENT</span>&nbsp; default on create</span><span><span class="pill info">INTRANSIT</span></span><span><span class="pill ok">SHIPPED</span>&nbsp; locked, no edit</span></div>
+<div style="margin-top:6px;font-size:10px;color:var(--muted)">On a SHIPPED row the menu shows View dispatch; Edit dispatch and Delete dispatch are disabled with the reason "Shipped dispatches cannot be edited".</div></div></div></div></div></section><section class="page"><div class="doc"><span>Beddora · Shipping › Stock Dispatch › New</span><span>4 / 5 · Create dispatch order</span></div><p class="note">Create screen uses the same card / field layout as the PO form. <b>Dispatch reference is system generated</b> (SD#12 style, like PO#12) and shown read-only. Customer address is pulled from the chosen customer, the destination is editable.</p>
+<div class="app"><aside class="side"><div class="brand">beddora</div><div class="nav">Dashboard</div><div class="nav">Procurement</div>
+<div class="nav on">Shipping ▾</div><div class="sub">Orders</div><div class="sub on">Stock Dispatch</div>
+<div class="nav ">Finance ▾</div>
+<div class="nav">Inventory</div><div class="nav">Settings</div></aside>
+<div class="main"><div class="top"><span>User</span><div class="avatar"></div></div><div class="content rel"><div class="head"><h1>Create dispatch order <span class="pill neu" style="vertical-align:3px">SD#13</span></h1><div style="display:flex;gap:6px"><span class="btn">Cancel</span><span class="btn p">Create dispatch</span></div></div>
+<div class="cols" style="align-items:start"><div class="card"><h3>Dispatch details</h3><div class="fgrid" style="grid-template-columns:1fr 1fr">
+<div class="fld "><label>Dispatch type *</label><div class="ctl  ">Wholesale / B2B Sale<svg class="chev" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></div></div><div class="fld "><label>Dispatch date *</label><div class="ctl  ">Dec 02, 2026<svg class="chev" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></div></div><div class="fld w"><label>Warehouse *</label><div class="ctl  ">Toronto warehouse<svg class="chev" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></div></div>
+<div class="fld w"><label>Warehouse address</label><div class="ctl" style="background:var(--neu-bg);color:var(--faint)">55 Industrial Rd, Mississauga, ON L5T 1A1</div></div>
+<div class="fld w"><label>Customer *</label><div class="ctl  ">Northwind Traders<svg class="chev" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></div></div><div class="fld "><label>Currency *</label><div class="ctl  ">CAD<svg class="chev" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></div></div><div class="fld "><label>PO reference</label><div class="ctl  ">PO-88231</div></div></div></div>
+<div class="card"><h3>Destination <small>prefilled from customer, editable</small></h3><div class="fgrid" style="grid-template-columns:1fr 1fr">
+<div class="fld w"><label>Street address</label><div class="ctl  ">12 King St W</div></div><div class="fld "><label>Country</label><div class="ctl  ">Canada<svg class="chev" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></div></div><div class="fld "><label>State / Province</label><div class="ctl  ">Ontario<svg class="chev" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></div></div><div class="fld "><label>City</label><div class="ctl  ">Toronto</div></div><div class="fld "><label>Postal code</label><div class="ctl  ">M5V 2T6</div></div></div></div></div>
+<div class="card" style="margin-top:10px"><h3>Products <small>multi select, then enter quantity and cost</small></h3>
+<div class="ctl ph" style="margin-bottom:8px">Select products... <svg class="chev" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></div>
+<table><tr><th class="l">SKU</th><th class="l">Product name</th><th>Dispatch qty</th><th>Unit cost</th><th>Total cost</th><th></th></tr>
+<tr><td class="l mono">BD-SHEET-Q-WHT</td><td class="l">Bamboo Sheet Set Queen White</td><td><span class="sel" style="width:64px;min-width:64px">100</span></td><td><span class="sel" style="width:64px;min-width:64px">$12.50</span></td><td><b>$1,250.00</b></td><td class="faint">✕</td></tr><tr><td class="l mono">BD-PILLOW-STD</td><td class="l">Memory Pillow Standard</td><td><span class="sel" style="width:64px;min-width:64px">80</span></td><td><span class="sel" style="width:64px;min-width:64px">$9.00</span></td><td><b>$720.00</b></td><td class="faint">✕</td></tr><tr><td class="l mono">BD-DUVET-K-GRY</td><td class="l">Duvet King Grey</td><td><span class="sel" style="width:64px;min-width:64px">60</span></td><td><span class="sel" style="width:64px;min-width:64px">$31.50</span></td><td><b>$1,890.00</b></td><td class="faint">✕</td></tr>
+<tr><td colspan="4" class="l"><b>Total</b> · 240 units</td><td><b>$3,860.00</b></td><td></td></tr></table></div></div></div></div></section><section class="page"><div class="doc"><span>Beddora · Stock Dispatch</span><span>5 / 5 · Rules and build plan</span></div><p class="note">What gets built, where it reuses existing code, and the open points.</p>
+<div class="flow"><div><b>PENDING SHIPMENT</b>Default on create. Fully editable.</div><i>→</i><div><b>INTRANSIT</b>Still editable.</div><i>→</i><div><b>SHIPPED</b>Locked. API rejects edits, UI hides Edit.</div></div>
+<div class="cols"><div class="box"><h4>Fields and validation</h4><ul><li><b>Dispatch type</b>: Intercompany Transfer, Wholesale / B2B Sale.</li><li><b>Dispatch date, warehouse, customer, currency</b> required. Warehouse address shown read-only.</li><li><b>Destination</b>: country, state, city, postal code, address; prefilled from the customer.</li><li><b>PO reference</b>: free text, optional.</li><li><b>Qty</b> whole number &gt; 0 (negatives blocked in UI and API). <b>Unit cost</b> ≥ 0. <b>Total</b> = qty × unit cost, line and grand total.</li><li>At least one product line, no duplicate SKU.</li></ul></div>
+<div class="box"><h4>Reuse, no duplication</h4><ul><li><b>Customers</b>: partner table, API and screens reused. Customer = partner with type CUSTOMER; the form hides Type, lists filter by it.</li><li><b>Reference</b>: same sequence generator as PO#.</li><li><b>Filters, list, form, status pill</b>: existing FilterBar, staged filters, pagination, FormField, RHF + zod, useApiFeedback.</li><li><b>Product picker</b>: PO product multi select.</li><li>Menu entries and permissions added next to the existing shipping and finance ones.</li></ul></div></div>
+<div class="cols"><div class="box"><h4>Needs a decision</h4><ul><li><b>Stock movement</b>: this design records the dispatch only. Deducting warehouse stock (on create or on SHIPPED) is not included unless you want it.</li><li><b>Intercompany transfer</b>: customer is picked from the same Customers list.</li><li>Can a PENDING record be deleted? Assumed: yes, until SHIPPED.</li></ul></div>
+<div class="box"><h4>Left out on purpose</h4><ul><li>Documents (invoice, packing slip, BOL) for dispatches.</li><li>Partial shipments and status history.</li><li>Receiving at the destination.</li></ul></div></div></section></body></html>

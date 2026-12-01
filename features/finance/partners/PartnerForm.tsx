@@ -9,23 +9,14 @@ import { FileDropzone } from '@/components/file-dropzone/FileDropzone'
 import { scrollToFirstFieldError } from '@/components/form-field/FormField'
 import { FormSection } from '../shared/FormSection'
 import { filesFormData } from '../payment-requests/schema'
-import {
-  useAddPaymentMethodMutation,
-  useAddPartnerDocumentsMutation,
-  useCreatePartnerMutation,
-  useGetPartnersQuery,
-  useLazyCheckPartnerNameQuery,
-  useRemovePaymentMethodMutation,
-  useUpdatePartnerMutation,
-  type PartnerDetail,
-  type PaymentMethod,
-} from '@/services/api/finance.api'
+import type { PartnerDetail, PaymentMethod } from '@/services/api/finance.api'
 import { useDebounce } from '@/utils/debounce'
 import { safeFinanceReturnTo, withQueryParam } from '../payment-requests/requestDraftStore'
 import { useFinanceFeedback } from '../shared/useFinanceFeedback'
 import { BasicDetailsSection } from './BasicDetailsSection'
 import { PaymentDetailsSection } from './PaymentDetailsSection'
 import { PaymentMethodDialog } from './PaymentMethodDialog'
+import { PARTNER_KIND, usePartnerApi, type PartnerKind } from './partnerKind'
 import { buildPartnerCreateBody, buildPartnerPatch, buildPaymentMethodFormData } from './partnerPayload'
 import { applyServerIssues } from '@/utils/apiErrors'
 import {
@@ -37,19 +28,20 @@ import {
   type StagedPaymentMethod,
 } from './partnerSchema'
 
-const LIST = '/dashboard/finance/partner-profile'
-
 interface PartnerFormProps {
   /** Present in edit mode. */
   partner?: PartnerDetail
+  kind?: PartnerKind
 }
 
-export const PartnerForm: React.FC<PartnerFormProps> = ({ partner }) => {
+export const PartnerForm: React.FC<PartnerFormProps> = ({ partner, kind = PARTNER_KIND }) => {
+  const LIST = kind.base
+  const api = usePartnerApi(kind)
   const router = useRouter()
   const searchParams = useSearchParams()
   const returnTo = safeFinanceReturnTo(searchParams.get('returnTo'))
   /** `?type=SUPPLIER` preselects the type, e.g. from a procurement "+ New supplier" link. */
-  const presetType = searchParams.get('type') === 'SUPPLIER' ? 'SUPPLIER' : undefined
+  const presetType = kind.typed && searchParams.get('type') === 'SUPPLIER' ? 'SUPPLIER' : undefined
   const { success, failure } = useFinanceFeedback()
   const editing = Boolean(partner)
 
@@ -60,13 +52,13 @@ export const PartnerForm: React.FC<PartnerFormProps> = ({ partner }) => {
   const [saving, setSaving] = useState(false)
   const [files, setFiles] = useState<File[]>([])
 
-  const [createPartner] = useCreatePartnerMutation()
-  const [updatePartner] = useUpdatePartnerMutation()
-  const [addDocuments] = useAddPartnerDocumentsMutation()
-  const [addMethod] = useAddPaymentMethodMutation()
-  const [removeMethod] = useRemovePaymentMethodMutation()
-  const [checkName] = useLazyCheckPartnerNameQuery()
-  const { data: countData } = useGetPartnersQuery({ page: 1, limit: 1 })
+  const [createPartner] = api.useCreate()
+  const [updatePartner] = api.useUpdate()
+  const [addDocuments] = api.useAddDocuments()
+  const [addMethod] = api.useAddPaymentMethod()
+  const [removeMethod] = api.useRemovePaymentMethod()
+  const [checkName] = api.useCheckName()
+  const { data: countData } = api.useList({ page: 1, limit: 1 })
 
   const {
     register,
@@ -91,9 +83,10 @@ export const PartnerForm: React.FC<PartnerFormProps> = ({ partner }) => {
           currency: partner.currency,
           paymentTermDays: partner.paymentTermDays ? String(partner.paymentTermDays) : '',
         }
-      : { ...emptyPartnerValues, ...(presetType && { type: presetType }) },
+      : { ...emptyPartnerValues, ...(!kind.typed && { type: 'CUSTOMER' as const }), ...(presetType && { type: presetType }) },
   })
 
+  const capitalised = kind.noun.charAt(0).toUpperCase() + kind.noun.slice(1)
   const name = watch('name')
   const debouncedName = useDebounce(name, 400)
   useEffect(() => {
@@ -145,7 +138,7 @@ export const PartnerForm: React.FC<PartnerFormProps> = ({ partner }) => {
     try {
       if (partner) {
         await updatePartner({ id: partner.id, body: buildPartnerPatch(values) }).unwrap()
-        success('Partner saved')
+        success(`${capitalised} saved`)
         router.push(LIST)
         return
       }
@@ -156,14 +149,14 @@ export const PartnerForm: React.FC<PartnerFormProps> = ({ partner }) => {
         try {
           await addDocuments({ id: created.id, body: filesFormData(files) }).unwrap()
         } catch (error) {
-          failure(error, 'Partner created, but the documents could not be uploaded. Add them from the partner profile')
+          failure(error, `${capitalised} created, but the documents could not be uploaded. Add them from the ${kind.noun} profile`)
         }
       }
-      success('Partner created')
+      success(`${capitalised} created`)
       router.push(returnTo ? withQueryParam(returnTo, 'partnerId', String(created.id)) : LIST)
     } catch (error) {
       // Field-level problems (e.g. a city outside the chosen province) show under their inputs
-      if (!applyServerIssues(error, setError, PARTNER_FIELDS)) failure(error, 'Could not save the partner')
+      if (!applyServerIssues(error, setError, PARTNER_FIELDS)) failure(error, `Could not save the ${kind.noun}`)
     } finally {
       setSaving(false)
     }
@@ -174,7 +167,7 @@ export const PartnerForm: React.FC<PartnerFormProps> = ({ partner }) => {
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <h1 className="text-xl font-bold text-text-primary sm:text-2xl">Partner Profile</h1>
+          <h1 className="text-xl font-bold text-text-primary sm:text-2xl">{kind.typed ? 'Partner Profile' : 'Customer'}</h1>
           <span className="rounded-full bg-secondary-100 px-2.5 py-0.5 font-mono text-xs text-text-secondary">
             {partner ? partner.code : 'New'}
           </span>
@@ -185,13 +178,13 @@ export const PartnerForm: React.FC<PartnerFormProps> = ({ partner }) => {
           </Button>
         ) : (
           <Button type="button" variant="outline" onClick={() => router.push(LIST)}>
-            All partners ({countData?.totalRecords ?? 0})
+            All {kind.plural} ({countData?.totalRecords ?? 0})
           </Button>
         )}
       </div>
 
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <BasicDetailsSection register={register} control={control} errors={errors} similarNames={similarNames} editing={editing} />
+        <BasicDetailsSection register={register} control={control} errors={errors} similarNames={similarNames} editing={editing} showType={kind.typed} noun={kind.noun} />
         <PaymentDetailsSection
           saved={partner?.paymentMethods ?? []}
           staged={staged}
@@ -224,7 +217,7 @@ export const PartnerForm: React.FC<PartnerFormProps> = ({ partner }) => {
 
       <PaymentMethodDialog
         isOpen={dialogOpen}
-        subtitle={`${partner?.name ?? (name.trim() || 'New partner')} · ${partner ? partner.code : 'New'}`}
+        subtitle={`${partner?.name ?? (name.trim() || `New ${kind.noun}`)} · ${partner ? partner.code : 'New'}`}
         onClose={() => setDialogOpen(false)}
         onSubmit={addPaymentMethod}
         allowDocuments={editing}

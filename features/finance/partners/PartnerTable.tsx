@@ -14,11 +14,10 @@ import { toProperName } from '@/utils/format'
 import { formatDay } from '../shared/format'
 import { countryName } from './countries'
 import { partnerTypeLabel } from './partnerSchema'
+import { PARTNER_KIND, type PartnerKind } from './partnerKind'
 
 const HEAD = 'text-center align-middle'
 const CELL = 'text-center align-middle'
-const COLUMNS = 10
-const BASE = '/dashboard/finance/partner-profile'
 
 /** `Toronto, ON · Canada`, or whichever parts are known. */
 const partnerLocation = ({ city, province, country }: Pick<PartnerListItem, 'city' | 'province' | 'country'>) =>
@@ -38,12 +37,15 @@ interface PartnerTableProps {
     headerState: 'all' | 'some' | 'none'
   }
   onDelete?: (row: PartnerListItem) => void
+  kind?: PartnerKind
 }
 
-export const PartnerTable: React.FC<PartnerTableProps> = ({ rows, isLoading, isFetching, isError, onOpen, selection, onDelete }) => {
+export const PartnerTable: React.FC<PartnerTableProps> = ({ rows, isLoading, isFetching, isError, onOpen, selection, onDelete, kind = PARTNER_KIND }) => {
+  const BASE = kind.base
+  const COLUMNS = kind.typed ? 10 : 9
   const fit = useFitToViewport<HTMLDivElement>()
   const router = useRouter()
-  const { canWritePartners } = useFinanceCapabilities()
+  const canWrite = useFinanceCapabilities()[kind.writeCapability]
   return (
   <div ref={fit.ref} style={fit.style} className={cn('max-h-[calc(100vh-360px)] overflow-auto', isFetching && 'opacity-70 transition-opacity')}>
     <Table className="min-w-full" wrapperClassName="overflow-visible">
@@ -52,7 +54,7 @@ export const PartnerTable: React.FC<PartnerTableProps> = ({ rows, isLoading, isF
           {selection && (
             <TableHead className={cn(HEAD, 'w-10')}>
               <SelectionCheckbox
-                label="Select all partners on this page"
+                label={`Select all ${kind.plural} on this page`}
                 checked={selection.headerState === 'all'}
                 indeterminate={selection.headerState === 'some'}
                 onChange={selection.toggleAllVisible}
@@ -61,7 +63,7 @@ export const PartnerTable: React.FC<PartnerTableProps> = ({ rows, isLoading, isF
           )}
           <TableHead className={HEAD}>ID</TableHead>
           <TableHead className={cn(HEAD, 'min-w-[200px]')}>Name</TableHead>
-          <TableHead className={HEAD}>Type</TableHead>
+          {kind.typed && <TableHead className={HEAD}>Type</TableHead>}
           <TableHead className={cn(HEAD, 'min-w-[140px]')}>Contact</TableHead>
           <TableHead className={cn(HEAD, 'min-w-[160px]')}>Location</TableHead>
           <TableHead className={HEAD}>Currency</TableHead>
@@ -83,7 +85,7 @@ export const PartnerTable: React.FC<PartnerTableProps> = ({ rows, isLoading, isF
           <TableRow>
             <TableCell colSpan={COLUMNS}>
               <div className={isError ? 'py-12 text-center font-medium text-danger-600' : 'py-12 text-center text-text-muted'}>
-                {isError ? 'Could not load partners.' : 'No partners found.'}
+                {isError ? `Could not load ${kind.plural}.` : `No ${kind.plural} found.`}
               </div>
             </TableCell>
           </TableRow>
@@ -104,7 +106,7 @@ export const PartnerTable: React.FC<PartnerTableProps> = ({ rows, isLoading, isF
               )}
               <TableCell className={cn(CELL, 'font-mono text-text-muted')}>{row.code}</TableCell>
               <TableCell className={cn(CELL, 'font-medium text-text-primary')}>{toProperName(row.name)}</TableCell>
-              <TableCell className={CELL}>{partnerTypeLabel(row.type)}</TableCell>
+              {kind.typed && <TableCell className={CELL}>{partnerTypeLabel(row.type)}</TableCell>}
               <TableCell className={CELL}>{row.contactName || '—'}</TableCell>
               <TableCell className={CELL}>{partnerLocation(row) || '—'}</TableCell>
               <TableCell className={CELL}>{row.currency}</TableCell>
@@ -114,8 +116,8 @@ export const PartnerTable: React.FC<PartnerTableProps> = ({ rows, isLoading, isF
                 <RowActionsMenu
                   label={row.name}
                   items={[
-                    { key: 'update', label: canWritePartners ? 'Update profile' : 'View profile', onSelect: () => router.push(`${BASE}/${row.id}`) },
-                    ...(onDelete ? [{ key: 'delete', label: 'Delete partner', onSelect: () => onDelete(row) }] : []),
+                    { key: 'update', label: canWrite ? 'Update profile' : 'View profile', onSelect: () => router.push(`${BASE}/${row.id}`) },
+                    ...(onDelete ? [{ key: 'delete', label: `Delete ${kind.noun}`, onSelect: () => onDelete(row) }] : []),
                   ]}
                 />
               </TableCell>

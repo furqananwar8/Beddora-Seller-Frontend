@@ -8,7 +8,7 @@ export const PARTNER_TYPE_OPTIONS: Array<{ value: PartnerType; label: string }> 
   { value: 'SUPPLIER', label: 'Supplier' },
 ]
 
-export const partnerTypeLabel = (type: PartnerType): string => (type === 'VENDOR' ? 'Vendor' : 'Supplier')
+export const partnerTypeLabel = (type: PartnerType): string => (type === 'VENDOR' ? 'Vendor' : type === 'SUPPLIER' ? 'Supplier' : 'Customer')
 
 /* ─────────────── Bank identifiers ─────────────── */
 
@@ -18,7 +18,7 @@ export { normalizeBankId } from '../shared/bankAccountSchema'
 
 export const partnerSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(150, 'Name is too long'),
-  type: z.enum(['VENDOR', 'SUPPLIER']),
+  type: z.enum(['VENDOR', 'SUPPLIER', 'CUSTOMER']),
   contactName: z.string().trim().max(150, 'Contact name is too long'),
   country: z.string().max(2),
   province: z.string().max(10),

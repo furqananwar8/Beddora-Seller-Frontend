@@ -246,6 +246,12 @@ export default function DashboardLayout({
                 href: '/dashboard/finance/partner-profile',
               },
               {
+                label: 'Customers',
+                subject: 'finance:customer-profile',
+                action: 'read',
+                href: '/dashboard/finance/customers',
+              },
+              {
                 label: 'Bank Profile',
                 subject: 'finance:bank-profile',
                 action: 'read',
@@ -307,6 +313,7 @@ export default function DashboardLayout({
             children: [
               { label: 'FBM Dashboard', subject: 'shipping:fbm-dashboard', action: 'read', href: '/dashboard/shipping/fbm-dashboard' },
               { label: 'Orders', subject: 'shipping:orders', action: 'read', href: '/dashboard/shipping/orders' },
+              { label: 'Stock Dispatch', subject: 'shipping:stock-dispatch', action: 'read', href: '/dashboard/shipping/stock-dispatch' },
             ],
           },
           {

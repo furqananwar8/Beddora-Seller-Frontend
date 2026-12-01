@@ -1,10 +1,10 @@
 'use client'
 
 import React from 'react'
-import { Control, Controller, FieldErrors, UseFormRegister, useController } from 'react-hook-form'
+import { Control, Controller, FieldErrors, UseFormRegister } from 'react-hook-form'
 import { Card, CardContent, CardHeader, CardTitle } from '@/design-system/cards/Card'
 import { SegmentedToggle } from '@/components/segmented-toggle/SegmentedToggle'
-import { AddressFields, type AddressValue } from '@/components/address-fields/AddressFields'
+import { FormAddressFields } from '@/components/address-fields/FormAddressFields'
 import type { PartnerType } from '@/services/api/finance.api'
 import { FormField, fieldClass, selectClass } from '../shared/FormField'
 import { SelectShell } from '../shared/SelectShell'
@@ -17,38 +17,16 @@ interface BasicDetailsSectionProps {
   control: Control<PartnerFormValues>
   errors: FieldErrors<PartnerFormValues>
   similarNames: string[]
+  /** Partners pick a type; customers have none. */
+  showType?: boolean
+  noun?: string
   /** Editing a saved partner: its type and currency are shown but fixed. */
   editing?: boolean
 }
 
 const LOCKED_HINT = 'Fixed once the partner is created'
 
-/** Binds the four address parts of the partner form to the shared cascading address fields. */
-const PartnerAddress: React.FC<{ control: Control<PartnerFormValues>; errors: FieldErrors<PartnerFormValues> }> = ({ control, errors }) => {
-  const country = useController({ control, name: 'country' })
-  const province = useController({ control, name: 'province' })
-  const city = useController({ control, name: 'city' })
-  const postalCode = useController({ control, name: 'postalCode' })
-
-  const value: AddressValue = { country: country.field.value, province: province.field.value, city: city.field.value, postalCode: postalCode.field.value }
-  const onChange = (next: AddressValue) => {
-    if (next.country !== value.country) country.field.onChange(next.country)
-    if (next.province !== value.province) province.field.onChange(next.province)
-    if (next.city !== value.city) city.field.onChange(next.city)
-    if (next.postalCode !== value.postalCode) postalCode.field.onChange(next.postalCode)
-  }
-
-  return (
-    <AddressFields
-      idPrefix="partner"
-      value={value}
-      onChange={onChange}
-      errors={{ country: errors.country?.message, province: errors.province?.message, city: errors.city?.message, postalCode: errors.postalCode?.message }}
-    />
-  )
-}
-
-export const BasicDetailsSection: React.FC<BasicDetailsSectionProps> = ({ register, control, errors, similarNames, editing = false }) => (
+export const BasicDetailsSection: React.FC<BasicDetailsSectionProps> = ({ register, control, errors, similarNames, editing = false, showType = true, noun = 'partner' }) => (
   <Card>
     <CardHeader>
       <CardTitle>Basic details</CardTitle>
@@ -61,22 +39,24 @@ export const BasicDetailsSection: React.FC<BasicDetailsSectionProps> = ({ regist
         error={errors.name?.message}
         hint={
           similarNames.length > 0 ? (
-            <span className="text-warning-700">A similar partner already exists: {similarNames.join(', ')}. Check it is not a duplicate.</span>
+            <span className="text-warning-700">A similar {noun} already exists: {similarNames.join(', ')}. Check it is not a duplicate.</span>
           ) : undefined
         }
       >
         <input id="partner-name" autoComplete="off" className={fieldClass(errors.name?.message)} {...register('name')} />
       </FormField>
 
-      <FormField label="Type" required error={errors.type?.message} hint={editing ? LOCKED_HINT : 'Vendor = services (brokers, terminals) · Supplier = goods & freight'}>
-        <Controller
-          control={control}
-          name="type"
-          render={({ field }) => (
-            <SegmentedToggle<PartnerType> ariaLabel="Partner type" value={field.value} onChange={field.onChange} options={PARTNER_TYPE_OPTIONS} disabled={editing} />
-          )}
-        />
-      </FormField>
+      {showType && (
+        <FormField label="Type" required error={errors.type?.message} hint={editing ? LOCKED_HINT : 'Vendor = services (brokers, terminals) · Supplier = goods & freight'}>
+          <Controller
+            control={control}
+            name="type"
+            render={({ field }) => (
+              <SegmentedToggle<PartnerType> ariaLabel="Partner type" value={field.value} onChange={field.onChange} options={PARTNER_TYPE_OPTIONS} disabled={editing} />
+            )}
+          />
+        </FormField>
+      )}
 
       <FormField label="Contact name" htmlFor="partner-contact" error={errors.contactName?.message} hint="Prefilled on purchase orders; a PO can change it for itself only">
         <input id="partner-contact" autoComplete="off" className={fieldClass(errors.contactName?.message)} {...register('contactName')} />
@@ -86,7 +66,7 @@ export const BasicDetailsSection: React.FC<BasicDetailsSectionProps> = ({ regist
         <input id="partner-email" type="email" autoComplete="off" className={fieldClass(errors.email?.message)} {...register('email')} />
       </FormField>
 
-      <PartnerAddress control={control} errors={errors} />
+      <FormAddressFields control={control} errors={errors} idPrefix="partner" />
 
       <FormField label="Street address" htmlFor="partner-address" error={errors.address?.message} className="sm:col-span-2">
         <input id="partner-address" autoComplete="off" className={fieldClass(errors.address?.message)} {...register('address')} />

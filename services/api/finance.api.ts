@@ -42,7 +42,7 @@ export interface FinanceDocument {
 
 /* ─────────────── Partners ─────────────── */
 
-export type PartnerType = 'VENDOR' | 'SUPPLIER'
+export type PartnerType = 'VENDOR' | 'SUPPLIER' | 'CUSTOMER'
 
 export interface PartnerListItem {
   id: number
@@ -72,6 +72,10 @@ export interface PartnerOption {
   /** Default point of contact, prefilled wherever the partner is picked. */
   contactName: string | null
   country: string | null
+  province?: string | null
+  city?: string | null
+  postalCode?: string | null
+  address?: string | null
   currency: string
   /** Days after the invoice date the partner is paid; a request's due date starts from it. */
   paymentTermDays: number | null
@@ -666,59 +670,99 @@ export interface PartnerRemoval {
   skipped: Array<{ id: number; name: string; reason: string }>
 }
 
-/* ─────────────── Endpoints ─────────────── */
+/* ─────────────── Partner and customer endpoints ─────────────── */
 
-export const financeApi = baseApi.injectEndpoints({
-  endpoints: (b) => ({
-    /* partners */
-    getPartners: b.query<Page<PartnerListItem>, PartnerListParams>({
-      query: ({ search, ...params }) => ({ url: '/finance/partners', params: { ...params, search: search || undefined } }),
+type Builder = Parameters<Parameters<typeof baseApi.injectEndpoints>[0]['endpoints']>[0]
+
+/** One set of CRUD endpoints for a partner-shaped record at `base` (`/finance/partners` or `/finance/customers`). */
+function partnerEndpoints(b: Builder, base: string) {
+  return {
+    list: b.query<Page<PartnerListItem>, PartnerListParams>({
+      query: ({ search, ...params }) => ({ url: base, params: { ...params, search: search || undefined } }),
       providesTags: ['FinancePartners'],
     }),
-    getPartnerOptions: b.query<PartnerOption[], string | void>({
-      query: (search) => ({ url: '/finance/partners/options', params: { search: search || undefined } }),
+    options: b.query<PartnerOption[], string | void>({
+      query: (search) => ({ url: `${base}/options`, params: { search: search || undefined } }),
       transformResponse: unwrap,
       providesTags: ['FinancePartners'],
     }),
-    getPartner: b.query<PartnerDetail, number>({
-      query: (id) => `/finance/partners/${id}`,
+    detail: b.query<PartnerDetail, number>({
+      query: (id) => `${base}/${id}`,
       transformResponse: unwrap,
       providesTags: ['FinancePartners'],
     }),
-    checkPartnerName: b.query<Array<{ id: number; name: string; type: PartnerType }>, string>({
-      query: (name) => ({ url: '/finance/partners/name-check', params: { name } }),
+    checkName: b.query<Array<{ id: number; name: string; type: PartnerType }>, string>({
+      query: (name) => ({ url: `${base}/name-check`, params: { name } }),
       transformResponse: unwrap,
     }),
-    /** The partner with the payment methods added on the form, in one transaction (no documents). */
-    createPartner: b.mutation<PartnerDetail, Record<string, unknown>>({
-      query: (body) => ({ url: '/finance/partners', method: 'POST', body }),
+    /** The record with the payment methods added on the form, in one transaction (no documents). */
+    create: b.mutation<PartnerDetail, Record<string, unknown>>({
+      query: (body) => ({ url: base, method: 'POST', body }),
       transformResponse: unwrap,
       invalidatesTags: ['FinancePartners'],
     }),
-    updatePartner: b.mutation<PartnerDetail, { id: number; body: Record<string, unknown> }>({
-      query: ({ id, body }) => ({ url: `/finance/partners/${id}`, method: 'PATCH', body }),
+    update: b.mutation<PartnerDetail, { id: number; body: Record<string, unknown> }>({
+      query: ({ id, body }) => ({ url: `${base}/${id}`, method: 'PATCH', body }),
       transformResponse: unwrap,
       invalidatesTags: ['FinancePartners'],
     }),
-    deletePartner: b.mutation<void, number>({
-      query: (id) => ({ url: `/finance/partners/${id}`, method: 'DELETE' }),
+    remove: b.mutation<void, number>({
+      query: (id) => ({ url: `${base}/${id}`, method: 'DELETE' }),
       invalidatesTags: ['FinancePartners'],
     }),
     /** Deletes those nothing refers to; `skipped` says why each other one was kept. */
-    deletePartners: b.mutation<PartnerRemoval, number[]>({
-      query: (ids) => ({ url: '/finance/partners/bulk-delete', method: 'POST', body: { ids } }),
+    removeMany: b.mutation<PartnerRemoval, number[]>({
+      query: (ids) => ({ url: `${base}/bulk-delete`, method: 'POST', body: { ids } }),
       transformResponse: unwrap,
       invalidatesTags: ['FinancePartners'],
     }),
     addPaymentMethod: b.mutation<PaymentMethod, { partnerId: number; body: FormData }>({
-      query: ({ partnerId, body }) => ({ url: `/finance/partners/${partnerId}/payment-methods`, method: 'POST', body }),
+      query: ({ partnerId, body }) => ({ url: `${base}/${partnerId}/payment-methods`, method: 'POST', body }),
       transformResponse: unwrap,
       invalidatesTags: ['FinancePartners'],
     }),
     removePaymentMethod: b.mutation<void, { partnerId: number; methodId: number }>({
-      query: ({ partnerId, methodId }) => ({ url: `/finance/partners/${partnerId}/payment-methods/${methodId}`, method: 'DELETE' }),
+      query: ({ partnerId, methodId }) => ({ url: `${base}/${partnerId}/payment-methods/${methodId}`, method: 'DELETE' }),
       invalidatesTags: ['FinancePartners'],
     }),
+    addDocuments: b.mutation<FinanceDocument[], { id: number; body: FormData }>({
+      query: ({ id, body }) => ({ url: `${base}/${id}/documents`, method: 'POST', body }),
+      transformResponse: unwrap,
+      invalidatesTags: ['FinancePartners'],
+    }),
+  }
+}
+
+/* ─────────────── Endpoints ─────────────── */
+
+export const financeApi = baseApi.injectEndpoints({
+  endpoints: (b) => {
+    const partners = partnerEndpoints(b, '/finance/partners')
+    const customers = partnerEndpoints(b, '/finance/customers')
+    return {
+    /* partners and customers: the same records and screens, served from two paths */
+    getPartners: partners.list,
+    getPartnerOptions: partners.options,
+    getPartner: partners.detail,
+    checkPartnerName: partners.checkName,
+    createPartner: partners.create,
+    updatePartner: partners.update,
+    deletePartner: partners.remove,
+    deletePartners: partners.removeMany,
+    addPaymentMethod: partners.addPaymentMethod,
+    removePaymentMethod: partners.removePaymentMethod,
+    addPartnerDocuments: partners.addDocuments,
+    getCustomers: customers.list,
+    getCustomerOptions: customers.options,
+    getCustomer: customers.detail,
+    checkCustomerName: customers.checkName,
+    createCustomer: customers.create,
+    updateCustomer: customers.update,
+    deleteCustomer: customers.remove,
+    deleteCustomers: customers.removeMany,
+    addCustomerPaymentMethod: customers.addPaymentMethod,
+    removeCustomerPaymentMethod: customers.removePaymentMethod,
+    addCustomerDocuments: customers.addDocuments,
 
     /* bank profiles */
     getBankProfiles: b.query<Page<BankProfile>, BankProfileListParams>({
@@ -734,11 +778,6 @@ export const financeApi = baseApi.injectEndpoints({
       query: ({ id, body }) => ({ url: `/finance/bank-profiles/${id}`, method: 'PATCH', body }),
       transformResponse: unwrap,
       invalidatesTags: ['FinanceBankProfiles'],
-    }),
-    addPartnerDocuments: b.mutation<FinanceDocument[], { id: number; body: FormData }>({
-      query: ({ id, body }) => ({ url: `/finance/partners/${id}/documents`, method: 'POST', body }),
-      transformResponse: unwrap,
-      invalidatesTags: ['FinancePartners'],
     }),
     addBankProfileDocuments: b.mutation<FinanceDocument[], { id: number; body: FormData }>({
       query: ({ id, body }) => ({ url: `/finance/bank-profiles/${id}/documents`, method: 'POST', body }),
@@ -803,6 +842,7 @@ export const financeApi = baseApi.injectEndpoints({
       canManageExpenseTypes: boolean
       canManageApprovers: boolean
       canWritePartners: boolean
+      canWriteCustomers: boolean
       canWriteBankProfiles: boolean
       canWriteCostCenters: boolean
       canCreateRequests: boolean
@@ -1006,7 +1046,8 @@ export const financeApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/finance/payment-documents/${id}/bank-details`, method: 'POST' }),
       transformResponse: unwrap,
     }),
-  }),
+    }
+  },
 })
 
 export const {
@@ -1021,6 +1062,17 @@ export const {
   useDeletePartnersMutation,
   useAddPaymentMethodMutation,
   useRemovePaymentMethodMutation,
+  useGetCustomersQuery,
+  useGetCustomerOptionsQuery,
+  useGetCustomerQuery,
+  useLazyCheckCustomerNameQuery,
+  useCreateCustomerMutation,
+  useUpdateCustomerMutation,
+  useDeleteCustomerMutation,
+  useDeleteCustomersMutation,
+  useAddCustomerPaymentMethodMutation,
+  useRemoveCustomerPaymentMethodMutation,
+  useAddCustomerDocumentsMutation,
   useGetBankProfilesQuery,
   useCreateBankProfileMutation,
   useUpdateBankProfileMutation,

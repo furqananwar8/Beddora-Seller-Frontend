@@ -37,6 +37,7 @@ export const ROUTE_PERMISSIONS: RoutePermission[] = [
 
   // Finance
   { pattern: '/dashboard/finance/partner-profile', subject: 'finance:partner-profile' },
+  { pattern: '/dashboard/finance/customers', subject: 'finance:customer-profile' },
   { pattern: '/dashboard/finance/bank-profile', subject: 'finance:bank-profile' },
   { pattern: '/dashboard/finance/cost-center', subject: 'finance:cost-center' },
   { pattern: '/dashboard/finance/payment-request', subject: 'finance:payment-request' },
@@ -55,6 +56,7 @@ export const ROUTE_PERMISSIONS: RoutePermission[] = [
   // Shipping
   { pattern: '/dashboard/shipping/fbm-dashboard', subject: 'shipping:fbm-dashboard' },
   { pattern: '/dashboard/shipping/orders', subject: 'shipping:orders' },
+  { pattern: '/dashboard/shipping/stock-dispatch', subject: 'shipping:stock-dispatch' },
   { pattern: '/dashboard/shipping/create', subject: 'shipping:orders' },
   { pattern: '/dashboard/shipping/bookings', subject: 'shipping:orders' },
 
