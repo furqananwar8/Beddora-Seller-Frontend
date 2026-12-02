@@ -58,7 +58,7 @@ const Skus: React.FC<{ lines: ChannelOrderListItem['lines']; channel: string; ma
   if (!lines.length) return MUTED
   const [first] = lines
   const mapped = first.mappedSkus ?? []
-  const channelHref = `/dashboard/inventory/channel-inventory?${new URLSearchParams({ ...(channel === 'amazon' || channel === 'walmart' ? { channel } : {}), search: first.sku })}`
+  const channelHref = `/dashboard/inventory/channel-inventory?${new URLSearchParams({ ...(['amazon', 'walmart', 'temu', 'tiktok'].includes(channel) ? { channel } : {}), search: first.sku })}`
   return (
     <span className="mx-auto block max-w-[16rem]" title={lines.map((line) => line.sku).join(', ')}>
       {manual ? (

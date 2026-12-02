@@ -7,11 +7,11 @@ import { Spinner } from '@/design-system/loaders'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/design-system/tables'
 import { Tooltip } from '@/design-system/tooltips'
 import { cn } from '@/utils/cn'
-import type { ChannelStockOption, ChannelStockRow } from '@/services/api/channelStock.api'
+import type { ChannelStockChannel, ChannelStockRow } from '@/services/api/channelStock.api'
 
 const HEAD = 'text-center align-middle'
 const CELL = 'text-center align-middle'
-const COLUMNS = 7
+const COLUMNS = 8
 
 /** Channel-fulfilled stock (FBA, WFS) vs stock the seller ships. */
 const FULFILLMENT_VARIANT: Record<string, BadgeProps['variant']> = { FBA: 'secondary', WFS: 'secondary', SELLER: 'success' }
@@ -22,15 +22,15 @@ const Figure: React.FC<{ value: number | null }> = ({ value }) =>
 
 interface ChannelStockTableProps {
   rows: ChannelStockRow[]
-  fulfillments: ChannelStockOption[]
-  /** Label of the row's reference, e.g. `ASIN`. */
-  referenceLabel?: string
+  /** Every channel: a row's reference label and fulfillment name come from its own channel. */
+  channels: ChannelStockChannel[]
   isLoading: boolean
   isError: boolean
 }
 
-export const ChannelStockTable: React.FC<ChannelStockTableProps> = ({ rows, fulfillments, referenceLabel, isLoading, isError }) => {
-  const fulfillmentName = (id: string) => fulfillments.find((option) => option.id === id)?.name ?? id
+export const ChannelStockTable: React.FC<ChannelStockTableProps> = ({ rows, channels, isLoading, isError }) => {
+  const channelOf = (row: ChannelStockRow) => channels.find((channel) => channel.id === row.channel)
+  const fulfillmentName = (row: ChannelStockRow) => channelOf(row)?.fulfillments.find((option) => option.id === row.fulfillment)?.name ?? row.fulfillment
 
   const message = (content: React.ReactNode) => (
     <TableRow>
@@ -43,6 +43,7 @@ export const ChannelStockTable: React.FC<ChannelStockTableProps> = ({ rows, fulf
       <TableHeader className="sticky top-0 z-10 bg-surface shadow-sm">
         <TableRow>
           <TableHead className={cn(HEAD, 'min-w-[260px] text-left')}>Product</TableHead>
+          <TableHead className={HEAD}>Channel</TableHead>
           <TableHead className={HEAD}>Fulfillment</TableHead>
           <TableHead className={HEAD}>Available</TableHead>
           <TableHead className={HEAD}>Reserved</TableHead>
@@ -79,7 +80,7 @@ export const ChannelStockTable: React.FC<ChannelStockTableProps> = ({ rows, fulf
                             <div className="truncate font-mono text-sm font-medium text-text-primary">{row.sku}</div>
                             {row.reference && (
                               <div className="truncate text-xs text-text-primary">
-                                {referenceLabel && <span className="font-medium">{referenceLabel}: </span>}
+                                {channelOf(row)?.referenceLabel && <span className="font-medium">{channelOf(row)?.referenceLabel}: </span>}
                                 <span className="font-mono">{row.reference}</span>
                               </div>
                             )}
@@ -87,10 +88,15 @@ export const ChannelStockTable: React.FC<ChannelStockTableProps> = ({ rows, fulf
                         </Tooltip>
                       </div>
                     </TableCell>
+                    <TableCell className={CELL}>{channelOf(row)?.name ?? row.channel}</TableCell>
                     <TableCell className={CELL}>
-                      <Badge size="sm" variant={FULFILLMENT_VARIANT[row.fulfillment] ?? 'secondary'} className="uppercase">
-                        {fulfillmentName(row.fulfillment)}
-                      </Badge>
+                      {row.fulfillment ? (
+                        <Badge size="sm" variant={FULFILLMENT_VARIANT[row.fulfillment] ?? 'secondary'} className="uppercase">
+                          {fulfillmentName(row)}
+                        </Badge>
+                      ) : (
+                        <span className="text-text-muted">–</span>
+                      )}
                     </TableCell>
                     <TableCell className={cn(CELL, 'font-medium', row.available === 0 && 'text-danger-600')}>{row.available.toLocaleString()}</TableCell>
                     <TableCell className={CELL}><Figure value={row.reserved} /></TableCell>

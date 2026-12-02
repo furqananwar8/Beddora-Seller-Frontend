@@ -14,7 +14,7 @@ import { usePageSize } from '@/hooks/usePageSize'
 const PAGE_SIZE = 10
 /** The channel listing's SKU in Channel Inventory (Temu has no channel filter there), and the internal SKU in Warehouse Inventory. */
 const channelSkuHref = (channel: string, sku: string) =>
-  `/dashboard/inventory/channel-inventory?${new URLSearchParams({ ...(channel === 'amazon' || channel === 'walmart' ? { channel } : {}), search: sku })}`
+  `/dashboard/inventory/channel-inventory?${new URLSearchParams({ ...(['amazon', 'walmart', 'temu', 'tiktok'].includes(channel) ? { channel } : {}), search: sku })}`
 const internalSkuHref = (sku: string) => `/dashboard/inventory/warehouse-inventory?search=${encodeURIComponent(sku)}`
 const when = (iso: string) => new Date(iso).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
 

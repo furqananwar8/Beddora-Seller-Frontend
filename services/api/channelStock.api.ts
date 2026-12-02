@@ -16,6 +16,8 @@ export interface ChannelStockChannel extends ChannelStockOption {
 
 export interface ChannelStockRow {
   id: string
+  /** Channel id: rows of several channels share one list. */
+  channel: string
   sku: string
   productName: string | null
   /** ASIN (Amazon) or ship node (Walmart). */
@@ -39,7 +41,8 @@ export interface ChannelStockSummary {
 }
 
 export interface ChannelStockParams {
-  channel: string
+  /** Empty = every channel. */
+  channels: string[]
   marketplaces: string[]
   fulfillments: string[]
   search?: string
@@ -68,9 +71,9 @@ export const channelStockApi = baseApi.injectEndpoints({
     }),
 
     getChannelStock: builder.query<ChannelStockPage, ChannelStockParams>({
-      query: ({ channel, marketplaces, fulfillments, search, page, limit }) => ({
+      query: ({ channels, marketplaces, fulfillments, search, page, limit }) => ({
         url: '/inventory/channel-stock',
-        params: { channel, marketplaces: csv(marketplaces), fulfillments: csv(fulfillments), search: search || undefined, page, limit },
+        params: { channels: csv(channels), marketplaces: csv(marketplaces), fulfillments: csv(fulfillments), search: search || undefined, page, limit },
       }),
     }),
   }),
