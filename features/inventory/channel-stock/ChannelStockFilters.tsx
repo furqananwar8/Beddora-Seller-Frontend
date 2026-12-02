@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useMemo } from 'react'
+import React, { useMemo, useState } from 'react'
 import { MultiSelectInput, type MultiSelectOption } from '@/components/multi-select-input/MultiSelectInput'
 import { ProfitDashboardHeader } from '@/features/profit/dashboard/components/ProfitDashboardHeader'
 import type { ChannelStockChannel, ChannelStockOption } from '@/services/api/channelStock.api'
@@ -35,12 +35,19 @@ const uniqueOptions = (options: ChannelStockOption[]) => Array.from(new Map(opti
  */
 function AllWhenEmptySelect({ title, options, value, onChange }: { title: string; options: MultiSelectOption[]; value: string[]; onChange: (value: string[]) => void }) {
   const allIds = options.map((option) => option.id)
+  // "Clear all" stores [] (= any) but must show every box unticked until the user picks something
+  const [cleared, setCleared] = useState(false)
+  // A channel with nothing to pick (Shopify has no marketplace or fulfillment option) gets no empty dropdown
+  if (options.length === 0) return null
   return (
     <MultiSelectInput
       title={title}
       options={options}
-      value={value.length > 0 ? value : allIds}
-      onChange={(next) => onChange(next.length === allIds.length ? [] : next)}
+      value={value.length > 0 ? value : cleared ? [] : allIds}
+      onChange={(next) => {
+        setCleared(next.length === 0)
+        onChange(next.length === allIds.length ? [] : next)
+      }}
     />
   )
 }
