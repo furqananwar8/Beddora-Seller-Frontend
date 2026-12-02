@@ -54,7 +54,7 @@ export const FeeChangesTable: React.FC<Props> = ({ rows, isLoading, isError, fil
         {rows.map((row) => (
           <tr key={row.id} onClick={() => onOpen(row)} className="cursor-pointer border-b border-border last:border-0 hover:bg-secondary-50">
             <td className={cn(CELL, 'text-left')}>
-              <button type="button" onClick={() => onOpen(row)} className="block max-w-[16rem] truncate text-left font-semibold text-text-primary hover:text-primary-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500" title={row.productName ?? row.sku}>
+              <button type="button" onClick={() => onOpen(row)} className="block max-w-[16rem] whitespace-normal break-words text-left font-semibold text-text-primary hover:text-primary-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500" title={row.productName ?? row.sku}>
                 {row.sku}
               </button>
               <span className="block font-mono text-xs text-text-muted">{row.asin}</span>
