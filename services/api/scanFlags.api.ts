@@ -55,8 +55,8 @@ export interface ScanFlagDetail extends Omit<ScanFlagSummary, 'fileCount'> {
 }
 
 export interface ScanFlagFilters {
-  status?: ScanFlagStatus
-  type?: ScanFlagType
+  statuses?: ScanFlagStatus[]
+  types?: ScanFlagType[]
   sessionId?: number
   scenario?: ScanScenario
   sourceId?: string
@@ -84,7 +84,8 @@ export interface ScanFlagSummaryCounts {
 export const scanFlagsApi = baseApi.injectEndpoints({
   endpoints: (b) => ({
     getScanFlags: b.query<Page<ScanFlagSummary>, PageParams & ScanFlagFilters>({
-      query: ({ search, ...params }) => ({ url: '/barcode/flags', params: { ...params, search: search || undefined } }),
+      // a multi-select filter goes as one comma separated value
+      query: ({ search, statuses, types, ...params }) => ({ url: '/barcode/flags', params: { ...params, search: search || undefined, status: statuses?.join(',') || undefined, type: types?.join(',') || undefined } }),
       providesTags: ['ScanFlags'],
     }),
     getScanFlagCounts: b.query<ScanFlagSummaryCounts, { sessionId?: number; scenario?: ScanScenario; sourceId?: string } | void>({
