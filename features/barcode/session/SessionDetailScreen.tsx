@@ -30,7 +30,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: number }) {
   // A session that is yours and still running continues in the scan modal
   const [dismissed, setDismissed] = useState(false)
   const ability = useAppAbility()
-  const canFlag = ability.can('write', 'barcode:scan-items') || ability.can('write', 'barcode:scan-flags')
+  const mayFlag = ability.can('write', 'barcode:scan-items') || ability.can('write', 'barcode:scan-flags')
   const [flagging, setFlagging] = useState<FlagTarget | null>(null)
   const { data: flagCounts } = useGetScanFlagCountsQuery({ sessionId })
 
@@ -47,6 +47,8 @@ export function SessionDetailScreen({ sessionId }: { sessionId: number }) {
   const countOnly = session.appliesOn === 'RECEIPT'
   const matchedRows = session.applied.filter((row) => row.scanned > 0)
   const resumable = session.status === 'IN_PROGRESS' && session.mine
+  // A scan only completes once it has no open issue, so a completed session is not flagged
+  const canFlag = mayFlag && session.status !== 'COMPLETED'
 
   return (
     <div className="space-y-5 px-6 py-6">
