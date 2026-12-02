@@ -18,6 +18,7 @@ import { sessionCode, sourceHref } from '@/features/barcode/session/scanSession'
 import { useGetScanFlagsQuery, useReopenScanFlagMutation, type ScanFlagStatus, type ScanFlagType } from '@/services/api/scanFlags.api'
 import { cn } from '@/utils/cn'
 import { FlagDrawer } from './FlagDrawer'
+import { FlagFilesModal } from './FlagFilesModal'
 import { FlagSubjectCell } from './FlagSubjectCell'
 import { FLAG_TYPES, FLAG_TYPE_BADGE, FLAG_TYPE_LABEL, flagCode, flagWhen } from './flagMeta'
 
@@ -53,6 +54,7 @@ export const ScanFlagsTab: React.FC = () => {
   const filters = useStagedFilters(DEFAULT_FILTERS, () => setPage(1), initialFilters)
   const { draft, setDraft, applied, changed } = filters
   const initial = Number(params.get('flag'))
+  const [filesId, setFilesId] = useState<number | null>(null)
   const [openId, setOpenId] = useState<number | null>(Number.isInteger(initial) && initial > 0 ? initial : null)
 
   const { data, isLoading, isFetching, isError } = useGetScanFlagsQuery(
@@ -155,7 +157,13 @@ export const ScanFlagsTab: React.FC = () => {
                     </td>
                     <td className="px-3.5 py-3 text-center align-middle">{flag.flaggedBy.name ?? '-'}</td>
                     <td className="px-3.5 py-3 text-center align-middle text-xs">{flagWhen(flag.createdAt)}</td>
-                    <td className="px-3.5 py-3 text-center align-middle">{flag.fileCount ? `📎 ${flag.fileCount}` : '-'}</td>
+                    <td className="px-3.5 py-3 text-center align-middle">{flag.fileCount ? (
+                        <button type="button" onClick={() => setFilesId(flag.id)} title="View the files" className="font-semibold text-primary-600 hover:underline">
+                          📎 {flag.fileCount}
+                        </button>
+                      ) : (
+                        '-'
+                      )}</td>
                     <td className="px-3.5 py-3 text-center align-middle">{flag.reminderCount}</td>
                     <td className="px-3.5 py-3 text-center align-middle">
                       <Badge variant={flag.status === 'OPEN' ? 'warning' : 'success'} size="sm">
@@ -184,6 +192,7 @@ export const ScanFlagsTab: React.FC = () => {
         </CardContent>
       </Card>
 
+      <FlagFilesModal flagId={filesId} onClose={() => setFilesId(null)} />
       <FlagDrawer id={openId} onClose={() => setOpenId(null)} />
     </div>
   )

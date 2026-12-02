@@ -143,8 +143,8 @@ export const {
   useRemoveScanFlagFileMutation,
 } = scanFlagsApi
 
-/** Where a flag's file is downloaded from (the session cookie authorises it). */
-export const scanFlagFileUrl = (flagId: number, fileId: string) => `${API_BASE_URL}/barcode/flags/${flagId}/files/${fileId}`
+/** API path of a flag's file (fetched with the session cookie, see `fetchApiBlob`). */
+export const scanFlagFilePath = (flagId: number, fileId: string) => `/barcode/flags/${flagId}/files/${fileId}`
 
 /** One file upload as the server keeps it (GET /barcode/flags/uploads) and streams it on `barcode.scan-flag-upload`. `containerId` holds the flag's id. */
 export interface ServerFlagUpload {

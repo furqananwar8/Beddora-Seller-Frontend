@@ -23,6 +23,8 @@ interface FilePreviewDialogProps {
   caption?: string
   /** Rendered above the caption, e.g. tabs to switch between several files. */
   header?: React.ReactNode
+  /** Modal width; wide by default (xl), `2xl` for big images. */
+  size?: 'xl' | '2xl'
 }
 
 const formatSize = (bytes?: number) => {
@@ -72,14 +74,14 @@ function useTargetUrl(target: PreviewTarget | null) {
 }
 
 /** Preview of an image or PDF (other types show their details) with caller supplied actions. */
-export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({ target, onClose, footer, caption, header }) => {
+export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({ target, onClose, footer, caption, header, size = 'xl' }) => {
   const { url, loading, failed } = useTargetUrl(target)
   // Browsers cannot draw HEIC/HEIF, so those fall through to the details view
   const isImage = target?.mimeType.startsWith('image/') && !/heic|heif/.test(target.mimeType)
   const isPdf = target?.mimeType === 'application/pdf'
 
   return (
-    <Modal isOpen={!!target} onClose={onClose} title={target?.name} size="xl">
+    <Modal isOpen={!!target} onClose={onClose} title={target?.name} size={size}>
       {target && (
         <div className="space-y-4">
           {header}

@@ -18,11 +18,13 @@ interface SideDrawerProps {
   errorMessage?: string
   /** Rendered outside the panel, e.g. dialogs opened from the drawer. */
   overlays?: React.ReactNode
+  /** Panel width cap; `max-w-lg` by default. */
+  widthClass?: string
   children: React.ReactNode
 }
 
 /** A panel sliding in from the right over a dimmed page; the shell every shipping drawer shares. */
-export const SideDrawer: React.FC<SideDrawerProps> = ({ open, title, subtitle, closeOnEscape = true, onClose, state = 'ready', errorMessage = 'Could not load this.', overlays, children }) => {
+export const SideDrawer: React.FC<SideDrawerProps> = ({ open, title, subtitle, closeOnEscape = true, onClose, state = 'ready', errorMessage = 'Could not load this.', overlays, widthClass = 'max-w-lg', children }) => {
   useEffect(() => {
     if (!open || !closeOnEscape) return
     const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
@@ -35,7 +37,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ open, title, subtitle, c
   return createPortal(
     <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-labelledby="side-drawer-title">
       <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <aside className="absolute inset-y-0 right-0 flex w-full max-w-lg flex-col overflow-y-auto border-l border-border bg-surface shadow-2xl">
+      <aside className={`absolute inset-y-0 right-0 flex w-full ${widthClass} flex-col overflow-y-auto border-l border-border bg-surface shadow-2xl`}>
         <div className="flex items-start justify-between gap-3 px-5 py-4">
           <div className="min-w-0">
             <h2 id="side-drawer-title" className="truncate text-lg font-bold text-text-primary">

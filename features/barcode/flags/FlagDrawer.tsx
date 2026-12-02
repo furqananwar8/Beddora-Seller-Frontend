@@ -11,7 +11,6 @@ import { useAppAbility } from '@/hooks/useAppAbility'
 import { DrawerDetail as Detail, DrawerDetails, DrawerSection as Section, SideDrawer } from '@/features/shipping/shared/SideDrawer'
 import { sessionCode } from '@/features/barcode/session/scanSession'
 import {
-  scanFlagFileUrl,
   useCommentOnScanFlagMutation,
   useGetScanFlagQuery,
   useRemoveScanFlagFileMutation,
@@ -19,6 +18,7 @@ import {
   useResolveScanFlagMutation,
 } from '@/services/api/scanFlags.api'
 import { EVENT_LABEL, FLAG_TYPE_BADGE, FLAG_TYPE_LABEL, MAX_FILES, MAX_FILE_MB, fileSize, flagCode, flagWhen } from './flagMeta'
+import { FlagFilesModal } from './FlagFilesModal'
 import { UploadList } from './UploadList'
 import { useFlagUploads } from './useFlagUploads'
 
@@ -37,6 +37,7 @@ export const FlagDrawer: React.FC<{ id: number | null; onClose: () => void }> = 
   const [resolution, setResolution] = useState('')
   const [text, setText] = useState('')
   const [picked, setPicked] = useState<File[]>([])
+  const [viewingFile, setViewingFile] = useState<string | null>(null)
   const { uploads, upload, retry, dismiss, busy } = useFlagUploads(() => void refetch())
 
   if (id === null) return null
@@ -57,7 +58,7 @@ export const FlagDrawer: React.FC<{ id: number | null; onClose: () => void }> = 
       .catch((error) => failure(error, 'Could not resolve the flag'))
 
   return (
-    <SideDrawer open title={flag ? flagCode(flag.id) : 'Scan flag'} subtitle={flag ? `${flag.sourceRef}${flag.sessionId ? ` · ${sessionCode(flag.sessionId)}` : ''}` : undefined} onClose={onClose} state={isLoading ? 'loading' : isError || !flag ? 'error' : 'ready'} errorMessage="Could not load this flag.">
+    <SideDrawer open title={flag ? flagCode(flag.id) : 'Scan flag'} subtitle={flag ? `${flag.sourceRef}${flag.sessionId ? ` · ${sessionCode(flag.sessionId)}` : ''}` : undefined} onClose={onClose} closeOnEscape={viewingFile === null} widthClass="max-w-xl" state={isLoading ? 'loading' : isError || !flag ? 'error' : 'ready'} errorMessage="Could not load this flag.">
       {flag && (
         <>
           <div className="flex flex-wrap items-center gap-2 px-5 pb-3">
@@ -97,12 +98,11 @@ export const FlagDrawer: React.FC<{ id: number | null; onClose: () => void }> = 
               {flag.files.length === 0 && uploads.length === 0 && <li className="text-sm text-text-muted">No files yet.</li>}
               {flag.files.map((file) => (
                 <li key={file.id} className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-sm">
-                  <span className="min-w-0 truncate font-semibold text-text-primary">{file.originalName}</span>
+                  <button type="button" onClick={() => setViewingFile(file.id)} title="Preview" className="min-w-0 truncate text-left font-semibold text-text-primary hover:text-primary-600 hover:underline">
+                    {file.originalName}
+                  </button>
                   <span className="flex flex-none items-center gap-3 text-xs text-text-muted">
                     {fileSize(file.sizeBytes)}
-                    <a href={scanFlagFileUrl(flag.id, file.id)} target="_blank" rel="noreferrer" className="font-semibold text-primary-600 hover:underline">
-                      Open
-                    </a>
                     <button type="button" className="hover:text-danger-600" aria-label={`Remove ${file.originalName}`} onClick={() => void removeFile({ id: flag.id, fileId: file.id }).unwrap().catch((error) => failure(error, 'Could not remove the file'))}>
                       ✕
                     </button>
@@ -168,6 +168,7 @@ export const FlagDrawer: React.FC<{ id: number | null; onClose: () => void }> = 
           )}
         </>
       )}
+      <FlagFilesModal flagId={viewingFile === null ? null : flag?.id ?? null} initialFileId={viewingFile ?? undefined} onClose={() => setViewingFile(null)} />
     </SideDrawer>
   )
 }
