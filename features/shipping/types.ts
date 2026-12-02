@@ -445,7 +445,7 @@ export type ShipStatusCode = 'NONE' | 'PARTIAL' | 'SHIPPED' | 'SHIPPED_THROUGH'
 
 export interface ShipStatus {
   code: ShipStatusCode
-  /** "2 / 3 booked", "SHIPPED", "SHIPPED_THROUGH_WALMART"; null when nothing has shipped. */
+  /** "2 / 3 booked", "SHIPPED", "Shipped Through Walmart"; null when nothing has shipped. */
   label: string | null
 }
 
