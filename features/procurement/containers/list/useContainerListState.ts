@@ -36,6 +36,11 @@ export function useContainerListState(initialSearch = '') {
     setPage(1)
   }
 
+  const setSortColumn = (column: ContainerSortColumn | null) => {
+    setSort(column && { column, order: 'asc' })
+    setPage(1)
+  }
+
   const params: ContainerParams = {
     page,
     limit: pageSize,
@@ -49,7 +54,7 @@ export function useContainerListState(initialSearch = '') {
 
   const setSearch = (value: string) => filters.setDraft('search', value)
 
-  return { search, setSearch, setPage, filters, params, sort, toggleSort, filtered: Boolean(debouncedSearch) || filters.appliedCount > 0 }
+  return { search, setSearch, setPage, filters, params, sort, toggleSort, setSortColumn, filtered: Boolean(debouncedSearch) || filters.appliedCount > 0 }
 }
 
 export type ContainerListState = ReturnType<typeof useContainerListState>
