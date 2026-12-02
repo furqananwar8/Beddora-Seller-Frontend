@@ -26,6 +26,9 @@ import {
 } from '@/services/api/barcode.api'
 import { ScanFieldSource } from '../scanner/ScanFieldSource'
 import { LiveChip } from './StatusChip'
+import { useAppAbility } from '@/hooks/useAppAbility'
+import { FlagIssueDialog, type FlagTarget } from '../flags/FlagIssueDialog'
+import { useGetScanFlagCountsQuery } from '@/services/api/scanFlags.api'
 import { CODE_FIELDS, DIRECTION_META, channelName, conditionName, conditionsFor, isReceipt, poolName, sessionCode } from './scanSession'
 
 /** The server's lock lapses after 90 s; this keeps it alive for as long as the modal is open. */
@@ -48,6 +51,10 @@ interface Props {
  */
 export function ScanSessionModal({ sessionId, onClose }: Props) {
   const feedback = useApiFeedback()
+  const ability = useAppAbility()
+  const canFlag = ability.can('write', 'barcode:scan-items') || ability.can('write', 'barcode:scan-flags')
+  const [flagging, setFlagging] = useState<FlagTarget | null>(null)
+  const { data: flagCounts } = useGetScanFlagCountsQuery({ sessionId })
   // While scanning, the session is read once a second: each read matches the scans queued since the last one in one batch
   const [scanning, setScanning] = useState(true)
   const { data: session, isLoading, isError } = useGetScanSessionQuery(sessionId, { pollingInterval: scanning ? SCAN_POLL_MS : 0 })
@@ -240,6 +247,11 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
             </div>
             <div className="flex items-center gap-2">
               <Badge variant="secondary">{sessionCode(session.id)}</Badge>
+              {canFlag && (
+                <Button size="sm" variant="outline" onClick={() => setFlagging({ sessionId, sourceRef: session.ref })} title="Found a problem you cannot fix here? Tell the team, with notes and photos">
+                  ⚑ Flag issue{flagCounts && flagCounts.open > 0 ? ` (${flagCounts.open} open)` : ''}
+                </Button>
+              )}
               {session.status === 'IN_PROGRESS' && <LiveChip>● Live</LiveChip>}
               <Badge variant={meta.badge}>{meta.label}</Badge>
             </div>
@@ -279,6 +291,7 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
                     <th className="px-3 py-2 text-center font-semibold align-middle">Expected</th>
                     <th className="px-3 py-2 text-center font-semibold align-middle">Scanned</th>
                     <th className="px-3 py-2 font-semibold text-center align-middle">Progress</th>
+                    {canFlag && <th className="px-3 py-2 font-semibold text-center align-middle">Flag</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -307,6 +320,15 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
                           </div>
                           {line.state === 'OVER' && <span className="text-xs font-semibold text-warning-700">+{line.scanned - line.expected} over</span>}
                         </td>
+                        {canFlag && (
+                          <td className="px-3 py-2.5 text-center align-middle">
+                            {canFlag && (
+    <button type="button" onClick={() => setFlagging({ sessionId, sourceRef: session.ref, sku: line.sku, code: line.upc ?? undefined })} className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold ${Boolean(flagCounts?.skus.includes(line.sku)) ? 'border-danger-200 bg-danger-50 text-danger-700' : 'border-warning-200 bg-warning-50 text-warning-800 hover:bg-warning-100'}`} title="Flag a problem with this to the team">
+      ⚑ {Boolean(flagCounts?.skus.includes(line.sku)) ? 'Flagged' : 'Flag'}
+    </button>
+  )}
+                          </td>
+                        )}
                       </tr>
                     </Fragment>
                   ))}
@@ -321,6 +343,7 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
                       <td className="px-3 py-2.5 text-center align-middle">{u.units}</td>
                       <td className="px-3 py-2.5 text-center align-middle">0</td>
                       <td />
+                      {canFlag && <td />}
                     </tr>
                   ))}
                   <tr className="border-t border-border bg-secondary-50 font-bold">
@@ -332,6 +355,7 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
                       {matchedUnits} / {totalExpected}
                     </td>
                     <td />
+                    {canFlag && <td />}
                   </tr>
                 </tbody>
               </table>
@@ -393,6 +417,11 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
                         )}
                         {open && (
                           <td className="px-3 py-2 text-center align-middle">
+                            {canFlag && (
+                              <button type="button" onClick={() => setFlagging({ sessionId, sourceRef: session.ref, code: entry.upc, sku: entry.sku ?? undefined })} className="mr-3 text-xs font-semibold text-warning-700 hover:underline" title="Flag this code to the team">
+                                {flagCounts?.codes.includes(entry.upc) ? '⚑ Flagged' : '⚑ Flag'}
+                              </button>
+                            )}
                             <button type="button" onClick={() => void dropUnmatched(entry.upc)} className="text-xs font-semibold text-danger-600 hover:underline" title="Remove these scans from the session">
                               Remove
                             </button>
@@ -490,6 +519,7 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
         // Nothing scanned: there is nothing to choose, the session is simply discarded
         onConfirm={() => (session.scanned === 0 ? void finish(false) : (setConfirming(false), setEndError(null), setChoosing(true)))}
       />
+      {flagging && <FlagIssueDialog target={flagging} onClose={() => setFlagging(null)} />}
       <EndChoice session={session} open={choosing} error={endError} busy={ending || discarding || pausing} onBack={() => (setChoosing(false), setConfirming(true))} onEnd={(closeScanning) => (closeScanning && short > 0 ? setConfirmingShort(true) : void finish(closeScanning))} onPause={() => void pauseSession()} />
       <ConfirmDialog
         isOpen={confirmingShort}

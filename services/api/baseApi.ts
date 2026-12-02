@@ -106,7 +106,8 @@ export const tagTypes = [
   'ShippingDrafts',
   'ShipmentBols',
   'SystemEmail',
-  'SystemMonitor'
+  'SystemMonitor',
+  'ScanFlags'
 ] as const
 
 export type TagType = typeof tagTypes[number]
