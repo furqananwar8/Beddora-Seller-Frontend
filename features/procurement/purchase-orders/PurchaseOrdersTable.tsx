@@ -28,6 +28,8 @@ const pinned = (left: number, width: number, header = false): React.CSSPropertie
   zIndex: header ? 20 : 5,
   ...columnWidthStyle(width),
 })
+/** Every header is forced to z-30 by a global rule, so the pinned ones are lifted above it (else the other headers slide over them). */
+const PINNED_HEAD = '[&&&&]:!z-40 bg-surface'
 const PINNED_CELL = 'bg-surface transition-colors group-hover/row:bg-secondary-50'
 
 export interface PoRowActions {
@@ -145,12 +147,12 @@ export const PurchaseOrdersTable: React.FC<PurchaseOrdersTableProps> = ({ rows, 
   <Table className="min-w-full" wrapperClassName="overflow-visible">
     <TableHeader className="sticky top-0 z-10 bg-surface shadow-sm">
       <TableRow>
-        <TableHead className="bg-surface" style={pinned(0, TOGGLE_WIDTH, true)} aria-label="Batches" />
-        <TableHead className={cn(CELL, 'bg-surface')} style={pinned(poLeft, poColumn.width, true)}>
+        <TableHead className={PINNED_HEAD} style={pinned(0, TOGGLE_WIDTH, true)} aria-label="Batches" />
+        <TableHead className={cn(CELL, PINNED_HEAD)} style={pinned(poLeft, poColumn.width, true)}>
           PO #
           <ColumnResizeHandle resize={poColumn} column="PO #" />
         </TableHead>
-        <TableHead className={cn(CELL, 'border-r border-r-border bg-surface')} style={pinned(supplierLeft, supplierColumn.width, true)}>
+        <TableHead className={cn(CELL, PINNED_HEAD, 'border-r border-r-border')} style={pinned(supplierLeft, supplierColumn.width, true)}>
           Supplier
           <ColumnResizeHandle resize={supplierColumn} column="Supplier" />
         </TableHead>
