@@ -40,6 +40,8 @@ import { RowActionsMenu } from '@/components/row-actions-menu/RowActionsMenu'
 import { TableSearchInput } from './components/TableSearchInput'
 import { GroupByMenu } from './components/GroupByMenu'
 import { useSkuManagers } from '../pm-incentive/useSkuManagers'
+import { useGetProductManagersQuery, skusOn } from '@/services/api/productManagers.api'
+import { MultiSelectInput } from '@/components/multi-select-input/MultiSelectInput'
 import { ProfitOverviewBanner } from './components/ProfitOverviewBanner'
 import { useReportExport } from '@/hooks/useReportExport'
 import { OrderItemsTable } from './OrderItemsTable'
@@ -135,6 +137,12 @@ export const ProfitDashboardScreen: React.FC = () => {
   // One marketplace picked: its FBA stock only; otherwise summed over every marketplace
   const fbaStockScope = useMemo(() => ({ marketplace: singleMarketplaceCode(appliedMarketplaces) }), [appliedMarketplaces])
   const managersOfSku = useSkuManagers()
+  const { data: productManagers } = useGetProductManagersQuery()
+  const [pmManagerIds, setPmManagerIds] = useState<string[]>([])
+  const pmManagerOptions = useMemo(
+    () => (productManagers ?? []).map((manager) => ({ id: manager.id, name: manager.name })),
+    [productManagers],
+  )
   const [appliedCurrency, setAppliedCurrency] = useState<CurrencyCode>('CAD')
 
   // ──────────────────────────────
@@ -518,6 +526,18 @@ export const ProfitDashboardScreen: React.FC = () => {
     },
   )
 
+  // PM Manager filter: keep rows (or parents with a child) whose SKU is looked after by a selected manager
+  const filteredProductData = useMemo(() => {
+    if (!pmManagerIds.length || !Array.isArray(productData)) return productData
+    const skus = new Set<string>()
+    for (const manager of productManagers ?? []) {
+      if (pmManagerIds.includes(manager.id)) skusOn(manager, 'amazon').forEach((sku) => skus.add(sku))
+    }
+    return (productData as any[]).filter((row) =>
+      row.children?.length ? row.children.some((child: any) => skus.has(child.sku)) : skus.has(row.sku),
+    )
+  }, [productData, productManagers, pmManagerIds])
+
   // ──────────────────────────────
   // Order items query (tiles tab)
   // ──────────────────────────────
@@ -791,6 +811,16 @@ export const ProfitDashboardScreen: React.FC = () => {
                       onSplitByMarketplaceChange={setSplitByMarketplace}
                     />
                   )}
+                  {tableView === 'products' && managersOfSku && (
+                    <MultiSelectInput
+                      title="PM Manager"
+                      options={pmManagerOptions}
+                      value={pmManagerIds}
+                      onChange={setPmManagerIds}
+                      placeholder="PM Manager"
+                      className="w-48"
+                    />
+                  )}
                   <RowActionsMenu
                     label="products table"
                     items={[
@@ -818,7 +848,7 @@ export const ProfitDashboardScreen: React.FC = () => {
                 <div className="p-3 sm:p-6">
                   {tableView === 'products' ? (
                     <SellerboardProductsTable
-                      products={productData as any}
+                      products={filteredProductData as any}
                       isLoading={productFetching}
                       isFetching={productFetching}
                       searchTerm={debouncedSearchTerm}
