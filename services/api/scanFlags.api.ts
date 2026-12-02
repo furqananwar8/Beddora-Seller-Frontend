@@ -1,3 +1,4 @@
+import { streamFailure } from '@/utils/sseStream'
 import { API_BASE_URL, baseApi } from './baseApi'
 import { unwrap, type Page, type PageParams } from './finance.api'
 import type { ScanScenario } from './barcode.api'
@@ -137,31 +138,59 @@ export const {
 /** Where a flag's file is downloaded from (the session cookie authorises it). */
 export const scanFlagFileUrl = (flagId: number, fileId: string) => `${API_BASE_URL}/barcode/flags/${flagId}/files/${fileId}`
 
-/**
- * Sends one file to a flag, reporting how much of it has reached the server. One request per file, so each file has its own bar
- * and one failing never stops the others.
- */
-export function uploadScanFlagFile(flagId: number, file: File, onProgress: (percent: number) => void): { promise: Promise<void>; cancel: () => void } {
-  const request = new XMLHttpRequest()
-  const promise = new Promise<void>((resolve, reject) => {
-    request.open('POST', `${API_BASE_URL}/barcode/flags/${flagId}/files`)
-    request.withCredentials = true
-    request.upload.onprogress = (event) => event.lengthComputable && onProgress(Math.min(99, Math.round((event.loaded / event.total) * 100)))
-    request.onload = () => {
-      if (request.status >= 200 && request.status < 300) return resolve()
-      let message = 'The file could not be uploaded'
-      try {
-        message = JSON.parse(request.responseText)?.error ?? JSON.parse(request.responseText)?.message ?? message
-      } catch {
-        /* keep the generic message */
-      }
-      reject(new Error(message))
-    }
-    request.onerror = () => reject(new Error('The connection dropped while uploading'))
-    request.onabort = () => reject(new Error('Cancelled'))
-    const body = new FormData()
-    body.append('files', file)
-    request.send(body)
-  })
-  return { promise, cancel: () => request.abort() }
+/** One file upload as the server keeps it (GET /barcode/flags/uploads) and streams it on `barcode.scan-flag-upload`. `containerId` holds the flag's id. */
+export interface ServerFlagUpload {
+  uploadId: string
+  /** The flag the file is going to (the shared upload record calls it containerId). */
+  containerId: number
+  filename: string
+  sizeBytes: number
+  status: 'RECEIVING' | 'QUEUED' | 'STORING' | 'DONE' | 'FAILED'
+  /** Overall, 0-100: the file reaching the server, then the server putting it in storage. */
+  percent: number
+  error?: string
+  documentId?: string
 }
+
+/** What the server streams: the upload that moved plus the uploader's whole list. */
+export interface FlagUploadEvent {
+  type: 'progress' | 'done' | 'failed'
+  data: ServerFlagUpload & { uploads: ServerFlagUpload[] }
+}
+
+export const SCAN_FLAG_UPLOAD_TOPIC = 'barcode.scan-flag-upload'
+
+const flagsUrl = `${API_BASE_URL}/barcode/flags`
+
+/**
+ * Sends one file to a flag. The server counts the bytes as they arrive and streams the progress back (see `SCAN_FLAG_UPLOAD_TOPIC`),
+ * so this only reports whether the request was accepted. `uploadId` is how that progress is matched to this file.
+ */
+export async function sendScanFlagFile(flagId: number, uploadId: string, file: File, signal: AbortSignal): Promise<void> {
+  const body = new FormData()
+  body.append('files', file)
+  const response = await fetch(`${flagsUrl}/${flagId}/files`, {
+    method: 'POST',
+    credentials: 'include',
+    body,
+    signal,
+    headers: { 'X-Upload-Id': uploadId, 'X-Upload-Name': encodeURIComponent(file.name), 'X-Upload-Size': String(file.size) },
+  })
+  if (response.ok) return
+  const { message } = await streamFailure(response, 'The upload failed')
+  throw new Error(message)
+}
+
+/** The uploader's uploads still going or just ended: catches a screen up after a reload or a missed event. Failing to reach it is harmless. */
+export async function listScanFlagUploads(): Promise<ServerFlagUpload[]> {
+  try {
+    const response = await fetch(`${flagsUrl}/uploads`, { credentials: 'include' })
+    if (!response.ok) return []
+    return ((await response.json()) as { data?: ServerFlagUpload[] }).data ?? []
+  } catch {
+    return []
+  }
+}
+
+/** Asks the server to forget an upload and take back its file, wherever it has got to. */
+export const cancelScanFlagUpload = (uploadId: string) => void fetch(`${flagsUrl}/uploads/${uploadId}`, { method: 'DELETE', credentials: 'include' }).catch(() => undefined)
