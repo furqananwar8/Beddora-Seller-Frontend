@@ -138,7 +138,8 @@ export const ProfitDashboardScreen: React.FC = () => {
   const fbaStockScope = useMemo(() => ({ marketplace: singleMarketplaceCode(appliedMarketplaces) }), [appliedMarketplaces])
   const managersOfSku = useSkuManagers()
   const { data: productManagers } = useGetProductManagersQuery()
-  const [pmManagerIds, setPmManagerIds] = useState<string[]>([])
+  // null = every manager (the default): nothing is filtered out, so SKUs that have no manager yet stay in the table too
+  const [pmManagerIds, setPmManagerIds] = useState<string[] | null>(null)
   const pmManagerOptions = useMemo(
     () => (productManagers ?? []).map((manager) => ({ id: manager.id, name: manager.name })),
     [productManagers],
@@ -528,7 +529,7 @@ export const ProfitDashboardScreen: React.FC = () => {
 
   // PM Manager filter: keep rows (or parents with a child) whose SKU is looked after by a selected manager
   const filteredProductData = useMemo(() => {
-    if (!pmManagerIds.length || !Array.isArray(productData)) return productData
+    if (!pmManagerIds || !Array.isArray(productData)) return productData
     const skus = new Set<string>()
     for (const manager of productManagers ?? []) {
       if (pmManagerIds.includes(manager.id)) skusOn(manager, 'amazon').forEach((sku) => skus.add(sku))
@@ -815,10 +816,11 @@ export const ProfitDashboardScreen: React.FC = () => {
                     <MultiSelectInput
                       title="PM Manager"
                       options={pmManagerOptions}
-                      value={pmManagerIds}
-                      onChange={setPmManagerIds}
+                      value={pmManagerIds ?? pmManagerOptions.map((option) => option.id)}
+                      onChange={(ids) => setPmManagerIds(ids.length >= pmManagerOptions.length ? null : ids)}
+                      minSelected={1}
                       placeholder="PM Manager"
-                      className="w-48"
+                      className="w-44 min-w-0 [&>button]:gap-1.5 [&>button]:rounded-md [&>button]:bg-surface-secondary/50 [&>button]:px-3 [&>button]:py-1.5 [&>button]:text-xs [&>button]:font-medium [&>button_svg]:h-3.5 [&>button_svg]:w-3.5"
                     />
                   )}
                   <RowActionsMenu
