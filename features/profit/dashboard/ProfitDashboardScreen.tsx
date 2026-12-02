@@ -780,8 +780,8 @@ export const ProfitDashboardScreen: React.FC = () => {
               })}
             </div>
 
-            {/* Products table: only once every period card has its data */}
-            {!periodCardsData.some((period) => period.isFetching) && (
+            {/* Products table: as soon as the selected card has arrived; the other cards may still be streaming */}
+            {!periodCardsData.find((period) => period.id === selectedTileId)?.isFetching && (
             <Card className="overflow-visible">
               <CardContent className="p-0">
                 <div className="flex items-center justify-between px-3 sm:px-6 pt-4 pb-2 border-b border-border flex-wrap gap-3">
@@ -829,7 +829,7 @@ export const ProfitDashboardScreen: React.FC = () => {
                       {
                         key: 'export-excel',
                         label: 'Export Excel',
-                        onSelect: () => startProductExport('xlsx', productQueryFilters),
+                        onSelect: () => startProductExport('xlsx', { ...productQueryFilters, managerIds: pmManagerIds ?? undefined }),
                         disabled: !effectiveAccountId || tableView !== 'products' || productExporting,
                         disabledReason: productExporting ? 'An export is being prepared…' : undefined,
                       },
