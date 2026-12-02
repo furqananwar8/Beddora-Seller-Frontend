@@ -230,6 +230,7 @@ interface OrderDetailsProps extends SectionProps {
 const PLATFORMS: Array<{ value: ProductPlatform; label: string }> = [
   { value: 'ECOMMERCE', label: 'Ecommerce' },
   { value: 'RETAIL', label: 'Retail' },
+  { value: 'CONSTRUCTION', label: 'Construction' },
 ]
 
 export const PoOrderDetailsSection: React.FC<OrderDetailsProps> = ({ form, readOnly, platformLocked }) => {

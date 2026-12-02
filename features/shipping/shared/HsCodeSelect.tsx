@@ -26,6 +26,8 @@ interface HsCodeSelectProps {
   allowNone?: boolean
   /** How a held code that isn't in the catalogue is described. */
   unknownLabel?: string
+  /** Search is done by the caller (a catalogue too big to hold): given, the typed text goes here instead of filtering the options. */
+  onSearchChange?: (search: string) => void
 }
 
 const digits = (code: string) => code.replace(/\D/g, '')
@@ -54,6 +56,7 @@ export const HsCodeSelect: React.FC<HsCodeSelectProps> = ({
   catalogueLoading,
   allowNone,
   unknownLabel = 'From the product',
+  onSearchChange,
 }) => {
   const shipping = useGetHsCodesQuery(undefined, { skip: given !== undefined })
   const catalogue = given ?? shipping.data ?? []
@@ -75,6 +78,7 @@ export const HsCodeSelect: React.FC<HsCodeSelectProps> = ({
       getKey={(option) => option.code || 'none'}
       getLabel={(option) => (option.code ? `${formatHsCode(option.code)} · ${option.label}` : option.label)}
       loading={isLoading}
+      onSearchChange={onSearchChange}
       disabled={disabled}
       placeholder="Pick an HS code"
       searchPlaceholder="Search code or goods…"

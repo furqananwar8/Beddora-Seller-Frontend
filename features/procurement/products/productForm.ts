@@ -90,7 +90,7 @@ export const variationSchema = z.object({
   hsCode: hsCodeField,
   description: z.string().trim().max(2000, 'Description is too long'),
   /** Ecommerce (Beddora) or Retail (Northern Linen), chosen per variation. */
-  platform: z.enum(['ECOMMERCE', 'RETAIL'], { message: 'Pick Ecommerce or Retail' }),
+  platform: z.enum(['ECOMMERCE', 'RETAIL', 'CONSTRUCTION'], { message: 'Pick a brand' }),
   /** The product's own dimensions as typed, apart from the packed L × W × H below. */
   productDimensions: z.string().trim().max(60, 'Too long'),
   /** Optional barcode: UPC-A, or an 8/13/14-digit GTIN (same rule as the server). */
@@ -139,7 +139,7 @@ export const productFormSchema = z
   .object({
     name: nameField,
     /** Only used while there are no variations (the product is ordered on its own); each variation has its own. */
-    platform: z.enum(['ECOMMERCE', 'RETAIL'], { message: 'Pick Ecommerce or Retail' }),
+    platform: z.enum(['ECOMMERCE', 'RETAIL', 'CONSTRUCTION'], { message: 'Pick a brand' }),
     sku: skuField,
     category: z.custom<CategoryRef | null>(),
     /** Material every variation takes whenever this changes (see useMasterDefaultsSync); a variation can be edited again afterwards. */

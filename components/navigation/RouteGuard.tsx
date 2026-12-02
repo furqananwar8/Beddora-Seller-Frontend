@@ -2,7 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
-import { useAppSelector } from '@/store/hooks'
+import { useAppDispatch, useAppSelector } from '@/store/hooks'
+import { addNotification } from '@/store/ui.slice'
 import { Logo } from '@/components/marketing'
 import { isPublicRoute, DEFAULT_PUBLIC_ROUTE } from '@/lib/route'
 import { LoadingSpinner } from '../ui/LoadingSpinner'
@@ -25,6 +26,7 @@ export function RouteGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
 
+  const dispatch = useAppDispatch()
   const user = useAppSelector((state) => state.auth.user)
   const isAuthLoading = useAppSelector((state) => state.auth.isLoading)
   
@@ -84,6 +86,8 @@ export function RouteGuard({ children }: { children: React.ReactNode }) {
           setGuardState('denied') // nowhere to send them; redirecting would loop
           return
         }
+        // Say why the page did not open instead of dropping the user on the main screen unexplained
+        dispatch(addNotification({ message: "You don't have access to that page. Ask your admin to grant access.", type: 'error' }))
         setGuardState('redirecting')
         router.replace(firstAllowedRoute)
         return
@@ -105,6 +109,7 @@ export function RouteGuard({ children }: { children: React.ReactNode }) {
     isPublic,
     pathname,
     router,
+    dispatch,
     ability,
     rules.length,
     permissionsLoaded,

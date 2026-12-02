@@ -6,7 +6,7 @@ import type { PackableBatch } from '@/services/api/procurement.api'
 import { formatDate } from '@/utils/format'
 import { DESTINATION_LABEL } from '../shared/poMeta'
 
-const PLATFORM_NAME = { ECOMMERCE: 'Ecommerce', RETAIL: 'Retail' } as const
+const PLATFORM_NAME = { ECOMMERCE: 'Ecommerce', RETAIL: 'Retail', CONSTRUCTION: 'Construction' } as const
 
 interface PackableBatchSelectProps {
   id?: string

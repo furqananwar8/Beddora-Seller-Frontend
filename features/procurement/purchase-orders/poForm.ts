@@ -67,7 +67,7 @@ export const poFormSchema = z
     paymentTerms: z.string().trim().max(200, 'Payment terms are too long (200 characters max)'),
     destination: z.enum(['US', 'CA']),
     /** The brand the PO is for; its products are all of this platform. */
-    platform: z.enum(['ECOMMERCE', 'RETAIL']),
+    platform: z.enum(['ECOMMERCE', 'RETAIL', 'CONSTRUCTION']),
     /** Payment terms as typed: the advance %, what the balance is due on, and the balance % (the two add up to 100). */
     advancePercent: z.string().trim(),
     balanceTerm: z.string().min(1),
@@ -274,5 +274,20 @@ export function fromRemaining(draft: RemainingDraft): PoFormValues {
     platform: draft.platform,
     currency: draft.currency,
     batches: [{ lines: draft.lines.map((line) => ({ product: line.product, unitsOrdered: String(line.unitsOrdered), unitPrice: line.unitPrice === null ? '' : String(line.unitPrice), allocated: 0, maxUnits: line.unitsOrdered, ...productSize(line.product) })) }],
+  }
+}
+
+/**
+ * A new PO prefilled with every detail of an existing one (products, rates, sizes, terms, samples made on it). Nothing
+ * that belongs to the original carries over: batch and sample ids, packaging-list locks and units already packed. The
+ * copy is saved as a new draft, so its number, status and payment are the defaults.
+ */
+export function fromDuplicate(po: PurchaseOrderDetail): PoFormValues {
+  const copy = fromDetail(po)
+  return {
+    ...copy,
+    batches: copy.batches.map(({ lines }) => ({ lines: lines.map((line) => ({ ...line, allocated: 0, shippedFully: undefined })) })),
+    // Linked samples stay with their own PO; ones made on this PO are copied as new
+    samples: copy.samples.filter((sample) => !sample.fixed).map(({ id: _id, ...sample }) => sample),
   }
 }
