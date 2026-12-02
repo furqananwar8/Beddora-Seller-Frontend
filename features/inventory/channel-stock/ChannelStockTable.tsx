@@ -72,9 +72,11 @@ export const ChannelStockTable: React.FC<ChannelStockTableProps> = ({ rows, chan
                   <TableRow key={row.id}>
                     <TableCell className="align-middle">
                       <div className="flex items-center gap-3">
-                        <span title={row.marketplace}>
-                          <MarketplaceFlag marketplace={row.marketplace} />
-                        </span>
+                        {row.marketplace && (
+                          <span title={row.marketplace}>
+                            <MarketplaceFlag marketplace={row.marketplace} />
+                          </span>
+                        )}
                         <Tooltip content={row.productName ?? 'No product name synced yet'} side="bottom" align="start" multiline className="min-w-0">
                           <div className="min-w-0 cursor-default">
                             <div className="truncate font-mono text-sm font-medium text-text-primary">{row.sku}</div>
