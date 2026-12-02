@@ -266,12 +266,33 @@ export interface ManualReturnOrder {
   lines: ManualReturnOrderLine[]
 }
 
+/** A shipped order offered in the return form's order select. */
+export interface ManualReturnOrderOption {
+  orderId: string
+  /** What the customer sees: the order number. */
+  ref: string
+  orderDate: string
+  units: number
+  skus: string[]
+}
+
+/** One of our own products, for a return that has no channel listing behind it. */
+export interface ManualReturnInventoryItem {
+  sku: string
+  name: string
+}
+
 export interface NewManualReturn {
   channel: string
   marketplace: string
-  channelSku: string
+  /** The returned listing; left out when `internalSku` names one of our own products. */
+  channelSku?: string
+  /** An internal product put back by hand (no channel listing). */
+  internalSku?: string
   /** Set for an FBM order return. */
   orderId?: string
+  /** The order number was typed in because the channel does not list it: kept as given, not checked. */
+  typedOrder?: boolean
   units: number
   /** Of `units`: how many were damaged; the rest were sellable. */
   damagedUnits: number
@@ -406,6 +427,14 @@ export const barcodeApi = baseApi.injectEndpoints({
       query: ({ search, ...params }) => ({ url: '/barcode/manual-returns/products', params: { ...params, search: search || undefined } }),
       transformResponse: unwrap,
     }),
+    getManualReturnOrders: b.query<ManualReturnOrderOption[], { channel: string; marketplace: string; search?: string }>({
+      query: ({ search, ...params }) => ({ url: '/barcode/manual-returns/orders', params: { ...params, search: search || undefined } }),
+      transformResponse: unwrap,
+    }),
+    getManualReturnInventoryItems: b.query<ManualReturnInventoryItem[], { search?: string }>({
+      query: ({ search }) => ({ url: '/barcode/manual-returns/inventory-items', params: { search: search || undefined } }),
+      transformResponse: unwrap,
+    }),
     getManualReturnOrderLines: b.query<ManualReturnOrder, { channel: string; marketplace: string; orderId: string }>({
       query: (params) => ({ url: '/barcode/manual-returns/order-lines', params }),
       transformResponse: unwrap,
@@ -447,6 +476,8 @@ export const {
   useLazyGetScanLineScansQuery,
   useGetManualReturnOptionsQuery,
   useGetManualReturnProductsQuery,
+  useGetManualReturnOrdersQuery,
+  useGetManualReturnInventoryItemsQuery,
   useLazyGetManualReturnOrderLinesQuery,
   useGetManualReturnsQuery,
   useCreateManualReturnMutation,
