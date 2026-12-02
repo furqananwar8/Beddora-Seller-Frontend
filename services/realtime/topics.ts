@@ -48,6 +48,8 @@ export const REALTIME_TOPICS: Record<string, TagType[]> = {
   'system.live-view': [],
   /** A scan session's counts or status changed (one event per matched batch); `SessionDetailScreen` refetches only its own session. */
   'barcode.scan-session': [],
+  /** Per-file progress, completion and failure of a scan flag's file uploads (addressed to the uploader); `useFlagUploads` folds them into its list. */
+  'barcode.scan-flag-upload': [],
   /** Any stock movement (adjustment, scan, allocation, receipt): the planner, internal inventory and adjustments re-read. */
   'inventory.stock': ['Inventory', 'InventoryAdjustments', 'InboundShipments'],
 }
