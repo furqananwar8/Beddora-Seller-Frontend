@@ -11,6 +11,8 @@ import { useApiFeedback } from '@/hooks/useApiFeedback'
 import { apiErrorMessage } from '@/hooks/useApiFeedback'
 import { useCloseScanRecordMutation, useGetScanSourceQuery, useStartScanSessionMutation, type ScanDirection } from '@/services/api/barcode.api'
 import { ScanSessionModal } from './ScanSessionModal'
+import { useAppAbility } from '@/hooks/useAppAbility'
+import { FlagIssueDialog } from '../flags/FlagIssueDialog'
 import { DIRECTION_META, inHint, type ScanTarget } from './scanSession'
 
 const schema = z.object({ direction: z.enum(['IN', 'OUT']) })
@@ -43,6 +45,9 @@ export function ScanItemsDialog({ target, onClose }: Props) {
   const directions = target.scenario === 'CONTAINER' ? DIRECTIONS.filter((d) => d === 'IN') : DIRECTIONS
   const direction = watch('direction')
   const [confirmingClose, setConfirmingClose] = useState(false)
+  const ability = useAppAbility()
+  const canFlag = ability.can('write', 'barcode:scan-items') || ability.can('write', 'barcode:scan-flags')
+  const [flagging, setFlagging] = useState(false)
   const [closeRecord, { isLoading: closing }] = useCloseScanRecordMutation()
 
   // Start on the first open direction, so the common case is one click
@@ -114,6 +119,12 @@ export function ScanItemsDialog({ target, onClose }: Props) {
             })}
           </fieldset>
 
+          {canFlag && (
+            <button type="button" onClick={() => setFlagging(true)} className="text-xs font-semibold text-warning-800 hover:underline">
+              ⚑ Flag a problem with this record (UPC missing, wrong mapping…)
+            </button>
+          )}
+
           <div className="flex items-center justify-end gap-2">
             <Button type="button" variant="outline" className="mr-auto" disabled={!firstOpen || Boolean(info.availability[direction])} onClick={() => setConfirmingClose(true)} title="Stop scanning this record for good, even with units still missing">
               Close scanning
@@ -141,6 +152,7 @@ export function ScanItemsDialog({ target, onClose }: Props) {
         </Button>
       </div>
     </Modal>
+    {flagging && info && <FlagIssueDialog target={{ scenario: target.scenario, sourceId: target.sourceId, sourceRef: info.ref }} onClose={() => setFlagging(false)} />}
     </>
   )
 }

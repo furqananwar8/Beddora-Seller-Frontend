@@ -103,6 +103,8 @@ export interface NotificationEvent {
   recipients: Array<RecipientLine & { label: string; count: number | null }>
   /** For events that run on a schedule: which days (counted down to the event's date) it is sent on. */
   schedule: { label: string; note: string; max: number; extra: { value: number; label: string; hint: string } | null; days: number[] } | null
+  /** For events that keep reminding until what they are about is resolved. */
+  repeat: { enabled: boolean; everyMinutes: number; inApp: boolean; email: boolean; stopAfter: number | null } | null
 }
 
 /** The email as it would be sent, shown for one of the people who receive it (each gets their own name). */
@@ -126,6 +128,8 @@ export interface NotificationBody {
   body: string
   /** For scheduled events: the days it is sent on. */
   days?: number[]
+  /** For events that keep reminding until resolved. */
+  repeat?: { enabled: boolean; everyMinutes: number; inApp: boolean; email: boolean; stopAfter: number | null }
 }
 
 export interface TabOption {

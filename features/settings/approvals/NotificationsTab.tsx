@@ -15,6 +15,7 @@ import {
   useSaveNotificationEventMutation,
   usePreviewNotificationEmailMutation,
   type NotificationEmailPreview,
+  type NotificationBody,
   type NotificationEvent,
   type PersonRef,
   type RecipientLine,
@@ -38,12 +39,29 @@ const recipientsSchema = z
 
 type Recipients = z.infer<typeof recipientsSchema>
 
+type RepeatUnit = 'minutes' | 'hours' | 'days'
+const UNIT_MINUTES: Record<RepeatUnit, number> = { minutes: 1, hours: 60, days: 1440 }
+/** What the editor holds for "Keep reminding until resolved": the interval as typed (number + unit), as strings so a field can be emptied. */
+const repeatSchema = z.object({ enabled: z.boolean(), value: z.string(), unit: z.enum(['minutes', 'hours', 'days']), inApp: z.boolean(), email: z.boolean(), limit: z.boolean(), stopAfter: z.string() })
+type RepeatValues = z.infer<typeof repeatSchema>
+
+const repeatValues = (repeat: NotificationEvent['repeat']): RepeatValues => {
+  const minutes = repeat?.everyMinutes ?? 30
+  const unit: RepeatUnit = minutes % 1440 === 0 ? 'days' : minutes % 60 === 0 ? 'hours' : 'minutes'
+  return { enabled: repeat?.enabled ?? false, value: String(minutes / UNIT_MINUTES[unit]), unit, inApp: repeat?.inApp ?? true, email: repeat?.email ?? true, limit: repeat?.stopAfter != null, stopAfter: String(repeat?.stopAfter ?? 10) }
+}
+
+/** What the server stores, or nothing for an event that does not repeat. */
+const repeatBody = (event: NotificationEvent, repeat: RepeatValues): NotificationBody['repeat'] =>
+  event.repeat ? { enabled: repeat.enabled, everyMinutes: Math.max(0, Math.floor(Number(repeat.value) || 0)) * UNIT_MINUTES[repeat.unit], inApp: repeat.inApp, email: repeat.email, stopAfter: repeat.limit ? Math.max(1, Math.floor(Number(repeat.stopAfter) || 1)) : null } : undefined
+
 const schema = z.object({
   isActive: z.boolean(),
   inApp: z.boolean(),
   email: z.boolean(),
   recipients: recipientsSchema,
   days: z.array(z.number().int()),
+  repeat: repeatSchema.refine((repeat) => !repeat.enabled || (Number(repeat.value) * UNIT_MINUTES[repeat.unit] >= 5 && (repeat.email || repeat.inApp)), 'Check the reminder settings'),
   title: z.string().trim().min(1, 'The title cannot be empty').max(150, 'The title is too long'),
   body: z.string().trim().max(1000, 'The message is too long'),
 })
@@ -73,6 +91,7 @@ const valuesOf = (event: NotificationEvent): Values => ({
   body: event.wording.body,
   recipients: recipientsOf(event.recipients),
   days: event.schedule?.days ?? [],
+  repeat: repeatValues(event.repeat),
 })
 
 const nameOf = (person: PersonRef) => person.name ?? person.email
@@ -154,7 +173,7 @@ const EventEditor: React.FC<EditorProps> = ({ event, tabs, users, departments, r
 
   const submit = handleSubmit(async (values) => {
     try {
-      const saved = await save({ key: event.key, body: { isActive: values.isActive, inApp: values.inApp, email: values.email, recipients: linesOf(values.recipients), title: values.title, body: values.body, days: event.schedule ? values.days : undefined } }).unwrap()
+      const saved = await save({ key: event.key, body: { isActive: values.isActive, inApp: values.inApp, email: values.email, recipients: linesOf(values.recipients), title: values.title, body: values.body, repeat: repeatBody(event, values.repeat), days: event.schedule ? values.days : undefined } }).unwrap()
       reset(valuesOf(saved))
       success(`${event.label}: saved`)
     } catch (error) {
@@ -350,6 +369,61 @@ const EventEditor: React.FC<EditorProps> = ({ event, tabs, users, departments, r
           <Controller control={control} name="email" render={({ field }) => <label className="flex items-center gap-3 text-[13px] text-slate-800"><Switch checked={field.value} onCheckedChange={field.onChange} disabled={readOnly || saving} aria-label="Email" />Email</label>} />
         </div>
       </div>
+
+      {event.repeat && (
+        <div className="mt-6 border-t border-slate-200 pt-5">
+          <Controller
+            control={control}
+            name="repeat"
+            render={({ field }) => {
+              const repeat = field.value
+              const off = readOnly || saving
+              const set = (next: Partial<RepeatValues>) => field.onChange({ ...repeat, ...next })
+              const everyMinutes = Math.max(0, Math.floor(Number(repeat.value) || 0)) * UNIT_MINUTES[repeat.unit]
+              return (
+                <div className="rounded-lg border border-slate-200 bg-white p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <SectionLabel>Keep reminding until resolved</SectionLabel>
+                      <p className="-mt-1 text-xs text-slate-500">After the first message, everyone is reminded again and again until somebody marks it resolved. Then it stops at once.</p>
+                    </div>
+                    <OnOff on={repeat.enabled} onChange={(enabled) => set({ enabled })} disabled={off} />
+                  </div>
+                  {repeat.enabled && (
+                    <div className="mt-4 space-y-4">
+                      <div className="flex flex-wrap items-end gap-4">
+                        <label className="block">
+                          <span className="mb-1 block text-xs text-slate-500">Remind every</span>
+                          <input type="text" inputMode="numeric" aria-label="Remind every" disabled={off} value={repeat.value} onChange={(e) => set({ value: e.target.value.replace(/[^0-9]/g, '').slice(0, 4) })} className="h-9 w-24 rounded-lg border border-slate-300 bg-white px-3 text-[13px] outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900" />
+                        </label>
+                        <div>
+                          <span className="mb-1 block text-xs text-slate-500">Unit</span>
+                          <Select<RepeatUnit> options={[{ value: 'minutes', label: 'minutes' }, { value: 'hours', label: 'hours' }, { value: 'days', label: 'days' }]} value={repeat.unit} onChange={(unit) => set({ unit })} disabled={off} width="w-32" />
+                        </div>
+                        <div>
+                          <span className="mb-1 block text-xs text-slate-500">Reminders go out by</span>
+                          <div className="flex items-center gap-5 text-[13px] text-slate-800">
+                            <label className="flex items-center gap-2"><input type="checkbox" disabled={off} checked={repeat.email} onChange={(e) => set({ email: e.target.checked })} /> Email</label>
+                            <label className="flex items-center gap-2"><input type="checkbox" disabled={off} checked={repeat.inApp} onChange={(e) => set({ inApp: e.target.checked })} /> Bell</label>
+                          </div>
+                        </div>
+                      </div>
+                      <p className="text-xs text-slate-500">Untick Bell for email-only reminders. The first message always uses &quot;Send by&quot; below. At most one bell item per flag is kept: a new reminder replaces the older one and arrives unread.</p>
+                      <div className="flex flex-wrap items-center gap-3 text-[13px] text-slate-800">
+                        <label className="flex items-center gap-2"><input type="checkbox" disabled={off} checked={repeat.limit} onChange={(e) => set({ limit: e.target.checked })} /> Stop after</label>
+                        <input type="text" inputMode="numeric" aria-label="Stop after this many reminders" disabled={off || !repeat.limit} value={repeat.stopAfter} onChange={(e) => set({ stopAfter: e.target.value.replace(/[^0-9]/g, '').slice(0, 3) })} className="h-9 w-20 rounded-lg border border-slate-300 bg-white px-3 text-[13px] outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 disabled:opacity-50" />
+                        <span className="text-xs text-slate-500">reminders (leave unticked to never stop)</span>
+                      </div>
+                      {everyMinutes < 5 && <p className="text-xs text-red-600">Remind at most every 5 minutes.</p>}
+                      {!repeat.email && !repeat.inApp && <p className="text-xs text-red-600">Pick the bell, email or both for the reminders.</p>}
+                    </div>
+                  )}
+                </div>
+              )
+            }}
+          />
+        </div>
+      )}
 
       <div className="mt-6 border-t border-slate-200 pt-5">
         <div className="mb-2 flex min-h-8 items-center justify-between">

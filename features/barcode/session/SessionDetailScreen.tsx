@@ -8,6 +8,10 @@ import { Button } from '@/design-system/buttons'
 import { Card, CardContent } from '@/design-system/cards'
 import { Spinner } from '@/design-system/loaders'
 import { useGetScanSessionQuery } from '@/services/api/barcode.api'
+import { RowActionsMenu } from '@/components/row-actions-menu/RowActionsMenu'
+import { useAppAbility } from '@/hooks/useAppAbility'
+import { useGetScanFlagCountsQuery } from '@/services/api/scanFlags.api'
+import { FlagIssueDialog, type FlagTarget } from '../flags/FlagIssueDialog'
 import { ScanSessionModal } from './ScanSessionModal'
 import { DIRECTION_META, SOURCE_LABEL, channelName, isReceipt, poolName, sessionCode } from './scanSession'
 import { StatusChip } from './StatusChip'
@@ -25,6 +29,10 @@ export function SessionDetailScreen({ sessionId }: { sessionId: number }) {
   })
   // A session that is yours and still running continues in the scan modal
   const [dismissed, setDismissed] = useState(false)
+  const ability = useAppAbility()
+  const canFlag = ability.can('write', 'barcode:scan-items') || ability.can('write', 'barcode:scan-flags')
+  const [flagging, setFlagging] = useState<FlagTarget | null>(null)
+  const { data: flagCounts } = useGetScanFlagCountsQuery({ sessionId })
 
   if (isLoading)
     return (
@@ -52,13 +60,29 @@ export function SessionDetailScreen({ sessionId }: { sessionId: number }) {
           </h1>
           <StatusChip session={session} size="md" />
           <Badge variant="secondary">{direction.label}</Badge>
+          {canFlag && (
+            <Button variant="outline" size="sm" className="ml-auto" onClick={() => setFlagging({ sessionId: session.id, sourceRef: session.ref })}>
+              ⚑ Flag issue
+            </Button>
+          )}
           {resumable && (
-            <Button className="ml-auto" onClick={() => setDismissed(false)}>
+            <Button onClick={() => setDismissed(false)}>
               Resume scanning
             </Button>
           )}
         </div>
       </div>
+
+      {flagCounts && flagCounts.open > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-800">
+          <span>
+            <b>⚑ {flagCounts.open} open flag{flagCounts.open === 1 ? '' : 's'} on this record</b> <span className="text-danger-700">· reminders keep going until someone resolves {flagCounts.open === 1 ? 'it' : 'them'}.</span>
+          </span>
+          <button type="button" className="font-semibold hover:underline" onClick={() => router.push(`/dashboard/barcode?tab=flags&search=${encodeURIComponent(session.ref)}`)}>
+            View flags
+          </button>
+        </div>
+      )}
 
       <Card>
         <CardContent className="grid grid-cols-2 gap-4 p-4 md:grid-cols-3 xl:grid-cols-6">
@@ -107,12 +131,14 @@ export function SessionDetailScreen({ sessionId }: { sessionId: number }) {
                 <th className="px-4 py-2.5 text-center font-semibold align-middle">Expected</th>
                 <th className="px-4 py-2.5 text-center font-semibold align-middle">Scanned</th>
                 <th className="px-4 py-2.5 text-center font-semibold align-middle">{countOnly ? 'Counted' : 'Inventory change'}</th>
+                <th className="px-4 py-2.5 font-semibold text-center align-middle">Flag</th>
+                <th className="px-4 py-2.5 font-semibold text-center align-middle">Actions</th>
               </tr>
             </thead>
             <tbody>
               {session.applied.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-6 text-center text-text-muted">
+                  <td colSpan={8} className="px-4 py-6 text-center text-text-muted">
                     No SKUs on this record.
                   </td>
                 </tr>
@@ -140,6 +166,16 @@ export function SessionDetailScreen({ sessionId }: { sessionId: number }) {
                       <span className="text-text-muted">Not applied yet</span>
                     )}
                   </td>
+                  <td className="px-4 py-2.5 text-center align-middle">{flagCounts?.skus.includes(row.sku) ? <Badge variant="error" size="sm">⚑ Flagged</Badge> : '-'}</td>
+                  <td className="px-4 py-2.5 text-center align-middle">
+                    <RowActionsMenu
+                      label={row.sku}
+                      items={[
+                        ...(canFlag ? [{ key: 'flag', label: 'Flag issue', onSelect: () => setFlagging({ sessionId: session.id, sourceRef: session.ref, sku: row.sku, code: row.upc ?? undefined }) }] : []),
+                        { key: 'flags', label: 'View flags', onSelect: () => router.push(`/dashboard/barcode?tab=flags&search=${encodeURIComponent(row.sku)}`) },
+                      ]}
+                    />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -161,12 +197,14 @@ export function SessionDetailScreen({ sessionId }: { sessionId: number }) {
                 <th className="px-4 py-2.5 font-semibold text-center align-middle">Product</th>
                 <th className="px-4 py-2.5 text-center font-semibold align-middle">Times scanned</th>
                 <th className="px-4 py-2.5 font-semibold text-center align-middle">First / last scanned</th>
+                <th className="px-4 py-2.5 font-semibold text-center align-middle">Flag</th>
+                <th className="px-4 py-2.5 font-semibold text-center align-middle">Actions</th>
               </tr>
             </thead>
             <tbody>
               {session.unmatched.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-6 text-center text-text-muted">
+                  <td colSpan={7} className="px-4 py-6 text-center text-text-muted">
                     Every scanned UPC matched.
                   </td>
                 </tr>
@@ -184,6 +222,16 @@ export function SessionDetailScreen({ sessionId }: { sessionId: number }) {
                   <td className="px-4 py-2.5 text-center align-middle">
                     {clock(row.firstScannedAt)} / {clock(row.lastScannedAt)}
                   </td>
+                  <td className="px-4 py-2.5 text-center align-middle">{flagCounts?.codes.includes(row.upc) ? <Badge variant="error" size="sm">⚑ Flagged</Badge> : '-'}</td>
+                  <td className="px-4 py-2.5 text-center align-middle">
+                    <RowActionsMenu
+                      label={row.upc}
+                      items={[
+                        ...(canFlag ? [{ key: 'flag', label: 'Flag issue', onSelect: () => setFlagging({ sessionId: session.id, sourceRef: session.ref, code: row.upc, sku: row.sku ?? undefined }) }] : []),
+                        { key: 'flags', label: 'View flags', onSelect: () => router.push(`/dashboard/barcode?tab=flags&search=${encodeURIComponent(row.upc)}`) },
+                      ]}
+                    />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -191,6 +239,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: number }) {
         </CardContent>
       </Card>
 
+      {flagging && <FlagIssueDialog target={flagging} onClose={() => setFlagging(null)} />}
       {resumable && !dismissed && <ScanSessionModal sessionId={session.id} onClose={() => setDismissed(true)} />}
     </div>
   )
