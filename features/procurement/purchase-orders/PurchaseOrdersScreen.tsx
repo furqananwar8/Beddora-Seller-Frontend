@@ -284,6 +284,7 @@ export const PurchaseOrdersScreen: React.FC = () => {
             onClose={setClosing}
             onReopen={(row) => void changeOpen(row, true)}
             onFromRemaining={(row) => router.push(`${BASE}/new?fromRemaining=${row.id}`)}
+            onDuplicate={(row) => router.push(`${BASE}/new?duplicateOf=${row.id}`)}
           />
         </div>
         {data && <PaginationFooter selectablePageSize page={data.page} pageSize={data.limit} totalItems={data.totalRecords} totalPages={data.totalPages} onPageChange={setPage} itemLabel="purchase orders" />}

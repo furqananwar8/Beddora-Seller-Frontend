@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { PLATFORM_META } from '../shared/platformMeta'
 import { RowActionsMenu, type RowActionItem } from '@/components/row-actions-menu/RowActionsMenu'
 import { StatusBadge } from '@/components/status-badge/StatusBadge'
 import { Spinner } from '@/design-system/loaders'
@@ -47,6 +48,7 @@ export interface PoRowActions {
   onClose: (row: PurchaseOrderListItem) => void
   onReopen: (row: PurchaseOrderListItem) => void
   onFromRemaining: (row: PurchaseOrderListItem) => void
+  onDuplicate: (row: PurchaseOrderListItem) => void
 }
 
 function actionsFor(row: PurchaseOrderListItem, actions: PoRowActions): RowActionItem[] {
@@ -89,6 +91,7 @@ function actionsFor(row: PurchaseOrderListItem, actions: PoRowActions): RowActio
   if (draft) {
     items.push({ key: 'submit', label: row.rejectionReason ? 'Resubmit for approval' : 'Submit for approval', onSelect: () => actions.onSubmit(row) })
   }
+  if (actions.canWrite) items.push({ key: 'duplicate', label: 'Duplicate PO', onSelect: () => actions.onDuplicate(row) })
   // Drafts only; the server also refuses (and says why) while a packaging list, invoice or follow-up PO is attached
   if (draft) items.push({ key: 'delete', label: 'Delete PO', tone: 'danger', onSelect: () => actions.onDelete(row) })
   if (row.isOpen) items.push({ key: 'close', label: 'Close PO', tone: 'danger', onSelect: () => actions.onClose(row) })
@@ -178,7 +181,7 @@ export const PurchaseOrdersTable: React.FC<PurchaseOrdersTableProps> = ({ rows, 
             </TableCell>
             <TableCell className={CELL}>{row.supplier.name}</TableCell>
             <TableCell className={CELL}>
-              <StatusBadge label={row.platform === 'RETAIL' ? 'Retail' : 'Ecommerce'} tone={row.platform === 'RETAIL' ? 'warning' : 'info'} />
+              <StatusBadge label={PLATFORM_META[row.platform].label} tone={row.platform === 'RETAIL' ? 'warning' : row.platform === 'CONSTRUCTION' ? 'neutral' : 'info'} />
             </TableCell>
             <TableCell className={cn(CELL, 'whitespace-nowrap')}>
               {DESTINATION_LABEL[row.destination]} · {row.currency}

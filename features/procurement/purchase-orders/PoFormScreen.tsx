@@ -28,7 +28,7 @@ import { formatCalendarDay } from '@/utils/format'
 import { isApprovedPo, PaymentBadge, PoStatusBadge } from '../shared/poMeta'
 import { DownloadPoPdfButton } from '../shared/DownloadPoPdfButton'
 import { ApprovalPanel } from './ApprovalPanel'
-import { emptyPoValues, formPathOf, fromDetail, fromRemaining, poFormSchema, toPoBody, type PoFormValues } from './poForm'
+import { emptyPoValues, formPathOf, fromDetail, fromDuplicate, fromRemaining, poFormSchema, toPoBody, type PoFormValues } from './poForm'
 import { PoOrderDetailsSection, PoSupplierSection } from './PoDetailsSections'
 import { Card, CardContent, CardHeader, CardTitle } from '@/design-system/cards/Card'
 import { PoBatchesPanel } from './PoBatchesPanel'
@@ -60,6 +60,7 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
   const router = useRouter()
   const params = useSearchParams()
   const remainingOf = Number(params.get('fromRemaining')) || undefined
+  const duplicateOf = Number(params.get('duplicateOf')) || undefined
   const ability = useAppAbility()
   const canWrite = ability.can('write', 'procurement:purchase-orders')
   const me = Number(useAppSelector((state) => state.auth.user?.id))
@@ -68,17 +69,19 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
   const { data: po, isLoading, isError } = useGetProcurementPurchaseOrderQuery(purchaseOrderId ?? 0, { skip: purchaseOrderId === undefined })
   const { data: remaining, isLoading: loadingRemaining, error: remainingError } = useGetPurchaseOrderRemainingQuery(remainingOf ?? 0, { skip: remainingOf === undefined || purchaseOrderId !== undefined })
 
+  const { data: original, isLoading: loadingOriginal, isError: originalError } = useGetProcurementPurchaseOrderQuery(duplicateOf ?? 0, { skip: duplicateOf === undefined || purchaseOrderId !== undefined })
+
   const form = useForm<PoFormValues>({ resolver: zodResolver(poFormSchema), defaultValues: emptyPoValues, mode: 'onTouched' })
   const { handleSubmit, reset, setError, formState } = form
 
   // Load the PO (or the remaining-units draft) into the form once per record
   const hydrated = useRef<string | null>(null)
   useEffect(() => {
-    const key = po ? `po:${po.id}` : remaining ? `rem:${remaining.sourcePurchaseOrderId}` : null
+    const key = po ? `po:${po.id}` : remaining ? `rem:${remaining.sourcePurchaseOrderId}` : original ? `dup:${original.id}` : null
     if (!key || hydrated.current === key) return
     hydrated.current = key
-    reset(po ? fromDetail(po) : fromRemaining(remaining!))
-  }, [po, remaining, reset])
+    reset(po ? fromDetail(po) : remaining ? fromRemaining(remaining) : fromDuplicate(original!))
+  }, [po, remaining, original, reset])
 
   // Someone else acting on this PO: the page refetches on its own (SSE), this says who did what
   useRealtime('procurement.purchase-order', (message) => {
@@ -142,7 +145,7 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
     }
   }
 
-  if ((purchaseOrderId && isLoading) || (isNew && remainingOf && loadingRemaining)) {
+  if ((purchaseOrderId && isLoading) || (isNew && remainingOf && loadingRemaining) || (isNew && duplicateOf && loadingOriginal)) {
     return (
       <Container size="full" className="flex justify-center py-16">
         <Spinner />
@@ -150,10 +153,10 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
     )
   }
 
-  if ((purchaseOrderId && (isError || !po)) || (isNew && remainingOf && remainingError)) {
+  if ((purchaseOrderId && (isError || !po)) || (isNew && remainingOf && remainingError) || (isNew && duplicateOf && originalError)) {
     return (
       <Container size="full" className="py-16 text-center">
-        <p className="font-medium text-text-primary">{isNew ? 'There are no remaining units to move from that PO.' : 'This purchase order could not be found.'}</p>
+        <p className="font-medium text-text-primary">{isNew ? duplicateOf ? 'The purchase order to duplicate could not be found.' : 'There are no remaining units to move from that PO.' : 'This purchase order could not be found.'}</p>
         <Link href={LIST} className="mt-2 inline-block text-sm text-primary-600 hover:underline">
           Back to purchase orders
         </Link>
@@ -161,7 +164,7 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
     )
   }
 
-  const title = po?.poNo ?? (remaining ? `New PO from ${remaining.sourcePoNo}` : 'New purchase order')
+  const title = po?.poNo ?? (remaining ? `New PO from ${remaining.sourcePoNo}` : original ? `Duplicate of ${original.poNo}` : 'New purchase order')
   const fromSource = po?.source ?? (remaining ? { id: remaining.sourcePurchaseOrderId, poNo: remaining.sourcePoNo } : null)
 
   return (

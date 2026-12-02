@@ -14,7 +14,7 @@ import { Badge } from '@/design-system/badges'
 import { Button } from '@/design-system/buttons'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableStatusRow, TABLE_STATUS_VIEWPORT } from '@/design-system/tables'
 import { useApiFeedback } from '@/hooks/useApiFeedback'
-import { pmViewSubject } from '../pmViews'
+import { pmAssignSubject, pmViewSubject } from '../pmViews'
 import { useAppAbility } from '@/hooks/useAppAbility'
 import {
   useDeleteProductManagerMutation,
@@ -48,7 +48,8 @@ const ASSIGNMENT_OPTIONS = [
 
 /** Profit > PM Incentive > PM Managers: the product managers, the products each looks after, and their upkeep. */
 export const PmManagersView: React.FC = () => {
-  const canWrite = useAppAbility().can('write', pmViewSubject('managers'))
+  const ability = useAppAbility()
+  const canWrite = ability.can('write', pmViewSubject('managers'))
   const { success, failure } = useApiFeedback()
   const [page, setPage] = useState(1)
   const pageSize = usePageSize(PAGE_SIZE)
@@ -68,8 +69,12 @@ export const PmManagersView: React.FC = () => {
   const [viewing, setViewing] = useState<ProductManager | null>(null)
   const [removing, setRemoving] = useState<ProductManager | null>(null)
 
+  // Assigning is granted per channel; the dialog offers only those the user may assign
+  const assignable = channels.filter(({ id }) => ability.can('write', pmAssignSubject(id)))
+  const canAssign = assignable.length > 0
+
   const channelName = (id: string) => channels.find((channel) => channel.id === id)?.name ?? id
-  const columns = canWrite ? 5 : 4
+  const columns = canWrite || canAssign ? 5 : 4
 
   const confirmRemove = async () => {
     if (!removing) return
@@ -84,9 +89,13 @@ export const PmManagersView: React.FC = () => {
 
   const actionsOf = (manager: ProductManager) => [
     { key: 'view', label: 'View products', onSelect: () => setViewing(manager) },
-    { key: 'assign', label: 'Assign products', onSelect: () => setAssigning(manager) },
-    { key: 'edit', label: 'Edit', onSelect: () => setEditing(manager) },
-    { key: 'remove', label: 'Delete', tone: 'danger' as const, onSelect: () => setRemoving(manager) },
+    ...(canAssign ? [{ key: 'assign', label: 'Assign products', onSelect: () => setAssigning(manager) }] : []),
+    ...(canWrite
+      ? [
+          { key: 'edit', label: 'Edit', onSelect: () => setEditing(manager) },
+          { key: 'remove', label: 'Delete', tone: 'danger' as const, onSelect: () => setRemoving(manager) },
+        ]
+      : []),
   ]
 
   const totalOf = (manager: ProductManager) => manager.products.reduce((sum, { skus }) => sum + skus.length, 0)
@@ -156,7 +165,7 @@ export const PmManagersView: React.FC = () => {
                 <TableHead className={`${HEAD} min-w-[220px]`}>Email</TableHead>
                 <TableHead className={`${HEAD} min-w-[280px]`}>Products</TableHead>
                 <TableHead className={`${HEAD} min-w-[90px]`}>Total</TableHead>
-                {canWrite && <TableHead className={HEAD}>Actions</TableHead>}
+                {(canWrite || canAssign) && <TableHead className={HEAD}>Actions</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -175,7 +184,7 @@ export const PmManagersView: React.FC = () => {
                     <TableCell className={CELL}>{manager.email}</TableCell>
                     <TableCell className={CELL}>
                       {manager.products.length === 0 ? (
-                        canWrite ? (
+                        canAssign ? (
                           <Button type="button" size="sm" variant="outline" onClick={() => setAssigning(manager)}>
                             Assign products
                           </Button>
@@ -195,7 +204,7 @@ export const PmManagersView: React.FC = () => {
                       )}
                     </TableCell>
                     <TableCell className={`${CELL} font-mono tabular-nums`}>{totalOf(manager)}</TableCell>
-                    {canWrite && (
+                    {(canWrite || canAssign) && (
                       <TableCell className={CELL}>
                         <RowActionsMenu label={manager.name} items={actionsOf(manager)} />
                       </TableCell>
@@ -211,9 +220,9 @@ export const PmManagersView: React.FC = () => {
         )}
       </div>
 
-      <ViewProductsDialog manager={viewing} channels={channels} onClose={() => setViewing(null)} onAssign={canWrite ? (manager) => { setViewing(null); setAssigning(manager) } : undefined} />
+      <ViewProductsDialog manager={viewing} channels={channels} onClose={() => setViewing(null)} onAssign={canAssign ? (manager) => { setViewing(null); setAssigning(manager) } : undefined} />
       <ProductManagerDialog isOpen={editing !== null} manager={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />
-      <AssignProductsDialog manager={assigning} onClose={() => setAssigning(null)} />
+      <AssignProductsDialog manager={assigning} channels={assignable} onClose={() => setAssigning(null)} />
 
       <ConfirmDialog
         isOpen={removing !== null}

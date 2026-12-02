@@ -11,8 +11,8 @@ import {
   skusOn,
   useAssignManagerProductsMutation,
   useGetManagerChannelSkusQuery,
-  useGetManagerChannelsQuery,
   useGetProductManagersQuery,
+  type ManagerChannel,
   type ProductManager,
 } from '@/services/api/productManagers.api'
 import { cn } from '@/utils/cn'
@@ -20,6 +20,8 @@ import { cn } from '@/utils/cn'
 interface AssignProductsDialogProps {
   /** The manager the products go to; null closes the dialog. */
   manager: ProductManager | null
+  /** The channels the user may assign on (each is its own permission). */
+  channels: ManagerChannel[]
   onClose: () => void
 }
 
@@ -65,23 +67,26 @@ const splitKey = (key: string) => {
 }
 
 /** Picks, on any number of channels, the products a manager looks after. A wide two-pane view: browse on the left, review the pick on the right. */
-export const AssignProductsDialog: React.FC<AssignProductsDialogProps> = ({ manager, onClose }) => (
+export const AssignProductsDialog: React.FC<AssignProductsDialogProps> = ({ manager, channels, onClose }) => (
   <Modal isOpen={manager !== null} onClose={onClose} title={manager ? `Assign products to ${manager.name}` : 'Assign products'} size="2xl">
-    {manager && <AssignForm key={manager.id} manager={manager} onClose={onClose} />}
+    {manager && <AssignForm key={manager.id} manager={manager} channels={channels} onClose={onClose} />}
   </Modal>
 )
 
-const AssignForm: React.FC<{ manager: ProductManager; onClose: () => void }> = ({ manager, onClose }) => {
+const AssignForm: React.FC<{ manager: ProductManager; channels: ManagerChannel[]; onClose: () => void }> = ({ manager, channels, onClose }) => {
   const { success, failure } = useApiFeedback()
   const [assign, { isLoading: isSaving }] = useAssignManagerProductsMutation()
-  const { data: channels = [] } = useGetManagerChannelsQuery()
   const { data: everyone = [] } = useGetProductManagersQuery()
 
-  const initial = useMemo(() => new Set(manager.products.flatMap(({ channel, skus }) => skus.map((sku) => keyOf(channel, sku)))), [manager])
+  // Channels the user may not assign on are left out, so they are neither shown nor sent
+  const initial = useMemo(
+    () => new Set(manager.products.filter(({ channel }) => channels.some(({ id }) => id === channel)).flatMap(({ channel, skus }) => skus.map((sku) => keyOf(channel, sku)))),
+    [manager, channels],
+  )
   const [picked, setPicked] = useState<Set<string>>(initial)
 
   const [chosenChannel, setChosenChannel] = useState<string | null>(null)
-  const activeChannel = chosenChannel ?? manager.products.find((group) => group.skus.length > 0)?.channel ?? channels[0]?.id ?? ''
+  const activeChannel = chosenChannel ?? manager.products.find((group) => group.skus.length > 0 && channels.some(({ id }) => id === group.channel))?.channel ?? channels[0]?.id ?? ''
   const [search, setSearch] = useState('')
   const [view, setView] = useState<View>('all')
   const [shown, setShown] = useState(PAGE)

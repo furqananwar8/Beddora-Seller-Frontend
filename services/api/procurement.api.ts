@@ -32,7 +32,7 @@ export interface PoCategory extends CategoryRef {
 
 /** One product row, master or variation. Measurements are canonical: kg, cm, m³; the unit fields say how they were entered. */
 /** The platform a product is sold on: Ecommerce is Beddora, Retail is Northern Linen. */
-export type ProductPlatform = 'ECOMMERCE' | 'RETAIL'
+export type ProductPlatform = 'ECOMMERCE' | 'RETAIL' | 'CONSTRUCTION'
 
 export interface PoProduct {
   id: number
@@ -1351,8 +1351,8 @@ export const procurementApi = baseApi.injectEndpoints({
       providesTags: ['ProcurementProducts'],
     }),
     /** The HS codes we ship under, with the product categories each is the default for. */
-    getProductHsCodes: b.query<ProductHsCodeOption[], void>({
-      query: () => '/procurement/products/hs-codes',
+    getProductHsCodes: b.query<ProductHsCodeOption[], { search?: string } | void>({
+      query: (arg) => ({ url: '/procurement/products/hs-codes', params: arg ? { search: arg.search || undefined } : undefined }),
       transformResponse: unwrap,
       keepUnusedDataFor: 3600,
     }),

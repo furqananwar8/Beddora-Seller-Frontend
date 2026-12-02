@@ -1,7 +1,8 @@
 'use client'
 
-import React from 'react'
+import React, { useState } from 'react'
 import { HsCodeSelect } from '@/features/shipping/shared/HsCodeSelect'
+import { useDebounce } from '@/hooks/useDebounce'
 import { useGetProductHsCodesQuery } from '@/services/api/procurement.api'
 
 interface ProductHsCodeSelectProps {
@@ -13,8 +14,10 @@ interface ProductHsCodeSelectProps {
   ariaLabel?: string
 }
 
-/** The HS code of a product or variation: optional, picked from the codes we ship under (Procurement permission). */
+/** The HS code of a product or variation: optional, searched in the US and Canadian tariffs (the server returns the best matches). */
 export function ProductHsCodeSelect(props: ProductHsCodeSelectProps) {
-  const { data, isLoading } = useGetProductHsCodesQuery()
-  return <HsCodeSelect {...props} catalogue={data ?? []} catalogueLoading={isLoading} allowNone unknownLabel="Current code" />
+  const [search, setSearch] = useState('')
+  const debounced = useDebounce(search, 250)
+  const { data, isFetching } = useGetProductHsCodesQuery({ search: debounced })
+  return <HsCodeSelect {...props} catalogue={data ?? []} catalogueLoading={isFetching && !data} allowNone unknownLabel="Current code" onSearchChange={setSearch} />
 }
