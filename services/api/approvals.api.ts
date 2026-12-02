@@ -75,7 +75,8 @@ export type RecipientLine =
   | { kind: 'CREATOR' }
   | { kind: 'TAB_ACCESS'; permissionPage: string }
   | { kind: 'DEPARTMENT'; departmentId: number }
-  | { kind: 'USER'; userId: number }
+  /** `channel`: told only about that sales channel's records (events that route by channel). */
+  | { kind: 'USER'; userId: number; channel?: string }
 
 export interface NotificationEventSummary {
   key: string
@@ -95,6 +96,8 @@ export interface NotificationEvent {
   defaultWording: { title: string; body: string }
   /** The words that can be dropped into the wording, with an example each for the preview. */
   placeholders: Array<{ token: string; label: string; example: string }>
+  /** The sales channels this event can name people for; empty when it tells the same people about everything. */
+  channels: Array<{ id: string; name: string }>
   /** False until an admin saves it: the event then uses the defaults written in code. */
   customised: boolean
   isActive: boolean
