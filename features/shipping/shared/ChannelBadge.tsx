@@ -3,21 +3,22 @@ import { cn } from '@/utils/cn'
 import type { ChannelId, PlatformId } from '../types'
 
 /** Logos live in /public/channels, so they are static files served with the app: no outside requests per row. */
-const LOGO: Record<ChannelId, { src: string; label: string }> = {
+const LOGO: Partial<Record<PlatformId, { src: string; label: string }>> = {
   walmart: { src: '/channels/walmart.svg', label: 'Walmart' },
   amazon: { src: '/channels/amazon.svg', label: 'Amazon' },
   temu: { src: '/channels/temu.svg', label: 'Temu' },
   shopify: { src: '/channels/shopify.svg', label: 'Shopify' },
+  wayfair: { src: '/channels/wayfair.svg', label: 'Wayfair' },
 }
 
-/** Initials for a shipment with no logo: no platform picked ('manual'), or a platform with no channel feed (Faire, Wayfair...). */
+/** Initials for a shipment with no logo: no platform picked ('manual'), or a platform without one (Faire...). */
 const INITIALS: Record<Exclude<PlatformId, ChannelId> | 'manual', string> = { manual: 'MN', bestbuy: 'BB', walmart_retail: 'WR', tiktok: 'TT', faire: 'FA', wayfair: 'WF' }
 
 /** A sales channel's logo; platforms without one keep the initials badge. */
 export const ChannelBadge: React.FC<{ channel: PlatformId | 'manual'; className?: string }> = ({ channel, className }) =>
   channel in LOGO ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={LOGO[channel as ChannelId].src} alt="" aria-hidden width={24} height={24} className={cn('h-6 w-6 shrink-0', className)} />
+    <img src={LOGO[channel as PlatformId]!.src} alt="" aria-hidden width={24} height={24} className={cn('h-6 w-6 shrink-0', className)} />
   ) : (
     <span aria-hidden className={cn('inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-secondary-200 text-[10px] font-bold text-secondary-700', className)}>
       {INITIALS[channel as keyof typeof INITIALS]}
