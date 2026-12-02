@@ -46,11 +46,13 @@ export function RouteGuard({ children }: { children: React.ReactNode }) {
   const isAuthenticated = Boolean(user)
   const isPublic = isPublicRoute(pathname)
 
-  // A link to a page the user cannot open does nothing but explain why, so they stay where they are
+  // A link (same tab or new tab) to a page the user cannot open does nothing but explain why, so nothing opens or moves
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
       const link = (event.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null
-      if (!link || link.target === '_blank' || event.ctrlKey || event.metaKey || event.shiftKey || link.origin !== window.location.origin) return
+      if (!link || link.origin !== window.location.origin) return
+      // New-tab links are checked too (else the new tab opens, then bounces to another page); Ctrl/Cmd/Shift-click on a normal link is the browser's own
+      if (link.target !== '_blank' && (event.ctrlKey || event.metaKey || event.shiftKey)) return
       const subject = getRouteSubject(link.pathname)
       if (!subject || ability.can('read', subject)) return
       event.preventDefault()
