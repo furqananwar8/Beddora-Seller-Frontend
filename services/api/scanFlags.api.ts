@@ -12,7 +12,14 @@ interface PersonRef {
   name: string | null
 }
 
-export interface ScanFlagSummary {
+/** What the flagged SKU looks like now, so a fix made elsewhere shows on the flag. */
+export interface ScanFlagSubject {
+  product: { id: number; name: string; upc: string | null } | null
+  /** Channel listings bound to the SKU now (mapping flags only). */
+  mappings: Array<{ channel: string; marketplace: string; channelSku: string; quantity: number }>
+}
+
+export interface ScanFlagSummary extends ScanFlagSubject {
   id: number
   scenario: ScanScenario
   sourceId: string
@@ -49,7 +56,7 @@ export interface ScanFlagEvent {
   actor: PersonRef | null
 }
 
-export interface ScanFlagDetail extends Omit<ScanFlagSummary, 'fileCount'> {
+export interface ScanFlagDetail extends Omit<ScanFlagSummary, 'fileCount' | keyof ScanFlagSubject> {
   files: ScanFlagFile[]
   events: ScanFlagEvent[]
 }

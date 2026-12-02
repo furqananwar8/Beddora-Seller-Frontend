@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Badge } from '@/design-system/badges'
 import { Card, CardContent } from '@/design-system/cards'
+import { NewTabLink } from '@/components/new-tab-link/NewTabLink'
 import { FilterMultiSelect, type FilterOption } from '@/components/filter-bar/FilterMultiSelect'
 import { FilterBar, FilterItem, FunnelIcon } from '@/components/filter-bar/FilterBar'
 import { useStagedFilters } from '@/components/filter-bar/useStagedFilters'
@@ -13,14 +14,14 @@ import { RowActionsMenu } from '@/components/row-actions-menu/RowActionsMenu'
 import { useApiFeedback } from '@/hooks/useApiFeedback'
 import { useAppAbility } from '@/hooks/useAppAbility'
 import { usePageSize } from '@/hooks/usePageSize'
-import { sessionCode } from '@/features/barcode/session/scanSession'
+import { sessionCode, sourceHref } from '@/features/barcode/session/scanSession'
 import { useGetScanFlagsQuery, useReopenScanFlagMutation, type ScanFlagStatus, type ScanFlagType } from '@/services/api/scanFlags.api'
 import { cn } from '@/utils/cn'
 import { FlagDrawer } from './FlagDrawer'
+import { FlagSubjectCell } from './FlagSubjectCell'
 import { FLAG_TYPES, FLAG_TYPE_BADGE, FLAG_TYPE_LABEL, flagCode, flagWhen } from './flagMeta'
 
 const PAGE_SIZE = 10
-const REFRESH_MS = 20_000
 
 type Filters = {
   search: string
@@ -56,8 +57,7 @@ export const ScanFlagsTab: React.FC = () => {
   const [openId, setOpenId] = useState<number | null>(Number.isInteger(initial) && initial > 0 ? initial : null)
 
   const { data, isLoading, isFetching, isError } = useGetScanFlagsQuery(
-    { page, limit: pageSize, search: applied.search.trim(), ...(applied.statuses.length ? { statuses: applied.statuses } : {}), ...(applied.types.length ? { types: applied.types } : {}) },
-    { pollingInterval: REFRESH_MS }
+    { page, limit: pageSize, search: applied.search.trim(), ...(applied.statuses.length ? { statuses: applied.statuses } : {}), ...(applied.types.length ? { types: applied.types } : {}) }
   )
 
   return (
@@ -130,11 +130,25 @@ export const ScanFlagsTab: React.FC = () => {
                   </tr>
                 )}
                 {data?.data.map((flag) => (
-                  <tr key={flag.id} className="cursor-pointer border-t border-border hover:bg-secondary-50" onClick={() => setOpenId(flag.id)}>
+                  <tr key={flag.id} className="border-t border-border hover:bg-secondary-50">
                     <td className="px-3.5 py-3 text-center align-middle font-mono text-xs font-bold">{flagCode(flag.id)}</td>
-                    <td className="px-3.5 py-3 text-center align-middle font-mono text-xs">{flag.sourceRef}</td>
-                    <td className="px-3.5 py-3 text-center align-middle font-mono text-xs">{flag.sessionId ? sessionCode(flag.sessionId) : '-'}</td>
-                    <td className="px-3.5 py-3 text-center align-middle font-mono text-xs">{flag.sku ?? flag.code ?? '-'}</td>
+                    <td className="px-3.5 py-3 text-center align-middle font-mono text-xs">
+                      <NewTabLink href={sourceHref(flag)} title="Open the flagged record in a new tab">
+                        {flag.sourceRef}
+                      </NewTabLink>
+                    </td>
+                    <td className="px-3.5 py-3 text-center align-middle font-mono text-xs">
+                      {flag.sessionId ? (
+                        <NewTabLink href={`/dashboard/barcode/session/${flag.sessionId}`} title="Open the scan session in a new tab">
+                          {sessionCode(flag.sessionId)}
+                        </NewTabLink>
+                      ) : (
+                        '-'
+                      )}
+                    </td>
+                    <td className="px-3.5 py-3 text-center align-middle font-mono text-xs">
+                      <FlagSubjectCell flag={flag} />
+                    </td>
                     <td className="px-3.5 py-3 text-center align-middle">
                       <Badge variant={FLAG_TYPE_BADGE[flag.type]} size="sm">
                         {FLAG_TYPE_LABEL[flag.type]}
