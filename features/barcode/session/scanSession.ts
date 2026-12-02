@@ -1,4 +1,6 @@
 import type { BadgeProps } from '@/design-system/badges'
+import { RECEIVING_ROUTES } from '@/features/inventory/inbound-receiving/routes'
+import { orderSearchHref } from '@/features/shipping/shippingMeta'
 import type { ReturnCondition, ScanCodeField, ScanDirection, ScanLineState, ScanScenario, ScanSessionScan, ScanSessionSummary } from '@/services/api/barcode.api'
 
 /** The record a scan is started from; the scan screen and the stock movement follow from it. */
@@ -63,4 +65,12 @@ export const SCAN_STATE_META: Record<ScanSessionScan['state'], { label: string; 
   COUNTED: { label: 'Counted', badge: 'success' },
   NOT_ON_RECORD: { label: 'Not on this record', badge: 'warning' },
   NOT_IN_INVENTORY: { label: 'Not in inventory', badge: 'error' },
+}
+
+/** The page of the record a session or flag is about, so its source can be opened and checked. */
+export function sourceHref(s: Pick<ScanSessionSummary, 'scenario' | 'sourceId'>): string {
+  if (s.scenario === 'CONTAINER') return RECEIVING_ROUTES.update(s.sourceId)
+  if (s.scenario === 'FBA_WFS') return `/dashboard/inventory/shipments?search=${encodeURIComponent(`SHP-${s.sourceId.padStart(4, '0')}`)}`
+  // an order's id is channel:market:orderId
+  return orderSearchHref(s.sourceId.split(':').slice(2).join(':'))
 }

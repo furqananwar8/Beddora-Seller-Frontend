@@ -11,13 +11,11 @@ import { FilterMultiSelect, type FilterOption } from '@/components/filter-bar/Fi
 import DateRangePicker from '@/components/date-range-picker/DateRangePicker'
 import { FILL_PICKER } from '@/components/filter-bar/FilterBar'
 import { NewTabLink } from '@/components/new-tab-link/NewTabLink'
-import { orderSearchHref } from '@/features/shipping/shippingMeta'
-import { RECEIVING_ROUTES } from '@/features/inventory/inbound-receiving/routes'
 import { Spinner } from '@/design-system/loaders'
 import { useRealtime } from '@/components/realtime/RealtimeProvider'
 import { useGetScanSessionsQuery, useGetScanSessionStatsQuery, useGetScanStartersQuery, useSetScanSessionStatusMutation, useDeleteScanSessionMutation, type ScanSessionFilters, type ScanSessionStatus, type ScanSessionSummary } from '@/services/api/barcode.api'
 import { RowActionsMenu } from '@/components/row-actions-menu/RowActionsMenu'
-import { CHANNEL_LABEL, SOURCE_LABEL, channelName, sessionCode } from './scanSession'
+import { CHANNEL_LABEL, SOURCE_LABEL, channelName, sessionCode, sourceHref } from './scanSession'
 import { StatusChip } from './StatusChip'
 import { ConfirmDialog } from '@/components/confirm-dialog/ConfirmDialog'
 import { ChoiceSelect } from '@/components/choice-select/ChoiceSelect'
@@ -71,14 +69,6 @@ const toFilters = (d: Draft): ScanSessionFilters & { search?: string } => ({
   ...(d.to ? { to: d.to } : {}),
   ...(d.startedBy.length ? { startedBy: d.startedBy.map(Number) } : {}),
 })
-
-/** The page of the record a session scanned, so its source can be opened and checked. */
-function sourceHref(s: Pick<ScanSessionSummary, 'scenario' | 'sourceId'>): string {
-  if (s.scenario === 'CONTAINER') return RECEIVING_ROUTES.update(s.sourceId)
-  if (s.scenario === 'FBA_WFS') return `/dashboard/inventory/shipments?search=${encodeURIComponent(`SHP-${s.sourceId.padStart(4, '0')}`)}`
-  // an order's id is channel:market:orderId
-  return orderSearchHref(s.sourceId.split(':').slice(2).join(':'))
-}
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }) : '-')
 

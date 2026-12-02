@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { useStagedFilters } from '@/components/filter-bar/useStagedFilters'
 import { useApiFeedback } from '@/hooks/useApiFeedback'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
@@ -35,7 +36,11 @@ export function useSkuMapper() {
   /** A filter change that would drop unsaved edits, waiting for confirmation. */
   const [pendingFilters, setPendingFilters] = useState<SkuMappingFilterValues | null>(null)
 
-  const filters = useStagedFilters(DEFAULT_SKU_MAPPING_FILTERS, rememberFilters, storedFilters)
+  // A link (a scan flag's mapping) opens the mapper on a channel and a SKU: ?channel=amazon&search=SKU
+  const params = useSearchParams()
+  const linkedSearch = params.get('search')
+  const initialFilters = linkedSearch ? { ...DEFAULT_SKU_MAPPING_FILTERS, channel: params.get('channel') || DEFAULT_SKU_MAPPING_FILTERS.channel, search: linkedSearch } : storedFilters
+  const filters = useStagedFilters(DEFAULT_SKU_MAPPING_FILTERS, rememberFilters, initialFilters)
   const scope = useMemo(() => scopeOf(filters.applied), [filters.applied])
   const channel = channels.find((option) => option.id === scope.channel) ?? { id: scope.channel, name: scope.channel, marketplaces: [], fulfillments: [], referenceLabel: '' }
 
