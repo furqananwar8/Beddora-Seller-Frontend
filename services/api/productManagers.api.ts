@@ -22,6 +22,8 @@ export interface ManagerChannel {
 export interface ChannelSkuOption {
   sku: string
   title: string
+  /** The parent listing this SKU is a variation of; null when the channel does not group variations. */
+  parent?: { id: string; name: string } | null
 }
 
 export type ProductManagerInput = Pick<ProductManager, 'name' | 'email'>
