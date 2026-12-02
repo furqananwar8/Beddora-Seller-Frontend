@@ -29,7 +29,7 @@ export const ChannelInventoryScreen: React.FC = () => {
   const urlChannel = searchParams.get('channel')
   const initial: ChannelStockFilterValues = {
     ...DEFAULT_CHANNEL_STOCK_FILTERS,
-    ...(urlChannel === 'amazon' || urlChannel === 'walmart' ? { channel: urlChannel } : {}),
+    ...(urlChannel ? { channels: [urlChannel] } : {}),
     search: searchParams.get('search') ?? DEFAULT_CHANNEL_STOCK_FILTERS.search,
   }
   const filters = useStagedFilters(DEFAULT_CHANNEL_STOCK_FILTERS, () => setPage(1), initial)
@@ -37,14 +37,13 @@ export const ChannelInventoryScreen: React.FC = () => {
 
   const { data: channels = [] } = useGetChannelStockOptionsQuery()
   const { data, isLoading, isFetching, isError } = useGetChannelStockQuery({
-    channel: applied.channel,
+    channels: applied.channels,
     marketplaces: applied.marketplaces,
     fulfillments: applied.fulfillments,
     search: applied.search.trim(),
     page,
     limit: pageSize,
   })
-  const appliedChannel = channels.find((channel) => channel.id === applied.channel)
   const summary = data?.summary
 
   return (
@@ -77,8 +76,7 @@ export const ChannelInventoryScreen: React.FC = () => {
         <div ref={fit.ref} style={fit.style} className="max-h-[calc(100vh-420px)] overflow-auto">
           <ChannelStockTable
             rows={data?.data ?? []}
-            fulfillments={appliedChannel?.fulfillments ?? []}
-            referenceLabel={appliedChannel?.referenceLabel}
+            channels={channels}
             isLoading={isLoading}
             isError={isError}
           />
