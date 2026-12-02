@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { Badge } from '@/design-system/badges'
 import { Card, CardContent } from '@/design-system/cards'
 import { NewTabLink } from '@/components/new-tab-link/NewTabLink'
@@ -39,7 +39,6 @@ const TYPE_OPTIONS: FilterOption[] = FLAG_TYPES.map((value) => ({ value, label: 
 
 /** Barcode › Scanning Sessions › Scan flags: what was flagged while scanning, open first. A notification link opens its flag directly. */
 export const ScanFlagsTab: React.FC = () => {
-  const router = useRouter()
   const params = useSearchParams()
   const canResolve = useAppAbility().can('write', 'barcode:scan-flags.resolve')
   const { success, failure } = useApiFeedback()
@@ -172,7 +171,7 @@ export const ScanFlagsTab: React.FC = () => {
                           ...(canResolve && flag.status === 'RESOLVED'
                             ? [{ key: 'reopen', label: 'Reopen', onSelect: () => void reopen(flag.id).unwrap().then(() => success(`${flagCode(flag.id)} reopened`)).catch((error) => failure(error, 'Could not reopen the flag')) }]
                             : []),
-                          ...(flag.sessionId ? [{ key: 'session', label: 'Open session', onSelect: () => router.push(`/dashboard/barcode/session/${flag.sessionId}`) }] : []),
+                          ...(flag.sessionId ? [{ key: 'session', label: 'Open session', onSelect: () => window.open(`/dashboard/barcode/session/${flag.sessionId}`, '_blank', 'noopener') }] : []),
                         ]}
                       />
                     </td>
