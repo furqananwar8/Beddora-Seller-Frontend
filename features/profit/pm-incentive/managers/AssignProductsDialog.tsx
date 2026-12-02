@@ -36,6 +36,29 @@ const VIEWS = [
 const PAGE = 150
 
 const keyOf = (channel: string, sku: string) => `${channel}|${sku}`
+type Option = { sku: string; title: string; parent?: { id: string; name: string } | null }
+/** A parent with its variations, or a SKU on its own when its channel does not group. */
+type Entry = { kind: 'group'; id: string; name: string; children: Option[] } | { kind: 'single'; option: Option }
+
+const groupOptions = (options: Option[]): Entry[] => {
+  const groups = new Map<string, Extract<Entry, { kind: 'group' }>>()
+  const entries: Entry[] = []
+  for (const option of options) {
+    if (!option.parent) {
+      entries.push({ kind: 'single', option })
+      continue
+    }
+    let group = groups.get(option.parent.id)
+    if (!group) {
+      group = { kind: 'group', id: option.parent.id, name: option.parent.name, children: [] }
+      groups.set(option.parent.id, group)
+      entries.push(group)
+    }
+    group.children.push(option)
+  }
+  return entries
+}
+
 const splitKey = (key: string) => {
   const at = key.indexOf('|')
   return { channel: key.slice(0, at), sku: key.slice(at + 1) }
@@ -92,7 +115,17 @@ const AssignForm: React.FC<{ manager: ProductManager; onClose: () => void }> = (
     })
   }, [listed, manager, activeChannel, search, view, ownerOf, picked])
 
-  const visible = rows.slice(0, shown)
+  // Variations sit under their parent: ticking the parent picks every variation listed, each can still be unticked. A search opens every group.
+  const entries = useMemo(() => groupOptions(rows), [rows])
+  const [opened, setOpened] = useState<Set<string>>(new Set())
+  const isOpen = (id: string) => search.trim() !== '' || opened.has(id)
+  const toggleOpen = (id: string) =>
+    setOpened((current) => {
+      const next = new Set(current)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+  const visible = entries.slice(0, shown)
   const rowKeys = rows.map((row) => keyOf(activeChannel, row.sku))
   const pickedInRows = rowKeys.filter((key) => picked.has(key)).length
   const allRowsPicked = rows.length > 0 && pickedInRows === rows.length
@@ -127,6 +160,27 @@ const AssignForm: React.FC<{ manager: ProductManager; onClose: () => void }> = (
   const removed = [...initial].filter((key) => !picked.has(key)).length
   const takenFromOthers = [...picked].filter((key) => !initial.has(key) && ownerOf.has(key)).length
   const changed = added + removed > 0
+
+  /** One SKU's row: its checkbox, SKU, title and who else manages it. */
+  const renderOption = (option: Option, nested: boolean) => {
+    const key = keyOf(activeChannel, option.sku)
+    const on = picked.has(key)
+    const owner = ownerOf.get(key)
+    return (
+      <label className={cn('flex cursor-pointer items-center gap-3 py-2 pr-3 hover:bg-secondary-50', nested ? 'pl-2' : 'pl-3', on && 'bg-primary-50/50')}>
+        <SelectionCheckbox checked={on} onChange={() => toggle(key)} label={`Pick ${option.sku}`} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-mono text-sm font-medium text-text-primary">{option.sku}</span>
+          {option.title && <span className="block truncate text-xs text-text-muted">{option.title}</span>}
+        </span>
+        {owner && (
+          <Badge variant={on ? 'warning' : 'secondary'} size="sm">
+            {on ? `Takes from ${owner}` : `Managed by ${owner}`}
+          </Badge>
+        )}
+      </label>
+    )
+  }
 
   const save = async () => {
     // Only channels whose SKUs differ are sent; a channel emptied out releases its SKUs
@@ -227,31 +281,35 @@ const AssignForm: React.FC<{ manager: ProductManager; onClose: () => void }> = (
               <li className="p-6 text-center text-sm text-text-muted">{search || view !== 'all' ? 'No products match.' : `${channelName(activeChannel)} lists no products.`}</li>
             ) : (
               <>
-                {visible.map((row) => {
-                  const key = keyOf(activeChannel, row.sku)
-                  const on = picked.has(key)
-                  const owner = ownerOf.get(key)
+                {visible.map((entry) => {
+                  if (entry.kind === 'single') return <li key={keyOf(activeChannel, entry.option.sku)} className="border-b border-border/60 last:border-0">{renderOption(entry.option, false)}</li>
+                  const childKeys = entry.children.map((child) => keyOf(activeChannel, child.sku))
+                  const onCount = childKeys.filter((key) => picked.has(key)).length
+                  const allOn = onCount === childKeys.length
+                  const open = isOpen(entry.id)
                   return (
-                    <li key={key} className="border-b border-border/60 last:border-0">
-                      <label className={cn('flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-secondary-50', on && 'bg-primary-50/50')}>
-                        <SelectionCheckbox checked={on} onChange={() => toggle(key)} label={`Pick ${row.sku}`} />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate font-mono text-sm font-medium text-text-primary">{row.sku}</span>
-                          {row.title && <span className="block truncate text-xs text-text-muted">{row.title}</span>}
-                        </span>
-                        {owner && (
-                          <Badge variant={on ? 'warning' : 'secondary'} size="sm">
-                            {on ? `Takes from ${owner}` : `Managed by ${owner}`}
-                          </Badge>
-                        )}
-                      </label>
+                    <li key={`group:${entry.id}`} className="border-b border-border/60 last:border-0">
+                      <div className={cn('flex items-center gap-3 px-3 py-2 hover:bg-secondary-50', allOn && 'bg-primary-50/50')}>
+                        <SelectionCheckbox checked={allOn} indeterminate={onCount > 0 && !allOn} onChange={() => setMany(childKeys, !allOn)} label={`Pick all ${childKeys.length} variations of ${entry.name}`} />
+                        <button type="button" onClick={() => toggleOpen(entry.id)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-semibold text-text-primary">{entry.name}</span>
+                            <span className="block text-xs text-text-muted">
+                              {childKeys.length} variation{childKeys.length === 1 ? '' : 's'}
+                              {onCount > 0 && ` · ${onCount} picked`}
+                            </span>
+                          </span>
+                          <span aria-hidden className="text-text-muted">{open ? '▾' : '▸'}</span>
+                        </button>
+                      </div>
+                      {open && <ul className="border-t border-border/60 bg-surface-secondary/40 pl-6">{entry.children.map((child) => <li key={keyOf(activeChannel, child.sku)} className="border-b border-border/40 last:border-0">{renderOption(child, true)}</li>)}</ul>}
                     </li>
                   )
                 })}
-                {rows.length > shown && (
+                {entries.length > shown && (
                   <li className="p-3 text-center">
                     <Button type="button" size="sm" variant="outline" onClick={() => setShown((count) => count + PAGE)}>
-                      Show more ({rows.length - shown} left)
+                      Show more ({entries.length - shown} left)
                     </Button>
                   </li>
                 )}
