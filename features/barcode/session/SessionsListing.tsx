@@ -8,6 +8,8 @@ import { Card, CardContent } from '@/design-system/cards'
 import { Input } from '@/design-system/inputs'
 import { FormField } from '@/components/form-field/FormField'
 import { FilterMultiSelect, type FilterOption } from '@/components/filter-bar/FilterMultiSelect'
+import DateRangePicker from '@/components/date-range-picker/DateRangePicker'
+import { FILL_PICKER } from '@/components/filter-bar/FilterBar'
 import { NewTabLink } from '@/components/new-tab-link/NewTabLink'
 import { orderSearchHref } from '@/features/shipping/shippingMeta'
 import { RECEIVING_ROUTES } from '@/features/inventory/inbound-receiving/routes'
@@ -174,11 +176,17 @@ export function SessionsListing() {
           </div>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="flex flex-wrap items-end gap-4">
-              <div className="w-48">
-                <Input label="From" type="date" value={draft.from} onChange={(e) => set('from')(e.target.value)} />
-              </div>
-              <div className="w-48">
-                <Input label="To" type="date" value={draft.to} onChange={(e) => set('to')(e.target.value)} />
+              <div className="w-64">
+                <FormField label="Started between">
+                  <div className={`${FILL_PICKER} ${draft.from !== applied.from || draft.to !== applied.to ? 'ring-1 ring-primary-500' : ''}`}>
+                    <DateRangePicker
+                      value={{ startDate: draft.from || null, endDate: draft.to || null }}
+                      onChange={(range) => setDraft((d) => ({ ...d, from: range.startDate?.slice(0, 10) ?? '', to: range.endDate?.slice(0, 10) ?? '' }))}
+                      showPresets={false}
+                      placeholder="Any date"
+                    />
+                  </div>
+                </FormField>
               </div>
               <div className="w-56">
                 <FormField label="Started by" htmlFor="scan-started-by">

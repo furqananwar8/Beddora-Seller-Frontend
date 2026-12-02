@@ -4,7 +4,7 @@ import React, { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Badge } from '@/design-system/badges'
 import { Card, CardContent } from '@/design-system/cards'
-import { ChoiceSelect } from '@/components/choice-select/ChoiceSelect'
+import { FilterMultiSelect, type FilterOption } from '@/components/filter-bar/FilterMultiSelect'
 import { FilterBar, FilterItem, FunnelIcon } from '@/components/filter-bar/FilterBar'
 import { useStagedFilters } from '@/components/filter-bar/useStagedFilters'
 import { FormField } from '@/components/form-field/FormField'
@@ -24,17 +24,17 @@ const REFRESH_MS = 20_000
 
 type Filters = {
   search: string
-  status: ScanFlagStatus | 'ALL'
-  type: ScanFlagType | 'ALL'
+  statuses: ScanFlagStatus[]
+  types: ScanFlagType[]
 }
-const DEFAULT_FILTERS: Filters = { search: '', status: 'OPEN', type: 'ALL' }
+/** Open flags first: they are the ones that need someone. */
+const DEFAULT_FILTERS: Filters = { search: '', statuses: ['OPEN'], types: [] }
 
-const STATUS_CHOICES = [
+const STATUS_OPTIONS: FilterOption[] = [
   { value: 'OPEN', label: 'Open' },
   { value: 'RESOLVED', label: 'Resolved' },
-  { value: 'ALL', label: 'All statuses' },
-] as const
-const TYPE_CHOICES = [{ value: 'ALL', label: 'All types' } as const, ...FLAG_TYPES.map((value) => ({ value, label: FLAG_TYPE_LABEL[value] }))]
+]
+const TYPE_OPTIONS: FilterOption[] = FLAG_TYPES.map((value) => ({ value, label: FLAG_TYPE_LABEL[value] }))
 
 /** Barcode › Scanning Sessions › Scan flags: what was flagged while scanning, open first. A notification link opens its flag directly. */
 export const ScanFlagsTab: React.FC = () => {
@@ -48,7 +48,7 @@ export const ScanFlagsTab: React.FC = () => {
   // A link from a session (View flags) arrives with the record or SKU to look for, across open and resolved
   const [initialFilters] = useState<Filters>(() => {
     const search = params.get('search') ?? ''
-    return { ...DEFAULT_FILTERS, search, status: search ? 'ALL' : DEFAULT_FILTERS.status }
+    return { ...DEFAULT_FILTERS, search, statuses: search ? [] : DEFAULT_FILTERS.statuses }
   })
   const filters = useStagedFilters(DEFAULT_FILTERS, () => setPage(1), initialFilters)
   const { draft, setDraft, applied, changed } = filters
@@ -56,7 +56,7 @@ export const ScanFlagsTab: React.FC = () => {
   const [openId, setOpenId] = useState<number | null>(Number.isInteger(initial) && initial > 0 ? initial : null)
 
   const { data, isLoading, isFetching, isError } = useGetScanFlagsQuery(
-    { page, limit: pageSize, search: applied.search.trim(), ...(applied.status !== 'ALL' ? { status: applied.status } : {}), ...(applied.type !== 'ALL' ? { type: applied.type } : {}) },
+    { page, limit: pageSize, search: applied.search.trim(), ...(applied.statuses.length ? { statuses: applied.statuses } : {}), ...(applied.types.length ? { types: applied.types } : {}) },
     { pollingInterval: REFRESH_MS }
   )
 
@@ -83,12 +83,12 @@ export const ScanFlagsTab: React.FC = () => {
           </FilterItem>
           <FilterItem>
             <FormField label="Status" htmlFor="flag-status">
-              <ChoiceSelect id="flag-status" title="Status" value={draft.status} options={STATUS_CHOICES} onChange={(value) => setDraft('status', value)} />
+              <FilterMultiSelect id="flag-status" options={STATUS_OPTIONS} value={draft.statuses} onChange={(value) => setDraft('statuses', value as ScanFlagStatus[])} anyLabel="Any status" highlighted={changed.has('statuses')} />
             </FormField>
           </FilterItem>
           <FilterItem>
             <FormField label="Issue type" htmlFor="flag-type">
-              <ChoiceSelect id="flag-type" title="Issue type" value={draft.type} options={TYPE_CHOICES} onChange={(value) => setDraft('type', value)} />
+              <FilterMultiSelect id="flag-type" options={TYPE_OPTIONS} value={draft.types} onChange={(value) => setDraft('types', value as ScanFlagType[])} anyLabel="Any type" highlighted={changed.has('types')} />
             </FormField>
           </FilterItem>
         </FilterBar>
