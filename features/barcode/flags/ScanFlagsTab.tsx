@@ -28,8 +28,8 @@ type Filters = {
   statuses: ScanFlagStatus[]
   types: ScanFlagType[]
 }
-/** Open flags first: they are the ones that need someone. */
-const DEFAULT_FILTERS: Filters = { search: '', statuses: ['OPEN'], types: [] }
+/** Every flag by default (resolved ones are kept for later); the server lists open flags first. */
+const DEFAULT_FILTERS: Filters = { search: '', statuses: [], types: [] }
 
 const STATUS_OPTIONS: FilterOption[] = [
   { value: 'OPEN', label: 'Open' },
@@ -48,7 +48,7 @@ export const ScanFlagsTab: React.FC = () => {
   // A link from a session (View flags) arrives with the record or SKU to look for, across open and resolved
   const [initialFilters] = useState<Filters>(() => {
     const search = params.get('search') ?? ''
-    return { ...DEFAULT_FILTERS, search, statuses: search ? [] : DEFAULT_FILTERS.statuses }
+    return { ...DEFAULT_FILTERS, search }
   })
   const filters = useStagedFilters(DEFAULT_FILTERS, () => setPage(1), initialFilters)
   const { draft, setDraft, applied, changed } = filters
