@@ -1,6 +1,7 @@
 'use client'
 
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { skipToken } from '@reduxjs/toolkit/query'
 import { Badge } from '@/design-system/badges'
 import { Button } from '@/design-system/buttons'
 import { Spinner } from '@/design-system/loaders'
@@ -54,10 +55,11 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
   const ability = useAppAbility()
   const canFlag = ability.can('write', 'barcode:scan-items') || ability.can('write', 'barcode:scan-flags')
   const [flagging, setFlagging] = useState<FlagTarget | null>(null)
-  const { data: flagCounts } = useGetScanFlagCountsQuery({ sessionId })
   // While scanning, the session is read once a second: each read matches the scans queued since the last one in one batch
   const [scanning, setScanning] = useState(true)
   const { data: session, isLoading, isError } = useGetScanSessionQuery(sessionId, { pollingInterval: scanning ? SCAN_POLL_MS : 0 })
+  // Open flags on the record (not just this session) hold back ending: scanning can go on, closing for good waits for the fix
+  const { data: flagCounts } = useGetScanFlagCountsQuery(session ? { scenario: session.scenario, sourceId: session.sourceId } : skipToken)
   const [addScan] = useAddSessionScanMutation()
   const [endSession, { isLoading: ending }] = useEndScanSessionMutation()
   const [discard, { isLoading: discarding }] = useDiscardScanSessionMutation()
@@ -520,7 +522,7 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
         onConfirm={() => (session.scanned === 0 ? void finish(false) : (setConfirming(false), setEndError(null), setChoosing(true)))}
       />
       {flagging && <FlagIssueDialog target={flagging} onClose={() => setFlagging(null)} />}
-      <EndChoice session={session} open={choosing} error={endError} busy={ending || discarding || pausing} onBack={() => (setChoosing(false), setConfirming(true))} onEnd={(closeScanning) => (closeScanning && short > 0 ? setConfirmingShort(true) : void finish(closeScanning))} onPause={() => void pauseSession()} />
+      <EndChoice session={session} flagged={(flagCounts?.open ?? 0) > 0} open={choosing} error={endError} busy={ending || discarding || pausing} onBack={() => (setChoosing(false), setConfirming(true))} onEnd={(closeScanning) => (closeScanning && short > 0 ? setConfirmingShort(true) : void finish(closeScanning))} onPause={() => void pauseSession()} />
       <ConfirmDialog
         isOpen={confirmingShort}
         title="Close with units short?"
@@ -539,7 +541,7 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
 }
 
 /** The last question: inventory is updated either way; the record is left open for another round, or closed for good. */
-function EndChoice({ session, open, error, busy, onBack, onEnd, onPause }: { session: ScanSession; open: boolean; error: string | null; busy: boolean; onBack: () => void; onEnd: (closeScanning: boolean) => void; onPause: () => void }) {
+function EndChoice({ session, flagged, open, error, busy, onBack, onEnd, onPause }: { session: ScanSession; flagged: boolean; open: boolean; error: string | null; busy: boolean; onBack: () => void; onEnd: (closeScanning: boolean) => void; onPause: () => void }) {
   const missing = session.lines.reduce((sum, l) => sum + Math.max(0, l.expected - l.scanned), 0)
   const noun = session.scenario === 'FBM_ORDER' ? 'order' : session.scenario === 'CONTAINER' ? 'receiving' : 'shipment'
   const settles = session.scenario === 'FBA_WFS' && session.direction === 'OUT'
@@ -562,13 +564,14 @@ function EndChoice({ session, open, error, busy, onBack, onEnd, onPause }: { ses
         </div>
       )}
       <div className="space-y-3">
-        <button type="button" disabled={busy} onClick={() => (onClose ? onPause() : onEnd(false))} className="block w-full rounded-lg border border-border p-4 text-left hover:bg-secondary-50 disabled:opacity-50">
-          <span className="block text-sm font-semibold text-text-primary">{onClose ? 'Save and continue later' : 'End session, keep scanning open'}</span>
+        <button type="button" disabled={busy} onClick={() => (onClose || flagged ? onPause() : onEnd(false))} className="block w-full rounded-lg border border-border p-4 text-left hover:bg-secondary-50 disabled:opacity-50">
+          <span className="block text-sm font-semibold text-text-primary">{flagged ? 'Close scanning' : onClose ? 'Save and continue later' : 'End session, keep scanning open'}</span>
           <span className="block text-xs text-text-muted">
-            {onClose ? `Your scans are kept and inventory does not change. Anyone can pick this ${noun} up again and keep scanning.` : `This ${noun} can be scanned again later for the units still missing.`}
+            {flagged ? `Your scans are kept, inventory does not change and the session stays In progress. Anyone can pick this ${noun} up again and keep scanning.` : onClose ? `Your scans are kept and inventory does not change. Anyone can pick this ${noun} up again and keep scanning.` : `This ${noun} can be scanned again later for the units still missing.`}
           </span>
         </button>
-        <button type="button" disabled={busy} onClick={() => onEnd(true)} className="block w-full rounded-lg border border-border p-4 text-left hover:bg-secondary-50 disabled:opacity-50">
+        {flagged && <p className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">This {noun} has an open flag. It can be closed and inventory updated only once the flag is resolved.</p>}
+        <button type="button" disabled={busy || flagged} onClick={() => onEnd(true)} className="block w-full rounded-lg border border-border p-4 text-left hover:bg-secondary-50 disabled:cursor-not-allowed disabled:opacity-50">
           <span className="block text-sm font-semibold text-text-primary">{onClose ? 'Close scanning and update inventory' : 'End session and close scanning'}</span>
           <span className="block text-xs text-text-muted">
             No more scans can happen on this {noun}, even with units missing.{onClose ? ' Inventory is updated now.' : ''}
