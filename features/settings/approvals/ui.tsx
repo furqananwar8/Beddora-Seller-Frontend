@@ -91,6 +91,26 @@ export function Select<T extends string | number | null>({ options, value, onCha
 
 export const SideTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => <div className="mb-1.5 mt-4 px-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 first:mt-0">{children}</div>
 
+/** A group of side items that opens and closes when its heading is clicked; the heading is in the primary colour so groups stand out from their items. */
+export const SideGroup: React.FC<{ title: string; count: number; open: boolean; onToggle: () => void; children: React.ReactNode }> = ({ title, count, open, onToggle, children }) => (
+  <div className="mb-1.5">
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      className="flex w-full items-center justify-between gap-2 rounded-md bg-primary-600 px-2.5 py-2 text-left text-[11px] font-bold uppercase tracking-wide text-white hover:bg-primary-700"
+    >
+      <span>
+        {title} <span className="font-semibold text-white/70">· {count}</span>
+      </span>
+      <span aria-hidden className="text-white/80">
+        {open ? '▾' : '▸'}
+      </span>
+    </button>
+    {open && <div className="mt-1">{children}</div>}
+  </div>
+)
+
 export const SideItem: React.FC<{ active?: boolean; disabled?: boolean; onClick?: () => void; children: React.ReactNode }> = ({ active, disabled, onClick, children }) => (
   <button
     type="button"

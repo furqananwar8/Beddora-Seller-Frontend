@@ -24,7 +24,7 @@ import {
 import { Switch } from '@/components/switch/Switch'
 import type { Slots } from './ApprovalsScreen'
 import { fieldClass } from '@/components/form-field/FormField'
-import { AddPicker, Btn, Chip, FooterBar, Loading, OnOff, PaneTitle, SectionLabel, Select, SideItem, SideTitle, TwoPane } from './ui'
+import { AddPicker, Btn, Chip, FooterBar, Loading, OnOff, PaneTitle, SectionLabel, Select, SideGroup, SideItem, TwoPane } from './ui'
 import { cn } from '@/utils/cn'
 
 const GROUP_ORDER = ['Finance', 'Containers', 'Shipping', 'Procurement']
@@ -34,8 +34,8 @@ const HIDDEN_EVENTS: ReadonlySet<string> = new Set(['procurement.purchase-order.
 
 /** Who is told, grouped by kind: one multi-select each, so a screen, a department or a person never needs its own row. */
 const recipientsSchema = z
-  .object({ creator: z.boolean(), tabs: z.array(z.string()), departments: z.array(z.number()), users: z.array(z.number()) })
-  .refine((who) => Number(who.creator) + who.tabs.length + who.departments.length + who.users.length <= 30, 'Too many recipients')
+  .object({ creator: z.boolean(), tabs: z.array(z.string()), departments: z.array(z.number()), users: z.array(z.number()), byChannel: z.record(z.string(), z.array(z.number())) })
+  .refine((who) => Number(who.creator) + who.tabs.length + who.departments.length + who.users.length + Object.values(who.byChannel).reduce((sum, people) => sum + people.length, 0) <= 30, 'Too many recipients')
 
 type Recipients = z.infer<typeof recipientsSchema>
 
@@ -72,7 +72,8 @@ const recipientsOf = (lines: RecipientLine[]): Recipients => ({
   creator: lines.some((line) => line.kind === 'CREATOR'),
   tabs: lines.flatMap((line) => (line.kind === 'TAB_ACCESS' ? [line.permissionPage] : [])),
   departments: lines.flatMap((line) => (line.kind === 'DEPARTMENT' ? [line.departmentId] : [])),
-  users: lines.flatMap((line) => (line.kind === 'USER' ? [line.userId] : [])),
+  users: lines.flatMap((line) => (line.kind === 'USER' && !line.channel ? [line.userId] : [])),
+  byChannel: lines.reduce<Record<string, number[]>>((byChannel, line) => (line.kind === 'USER' && line.channel ? { ...byChannel, [line.channel]: [...(byChannel[line.channel] ?? []), line.userId] } : byChannel), {}),
 })
 
 /** What the server stores: one line per pick. */
@@ -81,6 +82,7 @@ const linesOf = (who: Recipients): RecipientLine[] => [
   ...who.tabs.map((permissionPage) => ({ kind: 'TAB_ACCESS' as const, permissionPage })),
   ...who.departments.map((departmentId) => ({ kind: 'DEPARTMENT' as const, departmentId })),
   ...who.users.map((userId) => ({ kind: 'USER' as const, userId })),
+  ...Object.entries(who.byChannel).flatMap(([channel, people]) => people.map((userId) => ({ kind: 'USER' as const, userId, channel }))),
 ]
 
 const valuesOf = (event: NotificationEvent): Values => ({
@@ -287,6 +289,37 @@ const EventEditor: React.FC<EditorProps> = ({ event, tabs, users, departments, r
                   })}
                 </>
               ))}
+              {event.channels.length > 0 && (
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                  <p className="mb-0.5 text-[13px] font-semibold text-slate-800">By sales channel</p>
+                  <p className="mb-3 text-xs text-slate-500">These people are told only about records of that channel (an order or shipment on Amazon, Walmart...). The picks above are told about every channel, so leave them empty when each channel has its own people.</p>
+                  <div className="flex flex-col gap-4">
+                    {event.channels.map((channel) => {
+                      const picked = who.byChannel[channel.id] ?? []
+                      const setPicked = (next: number[]) => set({ byChannel: { ...who.byChannel, [channel.id]: next } })
+                      return group(channel.name, `${picked.length === 0 ? 'nobody named: only the everyone picks above are told' : 'told only about these'}`, (
+                        <>
+                          {!readOnly && (
+                            <AddPicker
+                              label={`+ Add people for ${channel.name}`}
+                              options={users.filter((user) => !picked.includes(user.id)).map((user) => ({ key: String(user.id), label: nameOf(user), hint: user.email }))}
+                              onAdd={(added) => setPicked([...picked, ...added.map((option) => Number(option.key))])}
+                              empty="Everyone is already picked."
+                              disabled={off}
+                              width="w-80"
+                            />
+                          )}
+                          {picked.map((id) => (
+                            <Chip key={id} onRemove={off ? undefined : () => setPicked(picked.filter((item) => item !== id))}>
+                              {nameOf(users.find((user) => user.id === id) ?? { id, name: 'A person', email: '' })}
+                            </Chip>
+                          ))}
+                        </>
+                      ))
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           )
         }}
@@ -511,7 +544,7 @@ const EventLoader: React.FC<{ eventKey: string; readOnly: boolean; slots: Slots 
   const { data: departments = [] } = useGetDepartmentsQuery()
   if (isLoading) return <Loading />
   if (isError || !event) return <p className="text-sm text-red-600">Could not load this event.</p>
-  return <EventEditor key={`${event.key}-${event.customised}-${JSON.stringify(event.recipients.map((line) => [line.kind, line.label]))}-${event.isActive}-${event.inApp}-${event.email}-${event.wording.title}-${event.wording.body}`} event={event} tabs={tabs} users={users} departments={departments} readOnly={readOnly} slots={slots} />
+  return <EventEditor key={`${event.key}-${event.customised}-${JSON.stringify(event.recipients.map((line) => [line.kind, line.label, line.kind === 'USER' ? line.channel : null]))}-${event.isActive}-${event.inApp}-${event.email}-${event.wording.title}-${event.wording.body}`} event={event} tabs={tabs} users={users} departments={departments} readOnly={readOnly} slots={slots} />
 }
 
 /** Notifications tab: for each thing that happens in the app, who is told, and how. */
@@ -520,26 +553,36 @@ export const NotificationsTab: React.FC<{ slots: Slots }> = ({ slots }) => {
   const { data: allEvents = [], isLoading } = useGetNotificationEventsQuery()
   const events = allEvents.filter((event) => !HIDDEN_EVENTS.has(event.key))
   const [selected, setSelected] = useState<string | null>(null)
+  // Groups start closed except the one holding the event being edited; a click on a heading opens or closes it
+  const [toggled, setToggled] = useState<Set<string>>(new Set())
   if (isLoading) return <Loading />
   const key = selected ?? events[0]?.key
   // Same order as the design; a group the design does not know goes last
   const groups = [...new Set(events.map((event) => event.group))].sort((x, y) => (GROUP_ORDER.indexOf(x) + 1 || 99) - (GROUP_ORDER.indexOf(y) + 1 || 99))
+  const selectedGroup = events.find((event) => event.key === key)?.group
+  const isOpen = (group: string) => (group === selectedGroup) !== toggled.has(group)
+  const toggle = (group: string) =>
+    setToggled((current) => {
+      const next = new Set(current)
+      if (!next.delete(group)) next.add(group)
+      return next
+    })
 
   return (
     <TwoPane
       width={250}
-      side={groups.map((group) => (
-        <div key={group}>
-          <SideTitle>{group}</SideTitle>
-          {events
-            .filter((event) => event.group === group)
-            .map((event) => (
+      side={groups.map((group) => {
+        const inGroup = events.filter((event) => event.group === group)
+        return (
+          <SideGroup key={group} title={group} count={inGroup.length} open={isOpen(group)} onToggle={() => toggle(group)}>
+            {inGroup.map((event) => (
               <SideItem key={event.key} active={key === event.key} onClick={() => setSelected(event.key)}>
                 <span>{event.label}</span>
               </SideItem>
             ))}
-        </div>
-      ))}
+          </SideGroup>
+        )
+      })}
     >
       {key ? <EventLoader eventKey={key} readOnly={!canEdit} slots={slots} /> : <p className="text-sm text-slate-500">No events yet.</p>}
     </TwoPane>
