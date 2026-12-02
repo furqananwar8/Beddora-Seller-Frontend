@@ -22,9 +22,7 @@ interface Props {
 const ACRONYMS = new Set(['sku', 'po', 'ppc', 'ip', 'invp', 'fbm'])
 
 /** Screens whose name is not their slug read out (`sku-landed` is the SKU Landed Cost screen). */
-const DISPLAY_NAMES: Record<string, string> = { 'sku-landed': 'SKU Landed Cost', 'scan-flags': 'Scan Flags', 'scan-flags.resolve': 'Resolve flags',
-  ...Object.fromEntries(['amazon', 'walmart', 'shopify', 'temu', 'tiktok'].map((channel) => [`pm-incentive.managers.${channel}`, `Assign products: ${channel[0].toUpperCase()}${channel.slice(1)}`])),
-}
+const DISPLAY_NAMES: Record<string, string> = { 'sku-landed': 'SKU Landed Cost', 'scan-flags': 'Scan Flags', 'scan-flags.resolve': 'Resolve flags' }
 
 /** Top-level pages shown under their screen's name in the sidebar (`barcode` is the Scanning Sessions menu). */
 const PAGE_NAMES: Record<string, string> = { barcode: 'Scanning Sessions' }

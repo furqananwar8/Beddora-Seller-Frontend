@@ -8,5 +8,5 @@ export const PM_VIEWS = [
 
 export const pmViewSubject = (view: PmView) => `profit:pm-incentive.${view}`
 
-/** Assigning products on one sales channel is its own permission under PM Managers, `profit:pm-incentive.managers.<channel>`. */
-export const pmAssignSubject = (channel: string) => `${pmViewSubject('managers')}.${channel}`
+/** Assigning products on one sales channel is its own permission under PM Managers, `profit:pm-incentive.managers.assign-products.<channel>`. */
+export const pmAssignSubject = (channel: string) => `${pmViewSubject('managers')}.assign-products.${channel}`
