@@ -108,7 +108,10 @@ function useOpenShipment() {
  * the channel with its own carrier, shown with the channel's tracking. Get details in a row's actions opens the order's drawer; `?search=`
  * starts the list searched.
  */
-export const OrdersScreen: React.FC = () => {
+const RETURNED_ONLY: ScanFilter[] = ['RETURNED']
+
+/** `returnsOnly` is the Return Orders tab: the same list, locked to orders with a return scanned in (no Scan status filter). */
+export const OrdersScreen: React.FC<{ returnsOnly?: boolean }> = ({ returnsOnly = false }) => {
   const fit = useFitToViewport<HTMLDivElement>()
   const ability = useAppAbility()
   const canWrite = ability.can('write', 'shipping:orders')
@@ -126,6 +129,7 @@ export const OrdersScreen: React.FC = () => {
     setSelected(new Map())
   }, initial)
   const { draft, setDraft, applied, changed } = filters
+  const scan = returnsOnly ? RETURNED_ONLY : applied.scan
   const dispatch = useAppDispatch()
   const [retrySync] = useRetryChannelSyncMutation()
   const [retrying, setRetrying] = useState<number | null>(null)
@@ -148,7 +152,7 @@ export const OrdersScreen: React.FC = () => {
     channels: applied.channels,
     countries: applied.countries,
     states: applied.states,
-    scan: applied.scan,
+    scan,
     origin: applied.origins.length === 1 ? applied.origins[0] : 'ALL',
     from: day(applied.ordered.startDate),
     to: day(applied.ordered.endDate),
@@ -206,7 +210,7 @@ export const OrdersScreen: React.FC = () => {
             channels: applied.channels,
             countries: applied.countries,
             states: applied.states,
-            scan: applied.scan,
+            scan,
             origin: applied.origins.length === 1 ? applied.origins[0] : 'ALL',
             from: day(applied.ordered.startDate),
             to: day(applied.ordered.endDate),
@@ -253,11 +257,13 @@ export const OrdersScreen: React.FC = () => {
               <FilterMultiSelect id="order-fulfillment" options={FULFILLMENT_OPTIONS} value={draft.states} onChange={(value) => setDraft('states', value)} anyLabel="Any fulfillment" highlighted={changed.has('states')} />
             </FormField>
           </FilterItem>
-          <FilterItem>
-            <FormField label="Scan status" htmlFor="order-scan">
-              <FilterMultiSelect id="order-scan" options={SCAN_OPTIONS} value={draft.scan} onChange={(value) => setDraft('scan', value)} anyLabel="Any scan status" highlighted={changed.has('scan')} />
-            </FormField>
-          </FilterItem>
+          {!returnsOnly && (
+            <FilterItem>
+              <FormField label="Scan status" htmlFor="order-scan">
+                <FilterMultiSelect id="order-scan" options={SCAN_OPTIONS} value={draft.scan} onChange={(value) => setDraft('scan', value)} anyLabel="Any scan status" highlighted={changed.has('scan')} />
+              </FormField>
+            </FilterItem>
+          )}
           <FilterItem>
             <FormField label="Order date">
               <div className={cn(FILL_PICKER, changed.has('ordered') && 'ring-1 ring-primary-500')}>
