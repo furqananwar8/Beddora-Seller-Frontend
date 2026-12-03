@@ -10,7 +10,8 @@ import { formatCalendarDay } from '@/utils/format'
 interface ApprovalPanelProps {
   po: PurchaseOrderDetail
   busy: 'approve' | 'reject' | null
-  onApprove: () => void
+  /** Approving needs the approver's remarks, at every step of the chain. */
+  onApprove: (remarks: string) => void
   onReject: (reason: string) => void
 }
 
@@ -20,9 +21,15 @@ export const ApprovalPanel: React.FC<ApprovalPanelProps> = ({ po, busy, onApprov
   const [error, setError] = useState<string | null>(null)
 
   const reject = () => {
-    if (reason.trim().length < 3) return setError('A reason is required to reject')
+    if (reason.trim().length < 3) return setError('Remarks are required to reject')
     setError(null)
     onReject(reason.trim())
+  }
+
+  const approve = () => {
+    if (reason.trim().length < 3) return setError('Remarks are required to approve')
+    setError(null)
+    onApprove(reason.trim())
   }
 
   return (
@@ -43,14 +50,14 @@ export const ApprovalPanel: React.FC<ApprovalPanelProps> = ({ po, busy, onApprov
           {po.can.decide && (
             <div className="mt-3">
               <label htmlFor="reject-reason" className="ds-input-label">
-                Reason (required to reject)
+                Remarks (required to approve or reject)
               </label>
               <input
                 id="reject-reason"
                 value={reason}
                 maxLength={500}
                 onChange={(event) => setReason(event.target.value)}
-                placeholder="e.g. Production date conflicts with Q4 schedule"
+                placeholder="e.g. Rates checked against the supplier quote"
                 className={fieldClass(error ?? undefined)}
               />
               {error && <p className="mt-1 text-xs text-danger-600">{error}</p>}
@@ -59,7 +66,7 @@ export const ApprovalPanel: React.FC<ApprovalPanelProps> = ({ po, busy, onApprov
         </div>
         {po.can.decide && (
           <div className="flex shrink-0 flex-col gap-2 sm:flex-row lg:w-48 lg:flex-col">
-            <Button type="button" onClick={onApprove} isLoading={busy === 'approve'} disabled={busy !== null}>
+            <Button type="button" onClick={approve} isLoading={busy === 'approve'} disabled={busy !== null}>
               Approve &amp; lock
             </Button>
             <Button type="button" variant="outline" className="text-danger-600" onClick={reject} isLoading={busy === 'reject'} disabled={busy !== null}>
@@ -70,6 +77,28 @@ export const ApprovalPanel: React.FC<ApprovalPanelProps> = ({ po, busy, onApprov
         )}
       </div>
       {po.approval && po.approval.status !== 'CANCELLED' && <ApprovalStepper approval={po.approval} startedBy={po.createdBy.name ?? 'Someone'} startedAt={po.createdAt} />}
+      <ApprovalRemarks approval={po.approval} />
     </section>
+  )
+}
+
+/** What each approver wrote when they approved (or rejected) the PO, step by step: shown while pending and after approval. */
+export const ApprovalRemarks: React.FC<{ approval: PurchaseOrderDetail['approval'] }> = ({ approval }) => {
+  const remarks = (approval?.steps ?? []).flatMap((step) =>
+    step.people.filter((person) => person.note && (person.status === 'APPROVED' || person.status === 'REJECTED')).map((person) => ({ ...person, step: step.position }))
+  )
+  if (remarks.length === 0) return null
+  return (
+    <div className="mt-4 rounded-md border border-border bg-surface px-3 py-2.5" aria-label="Approval remarks">
+      <h3 className="text-sm font-semibold text-text-primary">Approval remarks</h3>
+      <ul className="mt-1.5 space-y-1.5">
+        {remarks.map((person) => (
+          <li key={`${person.step}-${person.userId}`} className="text-sm text-text-secondary">
+            <strong className="font-medium text-text-primary">{person.name}</strong> <span className="text-text-muted">· step {person.step} · {person.status === 'APPROVED' ? 'approved' : 'rejected'}{person.decidedAt ? ` ${formatCalendarDay(person.decidedAt)}` : ''}</span>
+            <p className="mt-0.5">“{person.note}”</p>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

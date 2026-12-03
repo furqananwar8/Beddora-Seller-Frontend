@@ -14,6 +14,10 @@ interface ReasonDialogProps {
   title: string
   description?: string
   confirmLabel: string
+  /** What the text is called: "Reason" for a rejection, "Remarks" for an approval. */
+  fieldLabel?: string
+  /** Danger (red) for a rejecting action; primary for an approving one. */
+  tone?: 'danger' | 'primary'
   placeholder?: string
   /** Shortest acceptable reason; the server enforces its own minimum too. */
   minLength?: number
@@ -30,6 +34,8 @@ export const ReasonDialog: React.FC<ReasonDialogProps> = ({
   title,
   description,
   confirmLabel,
+  fieldLabel = 'Reason',
+  tone = 'danger',
   placeholder = 'What needs to change?',
   minLength = 1,
   maxLength = 500,
@@ -41,7 +47,7 @@ export const ReasonDialog: React.FC<ReasonDialogProps> = ({
     reason: z
       .string()
       .trim()
-      .min(minLength, 'A reason is required')
+      .min(minLength, `${fieldLabel === 'Reason' ? 'A reason' : fieldLabel} is required`)
       .max(maxLength, `Keep it under ${maxLength} characters`),
   })
   const {
@@ -68,14 +74,14 @@ export const ReasonDialog: React.FC<ReasonDialogProps> = ({
           <h2 className="text-lg font-semibold text-text-primary">{title}</h2>
           {description && <p className="mt-1 text-sm text-text-muted">{description}</p>}
         </div>
-        <FormField label="Reason" htmlFor="reason-dialog-reason" required error={errors.reason?.message}>
+        <FormField label={fieldLabel} htmlFor="reason-dialog-reason" required error={errors.reason?.message}>
           <Textarea id="reason-dialog-reason" rows={3} maxLength={maxLength} className="rounded-lg" autoFocus placeholder={placeholder} {...register('reason')} />
         </FormField>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={submitting}>
             Cancel
           </Button>
-          <Button type="submit" variant="danger" size="sm" isLoading={submitting}>
+          <Button type="submit" variant={tone === 'danger' ? 'danger' : 'primary'} size="sm" isLoading={submitting}>
             {confirmLabel}
           </Button>
         </div>

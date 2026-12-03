@@ -294,18 +294,23 @@ export const PurchaseOrdersScreen: React.FC = () => {
 
       <PoLegend />
 
-      <ConfirmDialog
+      <ReasonDialog
         isOpen={approving !== null}
         title={`Approve ${approving?.poNo ?? 'PO'}`}
+        description={`Approving ${approving?.poNo ?? 'this PO'} (${approving?.supplier.name ?? ''}) moves it to In production and locks every field once the last approval is in. Your remarks are required and are shown on the PO.`}
         confirmLabel="Approve & lock"
-        busy={decisions.busy?.action === 'approve'}
-        onConfirm={async () => approving && (await decisions.approve(approving)) && setApproving(null)}
+        fieldLabel="Remarks"
+        placeholder="e.g. Rates checked against the supplier quote"
+        minLength={3}
+        submitting={decisions.busy?.action === 'approve'}
+        onConfirm={async (remarks) => {
+          if (!approving) return false
+          const done = await decisions.approve(approving, remarks)
+          if (done) setApproving(null)
+          return done
+        }}
         onClose={() => setApproving(null)}
-      >
-        <p>
-          Approving moves <strong>{approving?.poNo}</strong> ({approving?.supplier.name}) to In production and locks every field. An approver can unlock it later for edits.
-        </p>
-      </ConfirmDialog>
+      />
 
       <ReasonDialog
         isOpen={rejecting !== null}

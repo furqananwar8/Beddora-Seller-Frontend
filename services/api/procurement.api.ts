@@ -1550,8 +1550,9 @@ export const procurementApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       invalidatesTags: ['ProcurementPurchaseOrders'],
     }),
-    approvePurchaseOrder: b.mutation<PurchaseOrderDetail, number>({
-      query: (id) => ({ url: `/procurement/purchase-orders/${id}/approve`, method: 'POST' }),
+    /** Remarks are required for every approval, whichever step of the chain it is. */
+    approvePurchaseOrder: b.mutation<PurchaseOrderDetail, { id: number; remarks: string }>({
+      query: ({ id, remarks }) => ({ url: `/procurement/purchase-orders/${id}/approve`, method: 'POST', body: { remarks } }),
       transformResponse: unwrap,
       invalidatesTags: ['ProcurementPurchaseOrders'],
     }),
