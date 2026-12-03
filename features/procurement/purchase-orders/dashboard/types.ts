@@ -17,6 +17,8 @@ export interface PoDashboardSections {
     value: Money
     paid: Money
     toPay: { money: Money; pos: number }
+    /** Converting to CAD: approved USD POs left in USD because they have no exchange rate yet. */
+    withoutRate: number
     etdOverdue: { count: number; notInProduction: number }
   }
   'approvals-by-date': { days: Array<{ date: string; count: number }> }
@@ -33,6 +35,7 @@ export interface PoDashboardSections {
   'approval-speed': { avgDays: number; slow: number; approved: number; rejected: number }
   destinations: { destinations: Record<string, { count: number; value: Money }> }
   etd: { overdue: number; soon: number; ok: number }
+  'payments-due': { count: number; money: Money; items: Array<PoRef & { part: string; term: string; amount: number; currency: string }> }
   lists: {
     pending: { count: number; items: Array<PoRef & { days: number }> }
     noRequest: { count: number; items: Array<PoRef & { amount: number; currency: string }> }
@@ -40,11 +43,17 @@ export interface PoDashboardSections {
   }
 }
 
+export type PoDashboardSection = keyof PoDashboardSections
 export type PoDashboardData = Partial<PoDashboardSections>
+
+/** Every section the stream sends, in the order its cards appear. */
+export const ALL_SECTIONS: readonly PoDashboardSection[] = ['kpis', 'approvals-by-date', 'payments-by-month', 'pipeline', 'unpaid', 'packing', 'suppliers', 'approval-speed', 'destinations', 'etd', 'payments-due', 'lists']
 
 export interface PoDashboardParams {
   from: string
   to: string
   destinations: string[]
   supplierIds: number[]
+  /** CAD: every USD PO is added in CAD at its own exchange rate. */
+  convert?: 'CAD'
 }

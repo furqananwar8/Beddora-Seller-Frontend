@@ -1,9 +1,10 @@
 import React from 'react'
 import Link from 'next/link'
 import { StatusBadge, type StatusTone } from '@/components/status-badge/StatusBadge'
-import type { PoStatus } from '@/services/api/procurement.api'
+import type { PoDestination, PoStatus } from '@/services/api/procurement.api'
 import { DESTINATION_LABEL, PO_STATUS_META } from '../../shared/poMeta'
 import { formatCompactMoney, MoneyLines } from './money'
+import { poListHref, type PoListLink } from './poListLink'
 import { SectionCard } from './SectionCard'
 import type { PoDashboardData } from './types'
 
@@ -15,7 +16,14 @@ const PoLink: React.FC<{ id: number; poNo: string }> = ({ id, poNo }) => (
     {poNo}
   </Link>
 )
-const More: React.FC<{ count: number; shown: number }> = ({ count, shown }) => (count > shown ? <p className="mt-1 text-xs text-text-muted">+{count - shown} more</p> : null)
+/** Opens the list tab with these filters already applied. */
+const ListLink: React.FC<{ link: PoListLink; className?: string; children: React.ReactNode }> = ({ link, className, children }) => (
+  <Link href={poListHref(link)} className={className ?? 'hover:underline'}>
+    {children}
+  </Link>
+)
+const More: React.FC<{ count: number; shown: number; link?: PoListLink }> = ({ count, shown, link }) =>
+  count > shown ? <p className="mt-1 text-xs text-text-muted">{link ? <ListLink link={link}>+{count - shown} more · view all</ListLink> : `+${count - shown} more`}</p> : null
 const Empty: React.FC<{ children: React.ReactNode }> = ({ children }) => <p className="text-sm text-text-muted">{children}</p>
 
 const PIPELINE: PoStatus[] = ['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'IN_PROGRESS', 'READY_TO_SHIP', 'PARTIALLY_PACKED', 'FULLY_PACKED', 'PARTIALLY_SHIPPED', 'FULLY_SHIPPED', 'RECEIVED']
@@ -25,10 +33,10 @@ export const PipelineCard: React.FC<{ data: PoDashboardData }> = ({ data }) => (
     {() => (
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 xl:grid-cols-10">
         {PIPELINE.map((status) => (
-          <div key={status} className="rounded-lg border border-border px-2 py-2 text-center">
+          <Link key={status} href={poListHref({ statuses: [status], open: 'OPEN' })} className="rounded-lg border border-border px-2 py-2 text-center transition-shadow hover:shadow-md">
             <div className="text-lg font-bold text-text-primary">{data.pipeline?.counts[status] ?? 0}</div>
             <div className="text-[10px] uppercase leading-tight text-text-muted">{PO_STATUS_META[status].label}</div>
-          </div>
+          </Link>
         ))}
       </div>
     )}
@@ -42,17 +50,17 @@ export const UnpaidCard: React.FC<{ data: PoDashboardData }> = ({ data }) => {
       {() => (
         <>
           <div className="mb-3 grid grid-cols-3 gap-2 text-sm">
-            <div>
+            <ListLink link={{ paymentStatuses: ['UNPAID'], open: 'OPEN' }}>
               <b className="text-lg">{unpaid!.unpaid.count}</b> <span className="text-text-muted">unpaid</span>
               <MoneyLines money={unpaid!.unpaid.money} className="font-semibold" />
-            </div>
-            <div>
+            </ListLink>
+            <ListLink link={{ paymentStatuses: ['PARTIALLY_PAID'], open: 'OPEN' }}>
               <b className="text-lg">{unpaid!.partial.count}</b> <span className="text-text-muted">partially paid</span>
               <MoneyLines money={unpaid!.partial.money} className="font-semibold" />
-            </div>
-            <div>
+            </ListLink>
+            <ListLink link={{ paymentStatuses: ['PAID'], open: 'OPEN' }}>
               <b className="text-lg">{unpaid!.paid.count}</b> <span className="text-text-muted">paid</span>
-            </div>
+            </ListLink>
           </div>
           {unpaid!.top.length === 0 ? (
             <Empty>No unpaid approved POs.</Empty>
@@ -70,6 +78,16 @@ export const UnpaidCard: React.FC<{ data: PoDashboardData }> = ({ data }) => {
       )}
     </SectionCard>
   )
+}
+
+/** The list filter nearest each packing stage; "packed, not in a container" can only be narrowed to the statuses that can hold such units. */
+const STAGE_LINKS: Record<string, PoListLink> = {
+  NOT_PACKED: { statuses: ['IN_PROGRESS', 'READY_TO_SHIP'] },
+  PARTIALLY_PACKED: { statuses: ['PARTIALLY_PACKED'] },
+  FULLY_PACKED: { statuses: ['FULLY_PACKED'] },
+  PACKED_NOT_BOOKED: { statuses: ['PARTIALLY_PACKED', 'FULLY_PACKED', 'PARTIALLY_SHIPPED'], open: 'OPEN' },
+  PARTIALLY_SHIPPED: { statuses: ['PARTIALLY_SHIPPED'] },
+  FULLY_SHIPPED: { statuses: ['FULLY_SHIPPED'] },
 }
 
 const STAGES: Record<string, { label: string; tone: StatusTone; hint?: string }> = {
@@ -99,7 +117,9 @@ export const PackingCard: React.FC<{ data: PoDashboardData }> = ({ data }) => (
             return (
               <tr key={row.stage} className={row.stage === 'PACKED_NOT_BOOKED' ? 'bg-warning-50' : undefined}>
                 <td className="py-1.5">
-                  <StatusBadge label={meta.label} tone={meta.tone} />
+                  <ListLink link={STAGE_LINKS[row.stage] ?? {}}>
+                    <StatusBadge label={meta.label} tone={meta.tone} />
+                  </ListLink>
                   {meta.hint && <div className="text-[11px] text-text-muted">{meta.hint}</div>}
                 </td>
                 <td className="py-1.5 text-right font-semibold">{row.count}</td>
@@ -118,9 +138,9 @@ export const EtdCard: React.FC<{ data: PoDashboardData }> = ({ data }) => (
   <SectionCard title="ETD alerts" subtitle="open POs not yet shipped" data={data.etd}>
     {() => (
       <>
-        <Row><StatusBadge label="OVERDUE" tone="danger" /><b>{data.etd!.overdue}</b></Row>
-        <Row><StatusBadge label="≤ 10 DAYS" tone="warning" /><b>{data.etd!.soon}</b></Row>
-        <Row><StatusBadge label="> 10 DAYS" tone="info" /><b>{data.etd!.ok}</b></Row>
+        <Row><ListLink link={{ etdAlerts: ['OVERDUE'] }}><StatusBadge label="OVERDUE" tone="danger" /></ListLink><b>{data.etd!.overdue}</b></Row>
+        <Row><ListLink link={{ etdAlerts: ['SOON'] }}><StatusBadge label="≤ 10 DAYS" tone="warning" /></ListLink><b>{data.etd!.soon}</b></Row>
+        <Row><ListLink link={{ etdAlerts: ['OK'] }}><StatusBadge label="> 10 DAYS" tone="info" /></ListLink><b>{data.etd!.ok}</b></Row>
       </>
     )}
   </SectionCard>
@@ -135,7 +155,7 @@ export const DestinationsCard: React.FC<{ data: PoDashboardData }> = ({ data }) 
         Object.entries(data.destinations!.destinations).map(([destination, entry]) => (
           <Row key={destination}>
             <span>
-              {DESTINATION_LABEL[destination as keyof typeof DESTINATION_LABEL] ?? destination} <span className="text-text-muted">· {entry.count} POs</span>
+              <ListLink link={{ destinations: [destination as PoDestination] }}>{DESTINATION_LABEL[destination as PoDestination] ?? destination}</ListLink> <span className="text-text-muted">· {entry.count} POs</span>
             </span>
             <MoneyLines money={entry.value} className="items-end font-semibold" />
           </Row>
@@ -164,7 +184,7 @@ export const SuppliersCard: React.FC<{ data: PoDashboardData }> = ({ data }) => 
           <tbody>
             {data.suppliers!.suppliers.map((supplier) => (
               <tr key={supplier.id} className="border-t border-border">
-                <td className="max-w-[16rem] truncate py-1.5">{supplier.name}</td>
+                <td className="max-w-[16rem] truncate py-1.5"><ListLink link={{ supplierIds: [supplier.id] }}>{supplier.name}</ListLink></td>
                 <td className="py-1.5 text-right">{supplier.count}</td>
                 <td className="py-1.5 text-right"><MoneyLines money={supplier.value} className="items-end" /></td>
                 <td className="py-1.5 text-right"><StatusBadge label={`${supplier.paidPercent}%`} tone={supplier.paidPercent >= 90 ? 'success' : supplier.paidPercent >= 50 ? 'warning' : 'danger'} /></td>
@@ -206,7 +226,7 @@ export const ActionLists: React.FC<{ data: PoDashboardData }> = ({ data }) => {
               {lists!.pending.items.map((po) => (
                 <Row key={po.id}><PoLink id={po.id} poNo={po.poNo} /><span className="min-w-0 flex-1 truncate text-text-muted">{po.supplier}</span><StatusBadge label={`${po.days} DAYS`} tone={po.days > 5 ? 'warning' : 'neutral'} /></Row>
               ))}
-              <More count={lists!.pending.count} shown={lists!.pending.items.length} />
+              <More count={lists!.pending.count} shown={lists!.pending.items.length} link={{ statuses: ['PENDING_APPROVAL'] }} />
             </>
           )
         }
@@ -234,7 +254,7 @@ export const ActionLists: React.FC<{ data: PoDashboardData }> = ({ data }) => {
               {lists!.overdue.items.map((po) => (
                 <Row key={po.id}><PoLink id={po.id} poNo={po.poNo} /><span className="min-w-0 flex-1 truncate text-text-muted">{po.supplier}</span><StatusBadge label={`${po.days} DAYS`} tone="danger" /></Row>
               ))}
-              <More count={lists!.overdue.count} shown={lists!.overdue.items.length} />
+              <More count={lists!.overdue.count} shown={lists!.overdue.items.length} link={{ etdAlerts: ['OVERDUE'] }} />
             </>
           )
         }
@@ -242,3 +262,31 @@ export const ActionLists: React.FC<{ data: PoDashboardData }> = ({ data }) => {
     </>
   )
 }
+
+export const PaymentsDueCard: React.FC<{ data: PoDashboardData }> = ({ data }) => (
+  <SectionCard title="Payments still to request" subtitle="the advance first, then the balance, as each PO's terms say" data={data['payments-due']}>
+    {() => {
+      const due = data['payments-due']!
+      return due.count === 0 ? (
+        <Empty>Nothing left to request.</Empty>
+      ) : (
+        <>
+          <div className="mb-2 flex items-center gap-3 text-sm">
+            <b>{due.count} POs</b>
+            <MoneyLines money={due.money} className="font-semibold" />
+          </div>
+          {due.items.map((item) => (
+            <Row key={item.id}>
+              <PoLink id={item.id} poNo={item.poNo} />
+              <span className="min-w-0 flex-1 truncate text-text-muted">
+                {item.part} · {item.term}
+              </span>
+              <b>{formatCompactMoney(item.amount, item.currency)}</b>
+            </Row>
+          ))}
+          <More count={due.count} shown={due.items.length} />
+        </>
+      )
+    }}
+  </SectionCard>
+)

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import DateRangePicker, { type DateRangeValue } from '@/components/date-range-picker/DateRangePicker'
 import { ConfirmDialog } from '@/components/confirm-dialog/ConfirmDialog'
 import { ReasonDialog } from '@/components/reason-dialog/ReasonDialog'
@@ -36,6 +36,7 @@ import { PoPackagingListsModal } from '../shared/PoPackagingLists'
 import { PoPaymentRequestsModal } from '../shared/PoPaymentRequests'
 import { usePoPdfDownload } from '../shared/usePoPdfDownload'
 import { PoLegend } from './PoLegend'
+import { poListFromAddress } from './dashboard/poListLink'
 import { PoTabs } from './PoTabs'
 import { PurchaseOrdersTable } from './PurchaseOrdersTable'
 import { usePoActions } from './usePoActions'
@@ -111,7 +112,10 @@ export const PoListScreen: React.FC = () => {
   const [page, setPage] = useState(1)
 
   const pageSize = usePageSize(PAGE_SIZE)
-  const filters = useStagedFilters(DEFAULT_FILTERS, () => setPage(1))
+  // Filters in the page address (a dashboard card opened the list) start applied; otherwise the defaults
+  const addressFilters = poListFromAddress(useSearchParams())
+  const initialFilters: Filters = { ...DEFAULT_FILTERS, ...addressFilters }
+  const filters = useStagedFilters(DEFAULT_FILTERS, () => setPage(1), initialFilters)
   const { applied, draft, setDraft, changed } = filters
   const debouncedSearch = applied.search.trim()
 
