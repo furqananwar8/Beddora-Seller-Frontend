@@ -18,6 +18,7 @@ import { useAppAbility } from '@/hooks/useAppAbility'
 import { useFitToViewport } from '@/hooks/useFitToViewport'
 import { useReportExport } from '@/hooks/useReportExport'
 import { Button } from '@/design-system/buttons'
+import { PoImportButton } from './import/PoImportButton'
 import {
   useGetPurchaseOrderFilterOptionsQuery,
   useGetProcurementPurchaseOrdersQuery,
@@ -177,6 +178,7 @@ export const PurchaseOrdersScreen: React.FC = () => {
           >
             {isExporting ? 'Exporting…' : 'Export Excel'}
           </Button>
+          {canWrite && <PoImportButton />}
           {canWrite && (
             <Link href={`${BASE}/new`} className="ds-button ds-button-primary ds-button-sm">
               + New purchase order
