@@ -27,7 +27,7 @@ import { applyServerIssues } from '@/utils/apiErrors'
 import { formatCalendarDay } from '@/utils/format'
 import { isApprovedPo, PaymentBadge, PoStatusBadge } from '../shared/poMeta'
 import { DownloadPoPdfButton } from '../shared/DownloadPoPdfButton'
-import { ApprovalPanel } from './ApprovalPanel'
+import { ApprovalPanel, ApprovalRemarks } from './ApprovalPanel'
 import { emptyPoValues, formPathOf, fromDetail, fromDuplicate, fromRemaining, poFormSchema, toPoBody, type PoFormValues } from './poForm'
 import { PoOrderDetailsSection, PoSupplierSection } from './PoDetailsSections'
 import { Card, CardContent, CardHeader, CardTitle } from '@/design-system/cards/Card'
@@ -208,10 +208,11 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
           <ApprovalPanel
             po={po}
             busy={decisions.busy?.action === 'approve' || decisions.busy?.action === 'reject' ? decisions.busy.action : null}
-            onApprove={() => void decisions.approve(po)}
+            onApprove={(remarks) => void decisions.approve(po, remarks)}
             onReject={(reason) => void decisions.reject(po, reason)}
           />
         )}
+        {po && isApprovedPo(po) && <ApprovalRemarks approval={po.approval} />}
         {po && po.status === 'DRAFT' && po.rejectionReason && (
           <p role="status" className="rounded-lg border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">
             <strong>Rejected by {po.decidedBy?.name ?? 'an approver'}:</strong> “{po.rejectionReason}”. It is back in draft: update it and submit it for approval again.

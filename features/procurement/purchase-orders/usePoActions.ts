@@ -58,7 +58,7 @@ export function usePoActions() {
   }
 
   return {
-    approve: (po: PoRef) => run(po, 'approve', () => approveMutation(po.id).unwrap()),
+    approve: (po: PoRef, remarks: string) => run(po, 'approve', () => approveMutation({ id: po.id, remarks }).unwrap()),
     reject: (po: PoRef, reason: string) => run(po, 'reject', () => rejectMutation({ id: po.id, reason }).unwrap()),
     rejectApproved: (po: PoRef, reason: string) => run(po, 'rejectApproved', () => rejectApprovedMutation({ id: po.id, reason }).unwrap()),
     submit: (po: PoRef) => run(po, 'submit', () => submitMutation(po.id).unwrap()),
