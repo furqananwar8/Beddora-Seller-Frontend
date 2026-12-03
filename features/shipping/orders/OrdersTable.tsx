@@ -294,7 +294,7 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
               <td className={CELL}>
                 {tracking?.status ? (
                   <span title={tracking.status.detail ?? undefined}>
-                    <StatusBadge label={tracking.status.label} tone={tracking.status.tone} />
+                    <StatusBadge label={tracking.status.label} tone={tracking.status.tone} className="max-w-[16rem] whitespace-normal rounded-xl text-left" />
                   </span>
                 ) : (
                   MUTED
