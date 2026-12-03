@@ -360,6 +360,8 @@ export interface PurchaseOrderDetail {
   id: number
   /** The brand the PO is for: every product, batch and packaging list of it is of this platform. */
   platform: ProductPlatform
+  /** USD POs: CAD per 1 USD for this PO; null on CAD POs and when not set yet. */
+  exchangeRate: number | null
   advancePercent: number
   balanceTerm: string
   balancePercent: number
@@ -424,6 +426,8 @@ export interface PurchaseOrderBody {
   destination: PoDestination
   /** Ecommerce or Retail; its products must all be of this platform. */
   platform: ProductPlatform
+  /** USD POs: CAD per 1 USD; null clears it. Ignored on CAD POs. */
+  exchangeRate: number | null
   /** Payment terms: an advance, and the rest due on `balanceTerm`; the two add up to 100. */
   advancePercent: number
   balanceTerm: string

@@ -237,10 +237,12 @@ export const PoOrderDetailsSection: React.FC<OrderDetailsProps> = ({ form, readO
   const {
     control,
     getValues,
+    register,
     setValue,
     formState: { errors },
   } = form
   const etd = useWatch({ control, name: 'etd' })
+  const currency = useWatch({ control, name: 'currency' })
 
   return (
     <Card>
@@ -283,6 +285,11 @@ export const PoOrderDetailsSection: React.FC<OrderDetailsProps> = ({ form, readO
             render={({ field }) => <SegmentedToggle<PoCurrency> ariaLabel="Currency" value={field.value} onChange={field.onChange} options={CURRENCIES} disabled={readOnly} />}
           />
         </FormField>
+        {currency === 'USD' && (
+          <FormField label="Exchange rate (USD → CAD)" htmlFor="po-exchange-rate" error={errors.exchangeRate?.message} hint="CAD per 1 USD. The PO dashboard uses it to show this PO in CAD">
+            <input id="po-exchange-rate" type="text" inputMode="decimal" placeholder="e.g. 1.3650" disabled={readOnly} className="ds-input ds-input-default rounded-lg" {...register('exchangeRate')} />
+          </FormField>
+        )}
         <FormField
           label="ERD"
           htmlFor="po-etd"
