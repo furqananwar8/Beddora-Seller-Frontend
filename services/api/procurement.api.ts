@@ -885,8 +885,8 @@ export interface ContainerItem {
   warehouse: { id: number; name: string } | null
   /** The platforms of the SKUs packed in it: one when they share it, both when mixed; empty while nothing is packed. */
   platforms: ProductPlatform[]
-  /** Packed CBM against the 40HC band (min to max CBM); null while nothing is packed or once it has arrived. */
-  fill: { state: 'UNDER' | 'OVER' | 'OK'; cbm: number; gap: number; min: number; max: number } | null
+  /** Packed CBM against what its size holds (UNDER = free space, OVER = too much); null while nothing is packed or once it has arrived. */
+  fill: { state: 'UNDER' | 'OVER' | 'OK'; cbm: number; gap: number; capacity: number } | null
   /** The partners paid for customs brokerage on it (payments booked to the L4s mapped to Custom brokerage). */
   customsBrokers: string[]
   /** The final landed cost its cost analysis shows (FOB plus allocated expenses); null while nothing is packed. */
