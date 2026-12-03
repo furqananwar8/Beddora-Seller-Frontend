@@ -1088,7 +1088,6 @@ export interface ContainerBody {
   shippedOnBoardAt: string | null
   warehouseId: number | null
   cubicFeet: number | null
-  currency: PoCurrency
   expectedUpdatedAt?: string
 }
 
