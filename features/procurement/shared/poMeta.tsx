@@ -1,6 +1,6 @@
 import React from 'react'
 import { StatusBadge, type StatusTone } from '@/components/status-badge/StatusBadge'
-import type { ContainerStatus, EtdAlert, FinalContainerStatus, PaymentState, PoDestination, PoPayment, PoStatus, PurchaseInvoicePdfStatus, PurchaseInvoiceStatus } from '@/services/api/procurement.api'
+import type { ContainerItem, ContainerStatus, EtdAlert, FinalContainerStatus, PaymentState, PoDestination, PoPayment, PoStatus, PurchaseInvoicePdfStatus, PurchaseInvoiceStatus } from '@/services/api/procurement.api'
 import { cn } from '@/utils/cn'
 import { formatCalendarDay } from '@/utils/format'
 
@@ -159,6 +159,14 @@ export const ContainerStatusBadge: React.FC<{ status: ContainerStatus }> = ({ st
 
 /** A placeholder container made from a packaging list's request, waiting for its number, bill of lading and dates. */
 export const NeedsDetailsBadge: React.FC = () => <StatusBadge label="NEEDS DETAILS" tone="warning" />
+
+/** Packed CBM against the target band: room for more inventory, or too much; nothing when it is inside the band. */
+export const ContainerFillBadge: React.FC<{ fill: ContainerItem['fill'] }> = ({ fill }) =>
+  fill && fill.state !== 'OK' ? (
+    <span title={`Target ${fill.min} to ${fill.max} CBM · ${fill.cbm.toFixed(2)} packed`}>
+      <StatusBadge label={fill.state === 'UNDER' ? `${fill.gap.toFixed(2)} CBM FREE` : `${fill.gap.toFixed(2)} CBM OVER`} tone={fill.state === 'UNDER' ? 'info' : 'danger'} />
+    </span>
+  ) : null
 
 /** Status labels are UPPERCASE across Procurement and Finance; these match the payment request / payment process ones. */
 export const PURCHASE_INVOICE_STATUS_META: Record<PurchaseInvoiceStatus, { label: string; tone: StatusTone }> = {
