@@ -26,11 +26,11 @@ const Gauge: React.FC<{ budget: ThreePlBudget }> = ({ budget }) => {
         <div className="absolute inset-y-0 right-0 bg-danger-900" style={{ left: at(budget.hardCap) }} />
         <div className="absolute inset-y-0 left-0 bg-secondary-900 transition-all" style={{ width: at(Math.min(budget.used, budget.quota)) }} />
       </div>
-      <div className="relative mt-1 h-9 text-[11px] text-text-muted">
+      <div className="relative mt-1 h-10 text-[11px] text-text-muted">
         <span className="absolute left-0">0</span>
         <span className="absolute -translate-x-1/2 text-center leading-tight" style={{ left: at(watchAt) }}>{watchAt}<br />80% · watch</span>
-        <span className="absolute -translate-x-full text-right leading-tight" style={{ left: at(budget.softCap) }}>{budget.softCap} · <b className="text-danger-600">chain blocks</b></span>
-        <span className="absolute right-0 top-4 text-right leading-tight">{budget.hardCap} · <b className="text-danger-800">hard stop</b> · {budget.quota} quota</span>
+        <span className="absolute -translate-x-full whitespace-nowrap text-right leading-tight" style={{ left: at(budget.softCap) }}>{budget.softCap} · <b className="text-danger-600">chain blocks</b></span>
+        <span className="absolute right-0 top-4 whitespace-nowrap text-right leading-tight">{budget.hardCap} · <b className="text-danger-800">hard stop</b> · {budget.quota} quota</span>
       </div>
     </div>
   )
