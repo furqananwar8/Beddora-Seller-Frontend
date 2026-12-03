@@ -115,6 +115,11 @@ export const threePlApi = baseApi.injectEndpoints({
       transformResponse: (response: Envelope<ThreePlJob[]>) => unwrap(response),
       invalidatesTags: ['ThreePlStats'],
     }),
+    changeThreePlSoftCap: builder.mutation<ThreePlBudget, number>({
+      query: (softCap) => ({ url: '/threepl/stats/settings/soft-cap', method: 'PUT', body: { softCap } }),
+      transformResponse: (response: Envelope<ThreePlBudget>) => unwrap(response),
+      invalidatesTags: ['ThreePlStats'],
+    }),
     adjustThreePlUsage: builder.mutation<ThreePlBudget, { calls: number; note: string }>({
       query: (body) => ({ url: '/threepl/stats/usage/adjust', method: 'POST', body }),
       transformResponse: (response: Envelope<ThreePlBudget>) => unwrap(response),
@@ -131,4 +136,5 @@ export const {
   useGrantThreePlOverrideMutation,
   useRevokeThreePlOverrideMutation,
   useAdjustThreePlUsageMutation,
+  useChangeThreePlSoftCapMutation,
 } = threePlApi

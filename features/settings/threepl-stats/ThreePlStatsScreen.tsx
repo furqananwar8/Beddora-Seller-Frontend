@@ -10,6 +10,7 @@ import { AdjustModal } from './AdjustModal'
 import { BudgetPanel } from './BudgetPanel'
 import { OverrideModal } from './OverrideModal'
 import { ScheduleModal } from './ScheduleModal'
+import { SoftCapModal } from './SoftCapModal'
 import { ThreePlJobsTable } from './ThreePlJobsTable'
 import { ThreePlLiveFeed } from './ThreePlLiveFeed'
 import { useThreePlLive } from './useThreePlLive'
@@ -30,6 +31,7 @@ export const ThreePlStatsScreen: React.FC = () => {
   const [editing, setEditing] = useState<string | null>(null)
   const [overriding, setOverriding] = useState<string[] | null>(null)
   const [adjusting, setAdjusting] = useState(false)
+  const [capping, setCapping] = useState(false)
 
   if (isLoading || !budget) {
     return isError ? <p className="py-12 text-center text-sm text-danger-600">The 3PL stats could not be loaded.</p> : <div className="flex justify-center py-12"><Spinner /></div>
@@ -66,6 +68,7 @@ export const ThreePlStatsScreen: React.FC = () => {
           <p className="text-sm text-text-muted">Every call to the 3PL (Extensiv) API, as it happens.</p>
         </div>
         <div className="flex gap-2">
+          {canOverride && <Button variant="outline" onClick={() => setCapping(true)}>Soft cap: {budget.softCap}</Button>}
           {canOverride && <Button variant="outline" onClick={() => setAdjusting(true)}>Add manual correction</Button>}
           {canOverride && <Button disabled={budget.state !== 'BLOCKED'} onClick={() => setOverriding([])}>Override…</Button>}
         </div>
@@ -96,6 +99,7 @@ export const ThreePlStatsScreen: React.FC = () => {
       {editedJob && <ScheduleModal key={editedJob.version} job={editedJob} jobs={jobs} dailyBudget={budget.dailyBudget} onClose={() => setEditing(null)} />}
       {overriding && <OverrideModal budget={budget} jobs={jobs} initialKeys={overriding} onClose={() => setOverriding(null)} />}
       {adjusting && <AdjustModal budget={budget} onClose={() => setAdjusting(false)} />}
+      {capping && <SoftCapModal budget={budget} onClose={() => setCapping(false)} />}
     </div>
   )
 }
