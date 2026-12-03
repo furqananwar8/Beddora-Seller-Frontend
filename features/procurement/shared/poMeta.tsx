@@ -1,6 +1,6 @@
 import React from 'react'
 import { StatusBadge, type StatusTone } from '@/components/status-badge/StatusBadge'
-import type { ContainerStatus, EtdAlert, FinalContainerStatus, PaymentState, PoDestination, PoPayment, PoStatus, PurchaseInvoicePdfStatus, PurchaseInvoiceStatus } from '@/services/api/procurement.api'
+import type { ContainerItem, ContainerStatus, EtdAlert, FinalContainerStatus, PaymentState, PoDestination, PoPayment, PoStatus, PurchaseInvoicePdfStatus, PurchaseInvoiceStatus } from '@/services/api/procurement.api'
 import { cn } from '@/utils/cn'
 import { formatCalendarDay } from '@/utils/format'
 
@@ -159,6 +159,14 @@ export const ContainerStatusBadge: React.FC<{ status: ContainerStatus }> = ({ st
 
 /** A placeholder container made from a packaging list's request, waiting for its number, bill of lading and dates. */
 export const NeedsDetailsBadge: React.FC = () => <StatusBadge label="NEEDS DETAILS" tone="warning" />
+
+/** Packed CBM against the 40HC band: shows under-filled and over-capacity containers, nothing when it is a proper 40HC. */
+export const ContainerFillBadge: React.FC<{ fill: ContainerItem['fill'] }> = ({ fill }) =>
+  fill && fill.state !== 'OK' ? (
+    <span title={`40HC target is ${fill.min} to ${fill.max} CBM`}>
+      <StatusBadge label={fill.state === 'UNDER' ? `UNDER 40HC · ${fill.gap.toFixed(2)} SHORT` : `OVER 40HC · ${fill.gap.toFixed(2)} OVER`} tone={fill.state === 'UNDER' ? 'warning' : 'danger'} />
+    </span>
+  ) : null
 
 /** Status labels are UPPERCASE across Procurement and Finance; these match the payment request / payment process ones. */
 export const PURCHASE_INVOICE_STATUS_META: Record<PurchaseInvoiceStatus, { label: string; tone: StatusTone }> = {

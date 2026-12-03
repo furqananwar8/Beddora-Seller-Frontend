@@ -13,7 +13,7 @@ import { SortHeader } from '@/components/sort-header/SortHeader'
 import { useGetContainersQuery, useGetContainerSummaryQuery, type ContainerItem, type ContainerSortColumn } from '@/services/api/procurement.api'
 import { cn } from '@/utils/cn'
 import { formatCalendarDay } from '@/utils/format'
-import { ContainerStatusBadge, DESTINATION_LABEL, DESTINATION_ROW_TINT, NeedsDetailsBadge } from '../shared/poMeta'
+import { ContainerFillBadge, ContainerStatusBadge, DESTINATION_LABEL, DESTINATION_ROW_TINT, NeedsDetailsBadge } from '../shared/poMeta'
 import { CostMappingModal } from './cost-analysis/CostMappingModal'
 import { ContainerRowDetail } from './detail/ContainerOverview'
 import { ContainerCell, skuSummary } from './list/ContainerCell'
@@ -62,7 +62,13 @@ export const ContainersScreen: React.FC = () => {
       render: (container) => <ContainerCell container={container} detail={skuSummary(container.lines.length, container.totals.units)} />,
     },
     { key: 'brand', header: 'Brand', className: 'min-w-[170px]', render: (container) => <BrandCell platforms={container.platforms} /> },
-    { key: 'cbm', header: 'Total CBM', className: 'min-w-[100px]', render: (container) => <span className="font-mono text-xs">{container.totals.cbm.toFixed(2)}</span> },
+    { key: 'cbm', header: 'Total CBM', className: 'min-w-[100px]', render: (container) => (
+        <div className="flex flex-col items-start gap-1">
+          <span className="font-mono text-xs">{container.totals.cbm.toFixed(2)}</span>
+          <ContainerFillBadge fill={container.fill} />
+        </div>
+      ),
+    },
     {
       key: 'cartons',
       header: 'Cartons (Received / Short)', className: 'min-w-[170px]',
