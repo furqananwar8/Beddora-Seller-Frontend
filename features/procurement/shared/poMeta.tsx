@@ -160,10 +160,10 @@ export const ContainerStatusBadge: React.FC<{ status: ContainerStatus }> = ({ st
 /** A placeholder container made from a packaging list's request, waiting for its number, bill of lading and dates. */
 export const NeedsDetailsBadge: React.FC = () => <StatusBadge label="NEEDS DETAILS" tone="warning" />
 
-/** Packed CBM against what the container holds: free space for more inventory, or over capacity; nothing when it is exactly full. */
+/** Packed CBM against the target band: room for more inventory, or too much; nothing when it is inside the band. */
 export const ContainerFillBadge: React.FC<{ fill: ContainerItem['fill'] }> = ({ fill }) =>
   fill && fill.state !== 'OK' ? (
-    <span title={`Holds ${fill.capacity} CBM · ${fill.cbm.toFixed(2)} packed`}>
+    <span title={`Target ${fill.min} to ${fill.max} CBM · ${fill.cbm.toFixed(2)} packed`}>
       <StatusBadge label={fill.state === 'UNDER' ? `${fill.gap.toFixed(2)} CBM FREE` : `${fill.gap.toFixed(2)} CBM OVER`} tone={fill.state === 'UNDER' ? 'info' : 'danger'} />
     </span>
   ) : null
