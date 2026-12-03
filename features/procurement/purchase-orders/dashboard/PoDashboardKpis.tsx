@@ -27,7 +27,7 @@ const Tile: React.FC<{ title: string; ready: boolean; tone?: 'warn' | 'bad'; sub
   </Card>
   )
   return link && ready ? (
-    <Link href={poListHref(link)} className="block h-full">
+    <Link target="_blank" rel="noopener noreferrer" href={poListHref(link)} className="block h-full">
       {card}
     </Link>
   ) : (

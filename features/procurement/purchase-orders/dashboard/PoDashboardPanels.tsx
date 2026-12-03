@@ -12,13 +12,13 @@ const BASE = '/dashboard/procurement/purchase-orders'
 const num = (value: number) => value.toLocaleString('en-US')
 const Row: React.FC<{ children: React.ReactNode }> = ({ children }) => <div className="flex items-center justify-between gap-3 border-b border-border py-1.5 text-sm last:border-0">{children}</div>
 const PoLink: React.FC<{ id: number; poNo: string }> = ({ id, poNo }) => (
-  <Link href={`${BASE}/${id}`} className="font-mono text-xs text-primary-600 hover:underline">
+  <Link target="_blank" rel="noopener noreferrer" href={`${BASE}/${id}`} className="font-mono text-xs text-primary-600 hover:underline">
     {poNo}
   </Link>
 )
 /** Opens the list tab with these filters already applied. */
 const ListLink: React.FC<{ link: PoListLink; className?: string; children: React.ReactNode }> = ({ link, className, children }) => (
-  <Link href={poListHref(link)} className={className ?? 'hover:underline'}>
+  <Link target="_blank" rel="noopener noreferrer" href={poListHref(link)} className={className ?? 'hover:underline'}>
     {children}
   </Link>
 )
@@ -33,7 +33,7 @@ export const PipelineCard: React.FC<{ data: PoDashboardData }> = ({ data }) => (
     {() => (
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 xl:grid-cols-10">
         {PIPELINE.map((status) => (
-          <Link key={status} href={poListHref({ statuses: [status], open: 'OPEN' })} className="rounded-lg border border-border px-2 py-2 text-center transition-shadow hover:shadow-md">
+          <Link key={status} target="_blank" rel="noopener noreferrer" href={poListHref({ statuses: [status], open: 'OPEN' })} className="rounded-lg border border-border px-2 py-2 text-center transition-shadow hover:shadow-md">
             <div className="text-lg font-bold text-text-primary">{data.pipeline?.counts[status] ?? 0}</div>
             <div className="text-[10px] uppercase leading-tight text-text-muted">{PO_STATUS_META[status].label}</div>
           </Link>
