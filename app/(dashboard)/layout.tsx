@@ -442,6 +442,12 @@ export default function DashboardLayout({
                 action: 'read',
                 href: '/dashboard/settings/approvals',
               },
+              {
+                label: 'Thrive 3PL stats',
+                subject: 'settings:threepl-stats',
+                action: 'read',
+                href: '/dashboard/settings/threepl-stats',
+              },
             ],
           },
         ],
