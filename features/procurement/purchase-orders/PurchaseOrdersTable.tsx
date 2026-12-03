@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { PurchaseOrderListItem } from '@/services/api/procurement.api'
 import { cn } from '@/utils/cn'
 import { useColumnResize } from '@/hooks/useColumnResize'
-import { ColumnResizeHandle, columnWidthStyle } from '@/components/column-resize-handle/ColumnResizeHandle'
+import { ColumnResizeHandle, PINNED_CELL, PINNED_HEAD, pinnedStyle } from '@/components/column-resize-handle/ColumnResizeHandle'
 import { formatCalendarDay, formatCurrency } from '@/utils/format'
 import { ExpandToggle, useExpandedRows } from '../shared/ProductSpecs'
 import { ArdCell } from './ArdCell'
@@ -21,16 +21,7 @@ const CELL = 'text-center align-middle'
 const COLUMNS = 19
 const TOGGLE_WIDTH = 40
 
-/** Frozen on the left at `left`: headers sit above body cells (z 20 vs 5), both under the sticky header row. */
-const pinned = (left: number, width: number, header = false): React.CSSProperties => ({
-  position: 'sticky',
-  left,
-  zIndex: header ? 20 : 5,
-  ...columnWidthStyle(width),
-})
-/** Every header is forced to z-30 by a global rule, so the pinned ones are lifted above it (else the other headers slide over them). */
-const PINNED_HEAD = '[&&&&]:!z-40 bg-surface'
-const PINNED_CELL = 'bg-surface transition-colors group-hover/row:bg-secondary-50'
+const pinned = pinnedStyle
 
 export interface PoRowActions {
   canWrite: boolean
