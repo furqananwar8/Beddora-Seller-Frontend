@@ -84,6 +84,7 @@ export const tagTypes = [
   'FinanceExpenseTypes',
   'ProcurementProducts',
   'ProcurementProductImports',
+  'ProcurementPoImports',
   'ProcurementCategories',
   'ProcurementPurchaseOrders',
   'ProcurementPurchaseInvoices',

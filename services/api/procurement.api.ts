@@ -1322,6 +1322,46 @@ export interface ProductImportRow {
   error: string | null
 }
 
+/* ─────────────── Purchase order import (Excel) ─────────────── */
+
+export type PoImportStatus = 'QUEUED' | 'RUNNING' | 'COMPLETED' | 'COMPLETED_WITH_ERRORS' | 'FAILED'
+
+/** One Excel upload of purchase orders, written in the background. Also the `data` of its `import.progress` / `import.finished` realtime events (progress events carry only the counters). */
+export interface PoImport {
+  id: number
+  fileName: string
+  status: PoImportStatus
+  /** Queued or running: no other upload can start. */
+  active: boolean
+  totalOrders: number
+  processedOrders: number
+  createdOrders: number
+  updatedOrders: number
+  skippedOrders: number
+  failedOrders: number
+  percent: number
+  submitNew: boolean
+  error: string | null
+  createdById: number
+  createdAt: string
+  startedAt: string | null
+  finishedAt: string | null
+}
+
+export type PoImportRowStatus = 'CREATED' | 'UPDATED' | 'SKIPPED' | 'FAILED'
+
+export interface PoImportRow {
+  id: number
+  rowNumber: number
+  reference: string
+  status: PoImportRowStatus
+  purchaseOrderId: number | null
+  error: string | null
+}
+
+export const PO_IMPORT_TEMPLATE_URL = '/procurement/purchase-orders/import/template'
+export const poImportReportUrl = (importId: number) => `/procurement/purchase-orders/import/${importId}/report`
+
 export const PRODUCT_IMPORT_TEMPLATE_URL = '/procurement/products/import/template'
 
 export const procurementApi = baseApi.injectEndpoints({
@@ -1410,6 +1450,28 @@ export const procurementApi = baseApi.injectEndpoints({
       },
       transformResponse: unwrap,
       invalidatesTags: ['ProcurementProductImports'],
+    }),
+
+    /** The latest PO import: running, or the last one finished. */
+    getPoImportCurrent: b.query<PoImport | null, void>({
+      query: () => '/procurement/purchase-orders/import/current',
+      transformResponse: unwrap,
+      providesTags: ['ProcurementPoImports'],
+    }),
+    getPoImportRows: b.query<Page<PoImportRow>, { importId: number; status?: PoImportRowStatus; page: number; limit: number }>({
+      query: ({ importId, ...params }) => ({ url: `/procurement/purchase-orders/import/${importId}/rows`, params }),
+      providesTags: ['ProcurementPoImports'],
+    }),
+    /** Queues the sheet and returns at once; POs are written in the background. 409 while another import is running. */
+    uploadPoImport: b.mutation<PoImport, { file: File; submitNew: boolean }>({
+      query: ({ file, submitNew }) => {
+        const body = new FormData()
+        body.append('file', file)
+        body.append('submitNew', String(submitNew))
+        return { url: '/procurement/purchase-orders/import', method: 'POST', body }
+      },
+      transformResponse: unwrap,
+      invalidatesTags: ['ProcurementPoImports'],
     }),
 
     /* purchase orders */
@@ -1894,6 +1956,9 @@ export const {
   useGetProductImportCurrentQuery,
   useGetProductImportRowsQuery,
   useUploadProductImportMutation,
+  useGetPoImportCurrentQuery,
+  useGetPoImportRowsQuery,
+  useUploadPoImportMutation,
   useGetPoCategoriesQuery,
   useCreatePoCategoryMutation,
   useUpdatePoCategoryMutation,

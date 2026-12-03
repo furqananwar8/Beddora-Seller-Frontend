@@ -29,6 +29,8 @@ export const REALTIME_TOPICS: Record<string, TagType[]> = {
   'procurement.product': ['ProcurementProducts', 'ProcurementPriceAnalysis'],
   /** An Excel product import's progress arrives every half second; `ProductImportEventListener` patches the cache itself instead of refetching. */
   'procurement.product-import': [],
+  /** A PO import's progress arrives every half second; `PoImportEventListener` patches the cache itself. The POs it writes refresh the list through `procurement.purchase-order`. */
+  'procurement.po-import': [],
   'procurement.purchase-order': ['ProcurementPurchaseOrders'],
   'procurement.purchase-invoice': ['ProcurementPurchaseInvoices'],
   'procurement.packaging-list': ['ProcurementPackagingLists', 'ProcurementPurchaseOrders', 'ProcurementContainers'],

@@ -12,6 +12,7 @@ import { SyncEventListener } from '@/components/sync/SyncEventListener'
 import { BookingEventListener } from '@/features/shipping/BookingEventListener'
 import { ContainerUploadEventListener } from '@/features/procurement/containers/uploads/ContainerUploadEventListener'
 import { ProfileEventListener } from '@/features/settings/profile/ProfileEventListener'
+import { PoImportEventListener } from '@/features/procurement/purchase-orders/import/PoImportEventListener'
 import { ProductImportEventListener } from '@/features/procurement/products/import/ProductImportEventListener'
 import { RealtimeProvider } from '@/components/realtime/RealtimeProvider'
 
@@ -27,6 +28,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
                 <SyncEventListener />
                 <BookingEventListener />
                 <ProductImportEventListener />
+                <PoImportEventListener />
                 <ContainerUploadEventListener />
                 <ProfileEventListener />
                 {children}
