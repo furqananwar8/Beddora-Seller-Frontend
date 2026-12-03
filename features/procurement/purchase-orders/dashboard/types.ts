@@ -30,7 +30,7 @@ export interface PoDashboardSections {
     paid: { count: number; money: Money }
     top: Array<{ id: number; poNo: string; supplier: string; amount: number; currency: string; approvedAt: string | null; requestCount: number }>
   }
-  packing: { stages: Array<{ stage: string; count: number; units: number; ofUnits: number; value: Money }> }
+  packing: { stages: Array<{ stage: string; count: number; pos: Array<{ id: number; poNo: string; supplier: string; amount: number; currency: string }>; units: number; ofUnits: number; value: Money }> }
   suppliers: { suppliers: Array<{ id: number; name: string; count: number; value: Money; paidPercent: number; avgApproveDays: number }>; others: number }
   'approval-speed': { avgDays: number; slow: number; approved: number; rejected: number }
   destinations: { destinations: Record<string, { count: number; value: Money }> }
