@@ -5,6 +5,7 @@ export const LIVE_REPORT_TABS: Array<{ id: ChannelId; label: string }> = [
   { id: 'amazon', label: 'Amazon' },
   { id: 'walmart', label: 'Walmart' },
   { id: 'shopify', label: 'Shopify' },
+  { id: 'wayfair', label: 'Wayfair' },
   { id: 'temu', label: 'Temu' },
   { id: 'tiktok', label: 'TikTok' },
 ]
