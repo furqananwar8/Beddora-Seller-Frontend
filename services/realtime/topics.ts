@@ -56,6 +56,11 @@ export const REALTIME_TOPICS: Record<string, TagType[]> = {
   'barcode.scan-flag-upload': [],
   /** Any stock movement (adjustment, scan, allocation, receipt): the planner, internal inventory and adjustments re-read. */
   'inventory.stock': ['Inventory', 'InventoryAdjustments', 'InboundShipments'],
+  /** Thrive 3PL stats (only people who may open the screen receive them): each API attempt, the month's numbers and the job table; `useThreePlLive` patches its state itself. A state change also re-reads, and so does a reconnect. */
+  'threepl.call': [],
+  'threepl.budget': [],
+  'threepl.jobs': [],
+  'threepl.state': ['ThreePlStats'],
 }
 
 export interface RealtimeMessage<T = Record<string, unknown>> {
