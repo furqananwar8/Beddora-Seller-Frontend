@@ -23,17 +23,11 @@ import {
   type ContainerField,
   type ContainerItem,
   type ContainerStatus,
-  type PoCurrency,
   type PoDestination,
 } from '@/services/api/procurement.api'
 import { applyServerIssues } from '@/utils/apiErrors'
 import { cn } from '@/utils/cn'
 import { CONTAINER_STATUS_META, CONTAINER_STATUSES, DESTINATION_LABEL, DESTINATION_OPTIONS, containerLabel, isLockedStatus } from '../shared/poMeta'
-
-const CURRENCIES: Array<{ value: PoCurrency; label: string }> = [
-  { value: 'USD', label: 'USD' },
-  { value: 'CAD', label: 'CAD' },
-]
 
 const text = (max: number, label: string) => z.string().trim().max(max, `${label} is at most ${max} characters`)
 
@@ -62,7 +56,6 @@ const schema = z
       .refine((value) => value === '' || Number.isFinite(Number(value.replace(/,/g, ''))), 'Enter a number only')
       .refine((value) => value === '' || Number(value.replace(/,/g, '')) > 0, 'Must be greater than 0')
       .refine((value) => value === '' || Math.abs(Number(value.replace(/,/g, '')) * 100 - Math.round(Number(value.replace(/,/g, '')) * 100)) < 1e-6, 'Use at most 2 decimals'),
-    currency: z.enum(['USD', 'CAD']),
   })
   .superRefine((values, ctx) => {
     if (values.etd && values.eta && values.eta < values.etd) ctx.addIssue({ code: 'custom', path: ['eta'], message: 'ETA must be on or after the ETD' })
@@ -84,7 +77,6 @@ const SERVER_FIELDS: Record<string, keyof Values> = {
   shippedOnBoardAt: 'shippedOnBoardAt',
   warehouseId: 'warehouseId',
   cubicFeet: 'cubicFeet',
-  currency: 'currency',
 }
 
 const day = (value: string | null) => (value ? value.slice(0, 10) : '')
@@ -105,7 +97,6 @@ function valuesOf(container: ContainerItem | null | undefined, preset?: { destin
       shippedOnBoardAt: '',
       warehouseId: null,
       cubicFeet: '',
-      currency: preset?.destination === 'CA' ? 'CAD' : 'USD',
     }
   }
   return {
@@ -121,7 +112,6 @@ function valuesOf(container: ContainerItem | null | undefined, preset?: { destin
     shippedOnBoardAt: day(container.shippedOnBoardAt),
     warehouseId: container.warehouse?.id ?? null,
     cubicFeet: container.cubicFeet === null ? '' : String(container.cubicFeet),
-    currency: container.currency,
   }
 }
 
@@ -151,7 +141,6 @@ export const ContainerFormModal: React.FC<ContainerFormModalProps> = ({ isOpen, 
   // A new container is fully editable; a saved one as far as its status allows
   const editable = new Set<ContainerField>(readOnly ? [] : (container?.permissions.editableFields ?? (Object.keys(SERVER_FIELDS) as ContainerField[])))
   const locked = (field: ContainerField) => !editable.has(field)
-  const askCost = Boolean(container)
   // A new container is booked; a saved one moves as far as the server allows (reaching the warehouse is the delivery)
   const statusOptions: ContainerStatus[] = container ? container.permissions.statuses : ['BOOKED']
 
@@ -183,7 +172,6 @@ export const ContainerFormModal: React.FC<ContainerFormModalProps> = ({ isOpen, 
     setValue('destination', next)
     setValue('city', null)
     setValue('portOfArrival', null)
-    setValue('currency', next === 'CA' ? 'CAD' : 'USD')
   }
 
   const submit = handleSubmit(async (values) => {
@@ -201,7 +189,6 @@ export const ContainerFormModal: React.FC<ContainerFormModalProps> = ({ isOpen, 
       shippedOnBoardAt: values.shippedOnBoardAt || null,
       warehouseId: values.warehouseId,
       cubicFeet: values.cubicFeet ? Number(values.cubicFeet.replace(/,/g, '')) : null,
-      currency: values.currency,
       ...(container ? { expectedUpdatedAt: container.updatedAt } : {}),
     }
     try {
@@ -354,16 +341,6 @@ export const ContainerFormModal: React.FC<ContainerFormModalProps> = ({ isOpen, 
           <FormField label="Cubic feet" htmlFor="ct-cubic" error={errors.cubicFeet?.message} hint="Number only, e.g. 2,350">
             <input id="ct-cubic" inputMode="decimal" autoComplete="off" placeholder="0" className={cn(fieldClass(errors.cubicFeet?.message), 'text-right')} disabled={locked('cubicFeet')} {...register('cubicFeet')} />
           </FormField>
-          {askCost && (
-            // The total cost is the landed cost its cost analysis works out, not typed here
-            <FormField label="Currency" htmlFor="ct-currency" hint="The total cost is the landed cost from the cost analysis">
-              <Controller
-                control={control}
-                name="currency"
-                render={({ field }) => <SegmentedToggle<PoCurrency> ariaLabel="Currency" value={field.value} onChange={field.onChange} options={CURRENCIES} disabled={locked('currency')} />}
-              />
-            </FormField>
-          )}
         </div>
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

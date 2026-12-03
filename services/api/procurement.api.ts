@@ -820,7 +820,6 @@ export type ContainerField =
   | 'shippedOnBoardAt'
   | 'warehouseId'
   | 'cubicFeet'
-  | 'currency'
 
 /** What the container's status allows; the server enforces the same rules. */
 export interface ContainerPermissions {
