@@ -47,8 +47,11 @@ export const ApprovalsByDateChart: React.FC<{ data: PoDashboardData }> = ({ data
 }
 
 export const PaymentsByMonthChart: React.FC<{ data: PoDashboardData }> = ({ data }) => {
-  const [currency, setCurrency] = useState('CAD')
+  const [picked, setPicked] = useState<string | null>(null)
   const section = data['payments-by-month']
+  // Until one is picked, show the currency that was paid more, so a USD-only history is not an empty CAD chart
+  const paidIn = (code: string) => (section?.months ?? []).reduce((sum, row) => sum + (row.paid[code] ?? 0), 0)
+  const currency = picked ?? (paidIn('USD') > paidIn('CAD') ? 'USD' : 'CAD')
   const rows = (section?.months ?? []).map((row) => ({ label: row.month, paid: row.paid[currency] ?? 0, requested: row.requested[currency] ?? 0 }))
   const paid = rows.reduce((sum, row) => sum + row.paid, 0)
   return (
@@ -56,7 +59,7 @@ export const PaymentsByMonthChart: React.FC<{ data: PoDashboardData }> = ({ data
       title="Payments processed by month"
       subtitle={`${formatCompactMoney(paid, currency)} paid · ${section?.requestCount ?? 0} payment requests · by payment date`}
       data={section}
-      actions={<SegmentedToggle ariaLabel="Currency" value={currency} onChange={setCurrency} options={CURRENCIES} />}
+      actions={<SegmentedToggle ariaLabel="Currency" value={currency} onChange={setPicked} options={CURRENCIES} />}
     >
       {() => <BarChart data={rows} xKey="label" yKeys={[{ key: 'requested', name: 'Requested', color: '#cbd5e1' }, { key: 'paid', name: 'Paid', color: '#111827' }]} height={240} />}
     </SectionCard>
