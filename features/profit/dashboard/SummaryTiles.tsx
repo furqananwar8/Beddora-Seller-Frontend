@@ -234,6 +234,14 @@ const SummaryTiles = ({
                 </div>
                 </>
                 )}
+                {/* Sources that settle the ad spend but not the sales it brought (Walmart): TACOS only */}
+                {adSales === null && period.tacos !== undefined && period.tacos !== null && (
+                <div className="min-w-0 group relative cursor-pointer">
+                    <div className="text-text-muted break-words">TACOS</div>
+                    <div className="font-semibold text-text-primary break-words">{formatPercentage(Number(period.tacos))}</div>
+                    <Tooltip fieldKey="tacos" />
+                </div>
+                )}
             </div>
 
             {/* Net profit */}
