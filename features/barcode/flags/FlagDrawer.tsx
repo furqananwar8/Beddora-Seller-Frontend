@@ -22,6 +22,8 @@ import { FlagFilesModal } from './FlagFilesModal'
 import { UploadList } from './UploadList'
 import { useFlagUploads } from './useFlagUploads'
 
+const EVENTS_PREVIEW = 5
+
 /** One flag in a drawer: what was said, the proof (files can be added any time), everything that happened, and resolving it. */
 export const FlagDrawer: React.FC<{ id: number | null; onClose: () => void }> = ({ id, onClose }) => {
   const router = useRouter()
@@ -36,6 +38,7 @@ export const FlagDrawer: React.FC<{ id: number | null; onClose: () => void }> = 
   const [removeFile] = useRemoveScanFlagFileMutation()
   const [resolution, setResolution] = useState('')
   const [text, setText] = useState('')
+  const [showAllEvents, setShowAllEvents] = useState(false)
   const [picked, setPicked] = useState<File[]>([])
   const [viewingFile, setViewingFile] = useState<string | null>(null)
   const { uploads, upload, retry, dismiss, busy } = useFlagUploads(() => void refetch())
@@ -121,8 +124,8 @@ export const FlagDrawer: React.FC<{ id: number | null; onClose: () => void }> = 
           </Section>
 
           <Section title="Activity">
-            <ol className="space-y-2 border-l-2 border-border pl-4 text-sm">
-              {flag.events.map((event) => (
+            <ol className={`space-y-2 border-l-2 border-border pl-4 text-sm ${showAllEvents ? 'max-h-72 overflow-y-auto pr-2' : ''}`}>
+              {(showAllEvents ? flag.events : flag.events.slice(0, EVENTS_PREVIEW)).map((event) => (
                 <li key={event.id} className="relative">
                   <span className={`absolute -left-[1.4rem] top-1.5 h-2 w-2 rounded-full ${event.kind === 'REMINDER' ? 'bg-warning-600' : event.kind === 'RESOLVED' ? 'bg-success-600' : 'bg-text-primary'}`} />
                   <b>{EVENT_LABEL[event.kind]}</b>
@@ -132,6 +135,11 @@ export const FlagDrawer: React.FC<{ id: number | null; onClose: () => void }> = 
                 </li>
               ))}
             </ol>
+            {flag.events.length > EVENTS_PREVIEW && (
+              <button type="button" className="mt-2 text-xs font-medium text-primary-600 hover:underline" onClick={() => setShowAllEvents((v) => !v)}>
+                {showAllEvents ? 'Show less' : `View more (${flag.events.length - EVENTS_PREVIEW})`}
+              </button>
+            )}
             {canResolve && (
               <div className="mt-3 flex gap-2">
                 <input value={text} onChange={(event) => setText(event.target.value)} maxLength={1000} placeholder="Add a comment…" aria-label="Add a comment" className={fieldClass()} />
