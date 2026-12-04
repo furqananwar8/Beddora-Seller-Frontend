@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { TrendingUp } from 'lucide-react'
 import { isReorderSoon } from './components/FbaStockPopover'
 import { MarketplaceFlag } from '@/components/marketplace-flag/MarketPlaceFlag'
+import { CopyButton } from '@/components/copy-button/CopyButton'
 import { Tooltip } from '@/design-system/tooltips'
 import { formatCurrency, formatMoneyIn } from '@/utils/format'
 import { amazonProductUrl, marketplaceName } from '@/utils/marketplaces'
@@ -160,21 +161,25 @@ export function ProductIdentityCell({ product, isChild = false, isExpanded = fal
   ) : (
     <div className={`min-w-0 flex-1 ${fullSku ? 'max-w-[460px] overflow-hidden' : fbaStockLink ? 'max-w-[280px]' : 'max-w-[220px]'}`}>
       {variantLayout && (
-        // A variation, as Sellerboard shows it: "ASIN · SKU xxx" over its title on one line
+        // A variation: ASIN and SKU each on a labelled line of their own (SKU shown whole), then the title on two lines
         <>
-          <div className="text-xs text-text-muted mb-0.5 flex gap-1.5 items-center truncate">
-            <MarketplaceFlag marketplace={product.marketplace} />
-            <span className="min-w-0 truncate" title={product.sku}>
-              {product.asin && (
-                <>
-                  <span className="text-primary-600"><AmazonLink asin={product.asin} marketplace={product.marketplace}>{product.asin}</AmazonLink></span>
-                  {' · '}
-                </>
-              )}
-              SKU {product.sku}
-            </span>
+          {product.asin && (
+            <div className="flex items-center gap-2 text-xs">
+              <MarketplaceFlag marketplace={product.marketplace} />
+              <span className="w-7 shrink-0 text-[11px] text-text-muted">ASIN</span>
+              <span className="font-mono text-[13px] font-medium text-primary-600">
+                <AmazonLink asin={product.asin} marketplace={product.marketplace}>{product.asin}</AmazonLink>
+              </span>
+              <CopyButton value={product.asin} label="ASIN" />
+            </div>
+          )}
+          <div className="mt-0.5 flex items-start gap-2 text-xs">
+            {!product.asin && <MarketplaceFlag marketplace={product.marketplace} />}
+            <span className="w-7 shrink-0 text-[11px] text-text-muted">SKU</span>
+            <span className="min-w-0 break-all font-mono text-text-secondary">{product.sku}</span>
+            <CopyButton value={product.sku} label="SKU" />
           </div>
-          <div className="text-sm text-text-primary truncate mb-0.5" title={product.productTitle ?? undefined}>
+          <div className="mt-1 mb-0.5 text-sm text-text-primary line-clamp-2 break-words" title={product.productTitle ?? undefined}>
             {product.productTitle || '-'}
           </div>
         </>
