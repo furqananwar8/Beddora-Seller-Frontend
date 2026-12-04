@@ -19,9 +19,23 @@ export interface SettlementTileStreamParams {
   endDate?: string
   /** Which screen's cards: the settlement report's (default) or the Profit dashboard's. */
   source?: 'settlement' | 'dashboard'
+  /** A non-Amazon channel's own settlement cards (e.g. `walmart`): they are asked for by period key, not by preset id. */
+  channel?: string
+  /** Settlement days of a channel that settles in UTC: UTC statement dates (default) or Pacific days. */
+  dayBasis?: 'utc' | 'local'
+  periods?: string[]
 }
 
 const urlOf = (params: SettlementTileStreamParams) => {
+  if (params.channel) {
+    const channelQuery = new URLSearchParams()
+    if (params.periods?.length) channelQuery.set('periods', params.periods.join(','))
+    if (params.currency) channelQuery.set('currency', params.currency)
+    if (params.dayBasis) channelQuery.set('dayBasis', params.dayBasis)
+    if (params.startDate) channelQuery.set('startDate', params.startDate)
+    if (params.endDate) channelQuery.set('endDate', params.endDate)
+    return `${API_BASE_URL}/profit/settlement-report/channel/${params.channel}/summary/stream?${channelQuery}`
+  }
   const dashboard = params.source === 'dashboard'
   const query = new URLSearchParams(dashboard ? {} : { reportType: 'settlement-type' })
   const set = (key: string, value?: string) => value && query.set(key, value)
