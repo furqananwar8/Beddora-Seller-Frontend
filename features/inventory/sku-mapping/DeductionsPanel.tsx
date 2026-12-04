@@ -42,7 +42,7 @@ export const DeductionsPanel: React.FC<DeductionsPanelProps> = ({ channel, row, 
               <li key={component.productId} className="flex items-center gap-4 rounded-md border border-border bg-surface py-1.5 pl-3 pr-1.5">
                 <span className="min-w-0">
                   <span className="block font-mono text-xs text-text-primary">{component.sku}</span>
-                  <span className="block max-w-[14rem] truncate text-xs text-text-muted">{component.name}</span>
+                  <span className="block max-w-[14rem] break-words text-xs text-text-muted">{component.name}</span>
                 </span>
                 <span className="text-sm font-semibold tabular-nums">×{component.quantity}</span>
               </li>

@@ -15,6 +15,17 @@ const EDGE_MARGIN = 8
 /** Narrowest canvas that fits both columns with room for the edges; narrower screens scroll sideways. */
 export const MIN_GRAPH_WIDTH = NODE_WIDTH * 2 + 200 + EDGE_MARGIN
 
+/** Characters of a monospace SKU that fit on one line of each node (width less badge, buttons and padding); longer SKUs wrap. */
+const CHANNEL_CHARS = 22
+const INTERNAL_CHARS = 34
+const LINE = 16
+
+/** A node as tall as its full SKU needs: wrapped, never cropped. */
+function nodeHeight(sku: string, charsPerLine: number, base: number, compact: boolean) {
+  const lines = Math.max(1, Math.ceil(sku.length / charsPerLine))
+  return Math.max(base, lines * LINE + (compact ? 14 : 14 + LINE + 4))
+}
+
 const ROW = { regular: { height: 58, gap: 16 }, compact: { height: 38, gap: 9 } }
 
 export interface ChannelNodeData extends Record<string, unknown> {
@@ -22,6 +33,7 @@ export interface ChannelNodeData extends Record<string, unknown> {
   status: NodeStatus
   selected: boolean
   compact: boolean
+  height: number
 }
 
 export interface InternalNodeData extends Record<string, unknown> {
@@ -34,6 +46,7 @@ export interface InternalNodeData extends Record<string, unknown> {
   /** How many channel SKUs on the graph it is bound to. */
   linkedCount: number
   compact: boolean
+  height: number
 }
 
 export interface BindingEdgeData extends Record<string, unknown> {
@@ -77,7 +90,6 @@ export interface GraphLayout {
  */
 export function layoutGraph({ rows, componentsOf, statusOf, placed, selected, compact, width, moved }: GraphInput): GraphLayout {
   const { height: rowHeight, gap } = compact ? ROW.compact : ROW.regular
-  const pitch = rowHeight + gap
   const rightX = Math.max(NODE_WIDTH + 200, width - NODE_WIDTH - EDGE_MARGIN)
 
   const nodes: GraphLayout['nodes'] = []
@@ -85,11 +97,16 @@ export function layoutGraph({ rows, componentsOf, statusOf, placed, selected, co
   const internal = new Map<number, { component: Pick<BindingComponent, 'productId' | 'sku' | 'name' | 'onHand'>; ys: number[] }>()
   const selectedComponents = new Map<number, number>()
 
-  rows.forEach((row, index) => {
-    const y = index * pitch
+  let nextY = 0
+  let lastChannelBottom = 0
+  rows.forEach((row) => {
+    const height = nodeHeight(row.sku, CHANNEL_CHARS, rowHeight, compact)
+    const y = nextY
+    nextY += height + gap
+    lastChannelBottom = y + height
     const isSelected = row.key === selected
     const components = componentsOf(row)
-    nodes.push({ id: `c:${row.key}`, type: 'channel', position: { x: 0, y }, data: { row, status: statusOf(row), selected: isSelected, compact }, ...FIXED })
+    nodes.push({ id: `c:${row.key}`, type: 'channel', position: { x: 0, y }, data: { row, status: statusOf(row), selected: isSelected, compact, height }, ...FIXED })
 
     for (const component of components) {
       const entry = internal.get(component.productId) ?? { component, ys: [] }
@@ -118,18 +135,19 @@ export function layoutGraph({ rows, componentsOf, statusOf, placed, selected, co
   const bound = Array.from(internal.values(), ({ component, ys }) => ({ component, y: ys.reduce((sum, value) => sum + value, 0) / ys.length })).sort((a, b) => a.y - b.y)
   const unbound = placed.filter((item) => !internal.has(item.productId))
 
-  let floor = -Infinity
+  let floor = 0
   const positioned = [...bound, ...unbound.map((component) => ({ component, y: -Infinity }))].map(({ component, y }) => {
-    const top = Math.max(y, floor === -Infinity ? 0 : floor + pitch)
-    floor = top
-    return { component, y: top }
+    const height = nodeHeight(component.sku, INTERNAL_CHARS, rowHeight, compact)
+    const top = Math.max(y, floor)
+    floor = top + height + gap
+    return { component, y: top, height }
   })
 
   // The canvas is as tall as the laid-out graph plus one spare row, and dragging stays inside it: moving a node
   // never makes the graph (and the page) taller. Positions saved from a larger canvas are pulled back in.
-  const naturalBottom = Math.max(rows.length > 0 ? (rows.length - 1) * pitch : 0, ...positioned.map(({ y }) => y))
-  const lowestTop = naturalBottom + pitch
-  for (const { component, y } of positioned) {
+  const naturalBottom = Math.max(lastChannelBottom, ...positioned.map(({ y, height }) => y + height))
+  const lowestTop = naturalBottom + gap
+  for (const { component, y, height } of positioned) {
     const id = `i:${component.productId}`
     const saved = moved[id]
     const position = saved ? { x: saved.x, y: Math.min(Math.max(saved.y, 0), lowestTop) } : { x: rightX, y }
@@ -152,6 +170,7 @@ export function layoutGraph({ rows, componentsOf, statusOf, placed, selected, co
         boundToSelected: selectedComponents.get(component.productId) ?? null,
         linkedCount: internal.get(component.productId)?.ys.length ?? 0,
         compact,
+        height,
       },
     })
   }

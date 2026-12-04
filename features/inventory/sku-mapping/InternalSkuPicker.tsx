@@ -58,8 +58,8 @@ export const InternalSkuPicker: React.FC<InternalSkuPickerProps> = ({ bindTo, va
       renderOption={(item) => (
         <span className="flex items-center justify-between gap-3">
           <span className="min-w-0">
-            <span className="block truncate font-mono text-xs text-text-primary">{item.sku}</span>
-            <span className="block truncate text-xs text-text-muted">{item.name}</span>
+            <span className="block break-all font-mono text-xs text-text-primary">{item.sku}</span>
+            <span className="block break-words text-xs text-text-muted">{item.name}</span>
           </span>
           <span className="shrink-0 text-xs tabular-nums text-text-muted">{item.onHand === null ? 'No stock record' : `On hand ${item.onHand.toLocaleString()}`}</span>
         </span>

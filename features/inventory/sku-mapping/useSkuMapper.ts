@@ -13,6 +13,7 @@ import {
   useSaveBindingsMutation,
   type ChannelSku,
   type InternalSku,
+  type BindingChange,
   type MappingStatus,
 } from '@/services/api/skuMapping.api'
 import { componentsOf, pendingChanges, toBindingChanges, type DraftAction } from './bindingDraft'
@@ -102,12 +103,57 @@ export function useSkuMapper() {
     setGraphKeys([...graphKeys, ...added.map((row) => row.key).filter((key) => !graphKeys.includes(key))].slice(0, GRAPH_LIMIT))
     if (added.length === 1) dispatch({ type: 'select', key: added[0].key })
   }
-  const removeKeys = (keys: string[]) => {
-    const removing = keys.filter((key) => !locked.has(key))
-    setGraphKeys(graphKeys.filter((key) => !removing.includes(key)))
-    dispatch({ type: 'remove', keys: removing })
+  /** The channel SKUs ticked for a bulk remove. */
+  const [checked, setChecked] = useState<string[]>([])
+  /** What "Restore last edit" puts back: the graph as it was, and the bindings an unlink deleted. */
+  const [lastEdit, setLastEdit] = useState<{ graphKeys: string[]; bindings: BindingChange[] } | null>(null)
+  const [unlinking, setUnlinking] = useState(false)
+
+  const dropFromGraph = (keys: string[], bindings: BindingChange[] = []) => {
+    if (keys.length === 0) return
+    setLastEdit({ graphKeys, bindings })
+    setGraphKeys(graphKeys.filter((key) => !keys.includes(key)))
+    dispatch({ type: 'remove', keys })
+    setChecked((current) => current.filter((key) => !keys.includes(key)))
   }
+  const removeKeys = (keys: string[]) => dropFromGraph(keys.filter((key) => !locked.has(key)))
   const clearGraph = () => removeKeys(graphKeys)
+
+  const toggleChecked = (key: string) => setChecked((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]))
+  const checkedRows = rows.filter((row) => checked.includes(row.key))
+  const selectAll = (all: boolean) => setChecked(all ? rows.map((row) => row.key) : [])
+  const removeChecked = () => {
+    const skipped = checkedRows.filter((row) => locked.has(row.key)).length
+    removeKeys(checkedRows.map((row) => row.key))
+    if (skipped > 0) info(`${skipped} SKU${skipped === 1 ? ' has' : 's have'} unsaved changes: save or discard them first.`)
+  }
+  /** Rows leave the graph and their saved bindings are deleted now; Restore last edit saves them back. */
+  const unlinkChecked = async () => {
+    const bound = checkedRows.filter((row) => row.components.length > 0)
+    const bindingsOf = (pick: (row: ChannelSku) => BindingChange['components']): BindingChange[] =>
+      bound.map((row) => ({ marketplace: row.marketplace, channelSku: row.sku, components: pick(row) }))
+    setUnlinking(true)
+    try {
+      if (bound.length > 0) await save({ channel: scope.channel, changes: bindingsOf(() => []) }).unwrap()
+      dropFromGraph(checkedRows.map((row) => row.key), bindingsOf((row) => row.components.map(({ productId, quantity }) => ({ productId, quantity }))))
+      success(`Removed ${checkedRows.length} SKU${checkedRows.length === 1 ? '' : 's'} from the graph and unlinked ${bound.length}`)
+    } catch (error) {
+      failure(error, 'Could not unlink the SKUs')
+    } finally {
+      setUnlinking(false)
+    }
+  }
+  const restoreLastEdit = async () => {
+    if (!lastEdit) return
+    try {
+      if (lastEdit.bindings.length > 0) await save({ channel: scope.channel, changes: lastEdit.bindings }).unwrap()
+      setGraphKeys([...lastEdit.graphKeys, ...graphKeys.filter((key) => !lastEdit.graphKeys.includes(key))].slice(0, GRAPH_LIMIT))
+      setLastEdit(null)
+      success('Last edit restored')
+    } catch (error) {
+      failure(error, 'Could not restore the last edit')
+    }
+  }
 
   /** Loads every SKU of the given status (all statuses when omitted) onto the graph, up to the graph limit. */
   const loadByStatus = async (statuses?: MappingStatus[], label = 'matching') => {
@@ -203,16 +249,25 @@ export function useSkuMapper() {
       dispatch(boundToSelected && selectedRow ? { type: 'unbind', row: selectedRow, productId } : { type: 'dismiss', productId, rows })
     },
     /**
-     * The X on a channel SKU: while it has internal SKUs bound, unbinds them all (staged until Save, they stay on the
-     * graph); once it has none, takes it off the graph. Unsaved edits must be saved or discarded first.
+     * The X on a channel SKU: takes it off the graph (its binding is kept). Unsaved edits must be saved or discarded first.
      */
     dismissChannel: (rowKey: string) => {
       const row = rows.find((item) => item.key === rowKey)
       if (!row) return
-      const components = componentsOf(draft, row)
-      if (components.length > 0) components.forEach((component) => dispatch({ type: 'unbind', row, productId: component.productId }))
-      else if (locked.has(row.key)) info('Save or discard its changes first, then remove it from the graph.')
+      if (locked.has(row.key)) info('Save or discard its changes first, then remove it from the graph.')
       else removeKeys([row.key])
+    },
+    selection: {
+      checked: new Set(checked),
+      count: checked.length,
+      allChecked: rows.length > 0 && checked.length === rows.length,
+      toggle: toggleChecked,
+      selectAll,
+      removeChecked,
+      unlinkChecked,
+      restoreLastEdit,
+      canRestore: lastEdit !== null,
+      busy: unlinking || saving.isLoading,
     },
     discard: () => dispatch({ type: 'clearEdits' }),
     saveChanges,

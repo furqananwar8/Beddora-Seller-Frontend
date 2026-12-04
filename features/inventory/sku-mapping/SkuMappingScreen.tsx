@@ -14,6 +14,7 @@ import { ChannelSkuPicker } from './ChannelSkuPicker'
 import { GRAPH_LIMIT } from './constants'
 import { DeductionsPanel } from './DeductionsPanel'
 import { GraphChips } from './GraphChips'
+import { GraphSelectionBar } from './GraphSelectionBar'
 import { SkuGraph } from './graph/SkuGraph'
 import { InternalSkuPicker } from './InternalSkuPicker'
 import { SaveBar } from './SaveBar'
@@ -27,6 +28,7 @@ export const SkuMappingScreen: React.FC = () => {
   const readOnly = !ability.can('write', 'inventory:sku-mapping')
   const mapper = useSkuMapper()
   const [timelineOpen, setTimelineOpen] = useState(false)
+  const [confirmUnlink, setConfirmUnlink] = useState(false)
   // Built by the export worker; the file downloads by itself when the server announces it over SSE
   const { start: startExport, isExporting } = useReportExport('sku-mapping')
   const { summary, rows, selectedRow, channel } = mapper
@@ -79,6 +81,8 @@ export const SkuMappingScreen: React.FC = () => {
 
         <GraphChips rows={rows} selected={mapper.draft.selected} locked={mapper.locked} collapse={mapper.compact} onSelect={mapper.select} onRemove={(key) => mapper.removeKeys([key])} />
 
+        {!readOnly && rows.length > 0 && <GraphSelectionBar {...mapper.selection} total={rows.length} onUnlink={() => setConfirmUnlink(true)} />}
+
         {mapper.full && (
           <p className="border-b border-warning-200 bg-warning-50 px-4 py-2 text-sm text-warning-700">
             Graph limit reached ({GRAPH_LIMIT} SKUs). Remove SKUs or narrow the filter to load more.
@@ -111,7 +115,7 @@ export const SkuMappingScreen: React.FC = () => {
                 placed={mapper.draft.placed}
                 selected={mapper.draft.selected}
                 compact={mapper.compact}
-                actions={{ select: mapper.select, connect: mapper.connect, setQuantity: mapper.setQuantity, dismissInternal: mapper.dismissInternal, dismissChannel: mapper.dismissChannel, readOnly }}
+                actions={{ select: mapper.select, connect: mapper.connect, setQuantity: mapper.setQuantity, dismissInternal: mapper.dismissInternal, dismissChannel: mapper.dismissChannel, checked: mapper.selection.checked, toggleChecked: mapper.selection.toggle, readOnly }}
               />
             </div>
           )}
@@ -132,6 +136,24 @@ export const SkuMappingScreen: React.FC = () => {
         pending={mapper.pending}
         auditFor={auditRow && { marketplace: auditRow.marketplace, sku: auditRow.sku }}
       />
+
+      <ConfirmDialog
+        isOpen={confirmUnlink}
+        title="Remove and unlink?"
+        confirmLabel="Remove and unlink"
+        tone="danger"
+        busy={mapper.selection.busy}
+        onConfirm={async () => {
+          await mapper.selection.unlinkChecked()
+          setConfirmUnlink(false)
+        }}
+        onClose={() => setConfirmUnlink(false)}
+      >
+        <p>
+          This removes {mapper.selection.count} selected SKU{mapper.selection.count === 1 ? '' : 's'} from the graph and deletes their saved bindings straight away. Unsaved edits on them are dropped. You can bring it
+          all back with Restore last edit.
+        </p>
+      </ConfirmDialog>
 
       <ConfirmDialog
         isOpen={mapper.confirmFilters.open}

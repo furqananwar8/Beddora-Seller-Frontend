@@ -16,7 +16,7 @@ const stock = (onHand: number | null) => (onHand === null ? 'no stock record' : 
  */
 export const InternalSkuNode = memo(function InternalSkuNode({ data, dragging }: NodeProps<InternalNode>) {
   const { readOnly, dismissInternal } = useGraphActions()
-  const { productId, sku, name, onHand, boundToSelected, linkedCount, compact } = data
+  const { productId, sku, name, onHand, boundToSelected, linkedCount, compact, height } = data
   const bound = boundToSelected !== null
   const linked = linkedCount > 0
 
@@ -25,10 +25,9 @@ export const InternalSkuNode = memo(function InternalSkuNode({ data, dragging }:
   return (
     <div
       title={`${name}\n${hint}\nDrag to move${readOnly ? '' : '; draw a line to it from a channel SKU to link'}`}
-      style={{ width: NODE_WIDTH }}
+      style={{ width: NODE_WIDTH, height }}
       className={cn(
         'flex items-center gap-2 rounded-md border px-3 text-left outline-none transition-colors',
-        compact ? 'h-[38px]' : 'h-[58px]',
         dragging ? 'cursor-grabbing shadow-md' : 'cursor-grab',
         bound ? 'border-primary-600 bg-secondary-50 ring-1 ring-primary-600' : 'border-border bg-surface'
       )}
@@ -43,7 +42,7 @@ export const InternalSkuNode = memo(function InternalSkuNode({ data, dragging }:
         className={`${WHOLE_NODE_HANDLE} !pointer-events-none`}
       />
       <span className="min-w-0 flex-1">
-        <span className={cn('block truncate font-mono text-xs', bound ? 'text-text-primary' : 'text-text-secondary')}>{sku}</span>
+        <span className={cn('block break-all font-mono text-xs', bound ? 'text-text-primary' : 'text-text-secondary')}>{sku}</span>
         {!compact && <span className="block truncate text-xs text-text-muted">{hint}</span>}
       </span>
       {compact && bound && <span className="shrink-0 text-xs text-text-muted">×{boundToSelected}</span>}

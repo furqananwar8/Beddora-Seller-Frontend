@@ -111,7 +111,7 @@ export const ChannelSkuPicker: React.FC<ChannelSkuPickerProps> = ({ scope, summa
       renderOption={(row) => (
         <span className="flex items-center gap-2">
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-mono text-xs text-text-primary">{row.sku}</span>
+            <span className="block break-all font-mono text-xs text-text-primary">{row.sku}</span>
             <span className="block truncate text-xs text-text-muted">{describe(row)}</span>
           </span>
           <MappingStatusBadge status={row.status} />

@@ -11,8 +11,11 @@ export interface GraphActions {
   setQuantity: (row: ChannelSku, productId: number, quantity: number) => void
   /** The X on an internal SKU: unbinds it from the selected channel SKU, else removes it from the graph. */
   dismissInternal: (productId: number) => void
-  /** The X on a channel SKU: unbinds all its internal SKUs, then (once it has none) removes it from the graph. */
+  /** The X on a channel SKU: removes it from the graph (its binding is kept). */
   dismissChannel: (rowKey: string) => void
+  /** Channel SKUs ticked for a bulk remove. */
+  checked: ReadonlySet<string>
+  toggleChecked: (key: string) => void
   readOnly: boolean
 }
 

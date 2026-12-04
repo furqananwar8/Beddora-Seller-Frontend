@@ -11,8 +11,8 @@ import type { ChannelNode } from './graphLayout'
 import { NODE_WIDTH, WHOLE_NODE_HANDLE } from './graphLayout'
 
 export const ChannelSkuNode = memo(function ChannelSkuNode({ data }: NodeProps<ChannelNode>) {
-  const { select, dismissChannel, readOnly } = useGraphActions()
-  const { row, status, selected, compact } = data
+  const { select, dismissChannel, checked, toggleChecked, readOnly } = useGraphActions()
+  const { row, status, selected, compact, height } = data
 
   return (
     <div
@@ -27,15 +27,24 @@ export const ChannelSkuNode = memo(function ChannelSkuNode({ data }: NodeProps<C
       }}
       aria-pressed={selected}
       title={row.productName ?? row.sku}
-      style={{ width: NODE_WIDTH }}
+      style={{ width: NODE_WIDTH, height }}
       className={cn(
         'nodrag flex cursor-pointer items-center gap-2 rounded-md border bg-surface px-3 text-left transition-colors',
-        compact ? 'h-[38px]' : 'h-[58px]',
         selected ? 'border-primary-600 bg-secondary-50 ring-1 ring-primary-600' : 'border-border hover:border-secondary-400'
       )}
     >
+      {!readOnly && (
+        <input
+          type="checkbox"
+          checked={checked.has(row.key)}
+          onChange={() => toggleChecked(row.key)}
+          onClick={(event) => event.stopPropagation()}
+          aria-label={`Select ${row.sku}`}
+          className="nodrag nopan relative z-10 h-4 w-4 shrink-0 cursor-pointer"
+        />
+      )}
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-mono text-xs text-text-primary">{row.sku}</span>
+        <span className="block break-all font-mono text-xs text-text-primary">{row.sku}</span>
         {!compact && <span className="block truncate text-xs text-text-muted">{marketplaceName(row.marketplace)}{row.reference ? ` · ${row.reference}` : ''}</span>}
       </span>
       <MappingStatusBadge status={status} />
@@ -46,9 +55,10 @@ export const ChannelSkuNode = memo(function ChannelSkuNode({ data }: NodeProps<C
             event.stopPropagation()
             dismissChannel(row.key)
           }}
-          aria-label={`Unbind and remove ${row.sku}`}
-          title="Unbind its internal SKUs; press again to remove it from the graph"
-          className="nodrag nopan relative shrink-0 rounded p-0.5 text-text-muted hover:bg-danger-50 hover:text-danger-600"
+          aria-label={`Remove ${row.sku} from the graph`}
+          title="Remove from the graph (its binding is kept)"
+          // z-10: the whole-box link handle comes later in the DOM and would otherwise sit on top of the button
+          className="nodrag nopan relative z-10 shrink-0 rounded p-0.5 text-text-muted hover:bg-danger-50 hover:text-danger-600"
         >
           <X className="h-3.5 w-3.5" aria-hidden />
         </button>
