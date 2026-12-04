@@ -14,9 +14,9 @@ export interface PoListLink {
 
 const LISTS = ['statuses', 'paymentStatuses', 'etdAlerts', 'destinations'] as const
 
-/** The list tab, with these filters already applied (read back by `poListFromAddress`). */
+/** The list, with these filters already applied (read back by `poListFromAddress`). */
 export function poListHref(link: PoListLink): string {
-  const query = new URLSearchParams({ tab: 'list' })
+  const query = new URLSearchParams()
   for (const name of LISTS) if (link[name]?.length) query.set(name, link[name]!.join(','))
   if (link.supplierIds?.length) query.set('supplierIds', link.supplierIds.join(','))
   if (link.open) query.set('open', link.open)

@@ -37,7 +37,6 @@ import { PoPaymentRequestsModal } from '../shared/PoPaymentRequests'
 import { usePoPdfDownload } from '../shared/usePoPdfDownload'
 import { PoLegend } from './PoLegend'
 import { poListFromAddress } from './dashboard/poListLink'
-import { PoTabs } from './PoTabs'
 import { PurchaseOrdersTable } from './PurchaseOrdersTable'
 import { usePoActions } from './usePoActions'
 
@@ -191,8 +190,6 @@ export const PoListScreen: React.FC = () => {
           )}
         </div>
       </div>
-
-      <PoTabs />
 
       <div className="mb-4 rounded-lg border border-border bg-surface p-3 shadow-sm sm:p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

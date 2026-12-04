@@ -301,6 +301,7 @@ export default function DashboardLayout({
             href: '/dashboard/procurement/products',
             icon: NavIcons.procurement,
             children: [
+              { label: 'Dashboard', subject: 'procurement:dashboard', action: 'read', href: '/dashboard/procurement/dashboard' },
               { label: 'Products', subject: 'procurement:products', action: 'read', href: '/dashboard/procurement/products' },
               { label: 'Purchase Orders', subject: 'procurement:purchase-orders', action: 'read', href: '/dashboard/procurement/purchase-orders' },
               { label: 'Purchase Invoices', subject: 'procurement:purchase-invoices', action: 'read', href: '/dashboard/procurement/purchase-invoices' },

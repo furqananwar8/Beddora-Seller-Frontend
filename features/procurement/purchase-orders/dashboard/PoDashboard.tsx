@@ -8,7 +8,6 @@ import { Container } from '@/components/layout'
 import { SegmentedToggle } from '@/components/segmented-toggle/SegmentedToggle'
 import { useGetPurchaseOrderFilterOptionsQuery, type PoDestination } from '@/services/api/procurement.api'
 import { DESTINATION_OPTIONS } from '../../shared/poMeta'
-import { PoTabs } from '../PoTabs'
 import { ApprovalsByDateChart, PaymentsByMonthChart } from './PoDashboardCharts'
 import { PoDashboardKpis } from './PoDashboardKpis'
 import { ActionLists, ApprovalSpeedCard, DestinationsCard, EtdCard, PackingCard, PaymentsDueCard, PipelineCard, SuppliersCard, UnpaidCard } from './PoDashboardPanels'
@@ -37,8 +36,6 @@ export const PoDashboard: React.FC = () => {
         <h1 className="text-xl font-bold text-text-primary sm:text-2xl">Purchase orders</h1>
         <p className="text-sm text-text-muted">Approvals, payments and packing at a glance. It updates by itself when a PO changes.</p>
       </div>
-      <PoTabs />
-
       <div className="mb-4 grid grid-cols-1 gap-3 rounded-lg border border-border bg-surface p-3 shadow-sm sm:grid-cols-2 sm:p-4 xl:grid-cols-4">
         <FormField label="Approved between">
           <div className="rounded-lg [&>div]:block [&>div]:w-full [&>div>button]:h-10 [&>div>button]:w-full [&>div>button]:py-0 [&>div>button>span]:flex-1 [&>div>button>span]:text-left">

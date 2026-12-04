@@ -1,6 +1,5 @@
-import { Suspense } from 'react'
 import { Metadata } from 'next'
-import { PurchaseOrdersScreen } from '@/features/procurement/purchase-orders'
+import { PoListScreen } from '@/features/procurement/purchase-orders/PoListScreen'
 
 export const metadata: Metadata = {
   title: 'Purchase Orders | Beddora',
@@ -8,9 +7,5 @@ export const metadata: Metadata = {
 }
 
 export default function PurchaseOrdersPage() {
-  return (
-    <Suspense fallback={null}>
-      <PurchaseOrdersScreen />
-    </Suspense>
-  )
+  return <PoListScreen />
 }

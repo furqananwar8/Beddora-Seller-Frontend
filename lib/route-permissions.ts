@@ -45,6 +45,7 @@ export const ROUTE_PERMISSIONS: RoutePermission[] = [
   { pattern: '/dashboard/finance', subject: 'finance' },
 
   // Procurement
+  { pattern: '/dashboard/procurement/dashboard', subject: 'procurement:dashboard' },
   { pattern: '/dashboard/procurement/products', subject: 'procurement:products' },
   { pattern: '/dashboard/procurement/purchase-orders', subject: 'procurement:purchase-orders' },
   { pattern: '/dashboard/procurement/purchase-invoices', subject: 'procurement:purchase-invoices' },
