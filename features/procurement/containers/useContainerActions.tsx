@@ -75,7 +75,7 @@ export function useContainerActions() {
         ? lists.map((list) => ({ key: `pdf-${list.id}`, label: lists.length > 1 ? `Download ${list.plNo} PDF` : 'Download packaging list PDF', onSelect: () => void downloadList(list) }))
         : [{ key: 'pdf', label: 'Download packaging list PDF', onSelect: () => undefined, disabled: true, disabledReason: 'No packaging list yet' }]),
       // Only a booked container with nothing attached; the server refuses (and says why) otherwise
-      ...(canAssign && container.status === 'BOOKED' && lists.length === 0 ? [{ key: 'delete', label: 'Delete container', tone: 'danger' as const, onSelect: () => setDeleting({ container, onPage }) }] : []),
+      ...(canAssign && (container.status === 'BOOKED' || container.status === 'NOT_BOOKED') && lists.length === 0 ? [{ key: 'delete', label: 'Delete container', tone: 'danger' as const, onSelect: () => setDeleting({ container, onPage }) }] : []),
     ]
   }
 
