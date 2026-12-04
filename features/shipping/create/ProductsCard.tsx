@@ -5,6 +5,7 @@ import { Controller, useFieldArray, useFormContext, useWatch } from 'react-hook-
 import { X } from 'lucide-react'
 import { NumericInput } from '@/components/form-field/NumericInput'
 import { SearchableSelect } from '@/components/searchable-select/SearchableSelect'
+import { PLATFORM_META } from '@/features/procurement/shared/platformMeta'
 import { ProductPhoto } from '@/features/procurement/shared/ProductPhoto'
 import { formatWeight } from '@/features/procurement/shared/units'
 import { useSearchShippingProductsQuery } from '@/services/api/shipping.api'
@@ -54,6 +55,7 @@ export const ProductsCard: React.FC = () => {
           <span className="flex items-center gap-3">
             <span className="w-32 shrink-0 truncate font-mono text-xs">{product.sku ?? '—'}</span>
             <span className="min-w-0 flex-1 truncate">{product.variantName ?? product.name}</span>
+            <span className="shrink-0 text-xs text-text-muted">{PLATFORM_META[product.platform].label}</span>
             {picked.has(product.id) && <span className="text-xs text-text-muted">Added</span>}
           </span>
         )}

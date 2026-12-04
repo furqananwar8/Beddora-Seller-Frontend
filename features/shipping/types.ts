@@ -138,6 +138,7 @@ export interface ShippingProduct {
   name: string
   variantName: string | null
   upc: string | null
+  platform: 'ECOMMERCE' | 'RETAIL' | 'CONSTRUCTION'
   hasPhoto: boolean
   /** Per unit, kg. */
   weight: number | null
