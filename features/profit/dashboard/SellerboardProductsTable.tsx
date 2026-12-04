@@ -767,6 +767,9 @@ export const SellerboardProductsTable: React.FC<
         return 0
       })
 
+      // Grouped rows first, rows with no parent last (a stable sort keeps the chosen column order inside each part)
+      result.sort((a, b) => Number(a.groupType === 'standalone') - Number(b.groupType === 'standalone'))
+
       return result
     }, [activeProducts, sortColumn, sortDirection, columns, managersOfSku])
 
