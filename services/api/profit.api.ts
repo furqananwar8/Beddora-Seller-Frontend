@@ -689,7 +689,7 @@ export const profitApi = baseApi.injectEndpoints({
     // Settlement report of a non-Amazon channel (Walmart US): its products, from the channel's own settled data
     getChannelSettlementProducts: builder.query<
       ChannelSettlementProduct[],
-      { channel: string; startDate: string; endDate: string }
+      { channel: string; currency?: string; startDate: string; endDate: string }
     >({
       query: ({ channel, ...params }) => ({
         url: `/profit/settlement-report/channel/${channel}/products`,

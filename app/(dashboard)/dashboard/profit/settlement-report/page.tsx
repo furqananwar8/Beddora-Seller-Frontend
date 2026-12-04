@@ -43,7 +43,7 @@ const ProfitDashboardSkeleton = () => (
   </Container>
 )
 
-import { WALMART_SETTLEMENT } from '@/features/profit/dashboard/settlementChannels'
+import { TIKTOK_SETTLEMENT, WALMART_SETTLEMENT } from '@/features/profit/dashboard/settlementChannels'
 
 // Lazy-load the heavy profit dashboard component
 const ProfitSettlementReport = dynamic(
@@ -59,10 +59,11 @@ const ChannelSettlementReport = dynamic(
   { ssr: false, loading: () => <ProfitDashboardSkeleton /> }
 )
 
-// One tab per channel whose settled data the report can show (Temu and TikTok follow once their settlement data is available)
+// One tab per channel whose settled data the report can show (Temu follows once its settlement data is available)
 const CHANNEL_TABS = [
   { id: 'amazon', label: 'Amazon' },
   { id: 'walmart', label: 'Walmart' },
+  { id: 'tiktok', label: 'TikTok' },
 ] as const
 
 type ChannelTab = (typeof CHANNEL_TABS)[number]['id']
@@ -87,7 +88,12 @@ export default function ProfitDashboardPage() {
           </button>
         ))}
       </div>
-      {channel === 'amazon' ? <ProfitSettlementReport /> : <ChannelSettlementReport config={WALMART_SETTLEMENT} />}
+      {channel === 'amazon' ? (
+        <ProfitSettlementReport />
+      ) : (
+        // key: switching channel starts a fresh screen (own filters, cards and currency)
+        <ChannelSettlementReport key={channel} config={channel === 'walmart' ? WALMART_SETTLEMENT : TIKTOK_SETTLEMENT} />
+      )}
     </>
   )
 }

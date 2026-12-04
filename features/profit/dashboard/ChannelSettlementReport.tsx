@@ -171,7 +171,7 @@ const ProductsTable: React.FC<{ rows: ChannelSettlementProduct[]; isLoading: boo
 }
 
 export const ChannelSettlementReport: React.FC<{ config: ChannelSettlementConfig }> = ({ config }) => {
-  const { currency } = config
+  const [currency, setCurrency] = useState(config.currencies[0])
   const format = money(currency)
 
   const [draftPresetId, setDraftPresetId] = useState<string>(tilePresets[2].id)
@@ -201,6 +201,7 @@ export const ChannelSettlementReport: React.FC<{ config: ChannelSettlementConfig
       : {
           marketplaces: [],
           channel: config.channel,
+          currency,
           ...(isCustom
             ? { startDate: appliedCustomRange?.startDate, endDate: appliedCustomRange?.endDate }
             : { periods: Array.from(new Set(preset.tiles.map((tile) => tile.apiPeriod as string))) }),
@@ -227,7 +228,7 @@ export const ChannelSettlementReport: React.FC<{ config: ChannelSettlementConfig
 
   const selected = cards.find((card) => card.id === selectedTileId) ?? cards[0]
   const { data: products = [], isFetching: productsFetching } = useGetChannelSettlementProductsQuery(
-    { channel: config.channel, startDate: selected.range.startDate, endDate: selected.range.endDate },
+    { channel: config.channel, currency, startDate: selected.range.startDate, endDate: selected.range.endDate },
     { skip: !selected?.range?.startDate },
   )
 
@@ -300,7 +301,20 @@ export const ChannelSettlementReport: React.FC<{ config: ChannelSettlementConfig
             <button onClick={apply} className="rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700">
               Apply Filters
             </button>
-            <span className="rounded bg-surface px-3 py-2 text-sm text-text-muted">{config.name} · {currency}</span>
+            {config.currencies.length > 1 ? (
+              <select
+                value={currency}
+                onChange={(event) => setCurrency(event.target.value)}
+                className="rounded border border-border bg-surface px-3 py-2 text-sm"
+                aria-label="Currency"
+              >
+                {config.currencies.map((code) => (
+                  <option key={code} value={code}>{code}</option>
+                ))}
+              </select>
+            ) : (
+              <span className="rounded bg-surface px-3 py-2 text-sm text-text-muted">{config.name} · {currency}</span>
+            )}
           </div>
           <p className="mt-2 text-xs text-text-muted">{config.note}</p>
           {stream.error && <p className="mt-2 text-sm text-danger-600">{stream.error}</p>}

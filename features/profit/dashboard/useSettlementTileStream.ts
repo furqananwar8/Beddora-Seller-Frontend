@@ -28,6 +28,7 @@ const urlOf = (params: SettlementTileStreamParams) => {
   if (params.channel) {
     const channelQuery = new URLSearchParams()
     if (params.periods?.length) channelQuery.set('periods', params.periods.join(','))
+    if (params.currency) channelQuery.set('currency', params.currency)
     if (params.startDate) channelQuery.set('startDate', params.startDate)
     if (params.endDate) channelQuery.set('endDate', params.endDate)
     return `${API_BASE_URL}/profit/settlement-report/channel/${params.channel}/summary/stream?${channelQuery}`

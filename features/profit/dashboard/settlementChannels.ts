@@ -3,7 +3,8 @@
 export interface ChannelSettlementConfig {
   channel: string
   name: string
-  currency: string
+  /** The currencies the report can be shown in; the first is the default. */
+  currencies: string[]
   /** Shown under the filters: what the data is and what it does not cover. */
   note: string
 }
@@ -11,6 +12,13 @@ export interface ChannelSettlementConfig {
 export const WALMART_SETTLEMENT: ChannelSettlementConfig = {
   channel: 'walmart',
   name: 'Walmart US',
-  currency: 'USD',
+  currencies: ['USD'],
   note: 'Walmart US, from Walmart\'s reconciliation report by posted date. Walmart.ca has no reconciliation feed, so it is not included. Ad spend is as settled; ACOS needs Walmart Connect\'s attributed sales.',
+}
+
+export const TIKTOK_SETTLEMENT: ChannelSettlementConfig = {
+  channel: 'tiktok',
+  name: 'TikTok Shop',
+  currencies: ['USD', 'CAD'],
+  note: "TikTok Shop, from TikTok's own settled statements (Finance API) by statement date (UTC, generated daily). Reserve held back by TikTok is not profit and shows in the reconciliation. Ad spend is what TikTok deducted at settlement; ACOS needs the Marketing API's attributed sales.",
 }
