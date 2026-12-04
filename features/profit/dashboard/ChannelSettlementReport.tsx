@@ -173,6 +173,8 @@ const ProductsTable: React.FC<{ rows: ChannelSettlementProduct[]; isLoading: boo
 export const ChannelSettlementReport: React.FC<{ config: ChannelSettlementConfig }> = ({ config }) => {
   const [currency, setCurrency] = useState(config.currencies[0])
   const format = money(currency)
+  // UTC statement dates match TikTok's Statements page; Pacific days match the other tiles
+  const [dayBasis, setDayBasis] = useState<'utc' | 'local'>('utc')
 
   const [draftPresetId, setDraftPresetId] = useState<string>(tilePresets[2].id)
   const [draftCustomRange, setDraftCustomRange] = useState<{ startDate: string; endDate: string } | null>(null)
@@ -202,6 +204,7 @@ export const ChannelSettlementReport: React.FC<{ config: ChannelSettlementConfig
           marketplaces: [],
           channel: config.channel,
           currency,
+          ...(config.dayBasisChoice ? { dayBasis } : {}),
           ...(isCustom
             ? { startDate: appliedCustomRange?.startDate, endDate: appliedCustomRange?.endDate }
             : { periods: Array.from(new Set(preset.tiles.map((tile) => tile.apiPeriod as string))) }),
@@ -228,7 +231,7 @@ export const ChannelSettlementReport: React.FC<{ config: ChannelSettlementConfig
 
   const selected = cards.find((card) => card.id === selectedTileId) ?? cards[0]
   const { data: products = [], isFetching: productsFetching } = useGetChannelSettlementProductsQuery(
-    { channel: config.channel, currency, startDate: selected.range.startDate, endDate: selected.range.endDate },
+    { channel: config.channel, currency, ...(config.dayBasisChoice ? { dayBasis } : {}), startDate: selected.range.startDate, endDate: selected.range.endDate },
     { skip: !selected?.range?.startDate },
   )
 
@@ -301,6 +304,20 @@ export const ChannelSettlementReport: React.FC<{ config: ChannelSettlementConfig
             <button onClick={apply} className="rounded bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700">
               Apply Filters
             </button>
+            {config.dayBasisChoice && (
+              <div className="inline-flex overflow-hidden rounded border border-border text-sm" role="group" aria-label="Day basis">
+                {(['utc', 'local'] as const).map((basis) => (
+                  <button
+                    key={basis}
+                    onClick={() => setDayBasis(basis)}
+                    className={`px-3 py-2 ${dayBasis === basis ? 'bg-primary-600 text-white' : 'bg-surface text-text-muted hover:text-text-primary'}`}
+                    title={basis === 'utc' ? 'Statement dates as TikTok shows them (00:00 UTC)' : 'Pacific days, like the other cards'}
+                  >
+                    {basis === 'utc' ? 'UTC days' : 'Pacific days'}
+                  </button>
+                ))}
+              </div>
+            )}
             {config.currencies.length > 1 ? (
               <select
                 value={currency}
