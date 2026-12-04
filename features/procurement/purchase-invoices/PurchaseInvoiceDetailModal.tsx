@@ -50,6 +50,7 @@ const Summary: React.FC<{ detail: PurchaseInvoiceDetail }> = ({ detail }) => {
       <span className="text-base">{formatCurrencyAmount(detail.currency, detail.amount)}</span>
       <span className="block text-xs font-normal text-text-muted">
         Items {formatMoney(detail.totals.invoice)} + expenses {formatMoney(detail.totals.expenses)}
+        {detail.refunds.length > 0 && <> − refund / return {formatMoney(Math.abs(detail.totals.refunds))}</>}
       </span>
     </Row>
     {['PAYMENT_PENDING', 'PARTIALLY_PAID', 'PAID'].includes(detail.status) && (
@@ -89,7 +90,28 @@ const Summary: React.FC<{ detail: PurchaseInvoiceDetail }> = ({ detail }) => {
   )
 }
 
-/** The invoiced items next to the PO, and the additional expenses: what the approver is approving. */
+/** One titled group of charges (additional expenses, or refunds / returns); nothing when it has no rows. */
+const ChargeRows: React.FC<{ title: string; rows: PurchaseInvoiceDetail['expenses'] }> = ({ title, rows }) =>
+  rows.length === 0 ? null : (
+    <>
+      <tr className="border-b border-border bg-secondary-50">
+        <th colSpan={4} className="py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-text-muted">
+          {title}
+        </th>
+      </tr>
+      {rows.map((row) => (
+        <tr key={`${title}-${row.id}`} className="border-b border-border/50">
+          <td className="py-1.5" colSpan={3}>
+            {row.name}
+            {row.remarks && <span className="text-text-muted"> · {row.remarks}</span>}
+          </td>
+          <td className="py-1.5 text-right tabular-nums font-medium">{formatMoney(row.amount)}</td>
+        </tr>
+      ))}
+    </>
+  )
+
+/** The invoiced items next to the PO, and the additional expenses and refunds: what the approver is approving. */
 const Contents: React.FC<{ detail: PurchaseInvoiceDetail }> = ({ detail }) => (
   <div className="overflow-x-auto">
     <table className="min-w-[520px] w-full text-sm">
@@ -117,15 +139,8 @@ const Contents: React.FC<{ detail: PurchaseInvoiceDetail }> = ({ detail }) => (
             <td className="py-1.5 text-right tabular-nums font-medium">{formatMoney(line.amount)}</td>
           </tr>
         ))}
-        {detail.expenses.map((expense) => (
-          <tr key={`expense-${expense.id}`} className="border-b border-border/50">
-            <td className="py-1.5" colSpan={3}>
-              {expense.name}
-              {expense.remarks && <span className="text-text-muted"> · {expense.remarks}</span>}
-            </td>
-            <td className="py-1.5 text-right tabular-nums font-medium">{formatMoney(expense.amount)}</td>
-          </tr>
-        ))}
+        <ChargeRows title="Additional expenses" rows={detail.expenses} />
+        <ChargeRows title="Refund / Return" rows={detail.refunds} />
         <tr className="font-semibold">
           <td className="py-2" colSpan={3}>
             Total

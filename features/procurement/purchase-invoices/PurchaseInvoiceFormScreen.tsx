@@ -41,7 +41,7 @@ import {
 } from '@/services/api/procurement.api'
 import { financeDocumentPath } from '@/features/finance/shared/downloadDocument'
 import { PURCHASE_INVOICES_URL, PURCHASE_INVOICE_STATUS_META, formatPoNo } from '../shared/poMeta'
-import { InvoiceExpensesSection } from './InvoiceExpensesSection'
+import { InvoiceExpensesSection, InvoiceTotalsSection } from './InvoiceExpensesSection'
 import { InvoiceItemsSection } from './InvoiceItemsSection'
 import { PoPackagingListsPanel } from '../shared/PoPackagingListsSection'
 import { PoPaymentsPanel } from './PoPaymentsPanel'
@@ -70,6 +70,7 @@ const toFormValues = (detail: PurchaseInvoiceDetail): PurchaseInvoiceFormValues 
   currency: detail.currency,
   lines: linesFromInvoice(detail),
   expenses: expensesFromInvoice(detail),
+  refunds: expensesFromInvoice(detail, true),
   remarks: detail.remarks ?? '',
 })
 
@@ -175,8 +176,10 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
     const options = { shouldValidate: true, shouldDirty: true }
     const line = getValues('lines').findIndex((row) => !row.costCenterId)
     const expense = getValues('expenses').findIndex((row) => !row.costCenterId)
+    const refund = getValues('refunds').findIndex((row) => !row.costCenterId)
     if (line !== -1) setValue(`lines.${line}.costCenterId`, value, options)
     else if (expense !== -1) setValue(`expenses.${expense}.costCenterId`, value, options)
+    else if (refund !== -1) setValue(`refunds.${refund}.costCenterId`, value, options)
     // `partner` is set by the hydration above, so this runs right after it
   }, [costCenterParam, partner, getValues, setValue])
 
@@ -188,7 +191,8 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
   const currency = watch('currency')
   const lines = useWatch({ control, name: 'lines' }) ?? []
   const expenses = useWatch({ control, name: 'expenses' }) ?? []
-  const totals = invoiceTotals({ lines, expenses })
+  const refunds = useWatch({ control, name: 'refunds' }) ?? []
+  const totals = invoiceTotals({ lines, expenses, refunds })
   const savedDocuments: FinanceDocument[] = detail?.documents ?? []
   const shownDocuments = isNew && !savedId ? (carried ?? []) : savedDocuments
 
@@ -338,7 +342,9 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
           costCenters={costCenterSource}
         />
 
-        <InvoiceExpensesSection control={control} register={register} errors={errors} currency={currency} costCenters={costCenterSource} />
+        <InvoiceExpensesSection control={control} register={register} errors={errors} costCenters={costCenterSource} />
+        <InvoiceExpensesSection kind="refunds" control={control} register={register} errors={errors} costCenters={costCenterSource} />
+        <InvoiceTotalsSection control={control} currency={currency} />
 
         {po && <PoPackagingListsPanel purchaseOrderId={po.id} poNo={po.poNo} />}
 

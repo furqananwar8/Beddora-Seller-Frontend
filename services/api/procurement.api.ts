@@ -545,10 +545,12 @@ export interface PurchaseInvoiceExpense {
 export interface PurchaseInvoiceDetail extends Omit<PurchaseInvoiceListItem, 'partner' | 'can'> {
   lines: PurchaseInvoiceLine[]
   expenses: PurchaseInvoiceExpense[]
+  /** Refunds / returns: charges with a negative amount, listed apart from the expenses. */
+  refunds: PurchaseInvoiceExpense[]
   /** The PO's packaging lists (tentative and final), with per-SKU units. */
   packagingLists: PoPackagingListSummary[]
-  /** `amount` = invoice + expenses. */
-  totals: { po: number; invoice: number; expenses: number; amount: number }
+  /** `amount` = invoice + expenses + refunds (refunds is negative). */
+  totals: { po: number; invoice: number; expenses: number; refunds: number; amount: number }
   /** What its payment requests have paid so far. */
   payment: {
     paid: number

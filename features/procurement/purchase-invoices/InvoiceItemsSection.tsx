@@ -9,7 +9,7 @@ import { CostCenterField, type CostCenterSource } from '@/features/finance/share
 import { FormSection as Section } from '@/features/finance/shared/FormSection'
 import { formatMoney } from '@/features/finance/shared/format'
 import { cn } from '@/utils/cn'
-import { InvoiceLineValues, PurchaseInvoiceFormValues, invoiceTotals, lineAmount, poLineAmount } from './schema'
+import { InvoiceLineValues, PurchaseInvoiceFormValues, invoiceTotals, lineAmount, poLineAmount, registerNumber } from './schema'
 
 interface InvoiceItemsSectionProps {
   control: Control<PurchaseInvoiceFormValues>
@@ -77,7 +77,7 @@ const PurchaseOrderTable: React.FC<{ lines: InvoiceLineValues[]; poNo: string; c
           <span className={cn(NUM, 'text-sm')}>{formatMoney(poLineAmount(line))}</span>
         </div>
       ))}
-      <Total cols={PO_COLS} value={invoiceTotals({ lines, expenses: [] }).po} label={`Total (${currency || '—'})`} />
+      <Total cols={PO_COLS} value={invoiceTotals({ lines, expenses: [], refunds: [] }).po} label={`Total (${currency || '—'})`} />
     </div>
   </div>
 )
@@ -90,7 +90,7 @@ export const InvoiceItemsSection: React.FC<InvoiceItemsSectionProps> = ({ contro
   const [showPo, setShowPo] = useState(false)
   const { fields } = useFieldArray({ control, name: 'lines', keyName: 'key' })
   const lines = useWatch({ control, name: 'lines' }) ?? []
-  const totals = invoiceTotals({ lines, expenses: [] })
+  const totals = invoiceTotals({ lines, expenses: [], refunds: [] })
   const rowError = (index: number) => errors.lines?.[index]?.units?.message ?? errors.lines?.[index]?.unitPrice?.message ?? errors.lines?.[index]?.costCenterId?.message
 
   return (
@@ -113,8 +113,8 @@ export const InvoiceItemsSection: React.FC<InvoiceItemsSectionProps> = ({ contro
                   <span className="pt-2">
                     <ItemName line={field} />
                   </span>
-                  <Input aria-label={`Invoiced quantity of ${field.ref}`} inputMode="numeric" autoComplete="off" className="h-9 rounded-lg text-right" {...register(`lines.${index}.units`)} />
-                  <Input aria-label={`Invoiced rate of ${field.ref}`} inputMode="decimal" autoComplete="off" className="h-9 rounded-lg text-right" {...register(`lines.${index}.unitPrice`)} />
+                  <Input aria-label={`Invoiced quantity of ${field.ref}`} inputMode="numeric" autoComplete="off" className="h-9 rounded-lg text-right" {...registerNumber(register, `lines.${index}.units`, false)} />
+                  <Input aria-label={`Invoiced rate of ${field.ref}`} inputMode="decimal" autoComplete="off" className="h-9 rounded-lg text-right" {...registerNumber(register, `lines.${index}.unitPrice`)} />
                   <span className={cn(NUM, 'pt-2 text-sm font-medium')}>{formatMoney(lineAmount(line))}</span>
                   <CostCenterField control={control} name={`lines.${index}.costCenterId`} id={`lines.${index}.costCenterId`} {...costCenters} />
                 </div>

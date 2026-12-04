@@ -1,3 +1,5 @@
+import type { ChangeEvent } from 'react'
+import type { Path, UseFormRegister } from 'react-hook-form'
 import { z } from 'zod'
 import { parseAmount } from '@/features/finance/payment-requests/schema'
 import type { PurchaseInvoiceBody, PurchaseInvoiceDetail, PurchaseOrderDetail } from '@/services/api/procurement.api'
@@ -8,7 +10,25 @@ export const MAX_EXPENSES = 20
 /** The expense (L4 cost center) a row is booked to. */
 const costCenterId = z.string().min(1, 'Choose an expense')
 
-const isMoney = (value: string) => value.trim() !== '' && Number.isFinite(parseAmount(value)) && parseAmount(value) >= 0
+const isMoney = (value: string) => /^\d+(\.\d+)?$/.test(value.trim())
+
+/** Digits only, plus one decimal point with at most two decimals when `decimals`. */
+const cleanNumber = (value: string, decimals: boolean) => {
+  const [whole, ...rest] = value.replace(decimals ? /[^\d.]/g : /\D/g, '').split('.')
+  return rest.length ? `${whole}.${rest.join('').slice(0, 2)}` : whole
+}
+
+/** `register` for a number field that cannot take anything but digits (and, for amounts, one decimal point): typing or pasting a sign, a letter or "e" is dropped. */
+export const registerNumber = (register: UseFormRegister<PurchaseInvoiceFormValues>, name: Path<PurchaseInvoiceFormValues>, decimals = true) => {
+  const field = register(name)
+  return {
+    ...field,
+    onChange: (event: ChangeEvent<HTMLInputElement>) => {
+      event.target.value = cleanNumber(event.target.value, decimals)
+      return field.onChange(event)
+    },
+  }
+}
 
 /** One PO SKU: the PO's quantity and rate are shown for reference, the invoiced ones are typed. */
 const lineSchema = z.object({
@@ -32,6 +52,14 @@ const expenseSchema = z.object({
   costCenterId,
 })
 
+/** A refund / return: typed as a plain amount, always shown and saved as negative and taken off the invoice total. */
+const refundSchema = expenseSchema.extend({
+  amount: z
+    .string()
+    .refine(isMoney, 'Enter an amount')
+    .refine((value) => parseAmount(value) !== 0, 'Must not be zero'),
+})
+
 export type InvoiceLineValues = z.infer<typeof lineSchema>
 export type InvoiceExpenseValues = z.infer<typeof expenseSchema>
 
@@ -46,6 +74,7 @@ export const purchaseInvoiceSchema = z
     remarks: z.string().trim().max(1000, 'Keep it under 1000 characters'),
     lines: z.array(lineSchema).min(1, 'The purchase order has no items'),
     expenses: z.array(expenseSchema).max(MAX_EXPENSES, `Up to ${MAX_EXPENSES} additional expenses`),
+    refunds: z.array(refundSchema).max(MAX_EXPENSES, `Up to ${MAX_EXPENSES} refunds / returns`),
   })
   .refine((values) => invoiceTotals(values).amount > 0, { path: ['lines'], message: 'The invoice total must be greater than zero' })
 
@@ -62,6 +91,7 @@ export const emptyFormValues: PurchaseInvoiceFormValues = {
   remarks: '',
   lines: [],
   expenses: [],
+  refunds: [],
 }
 
 const round = (value: number) => Math.round(value * 100) / 100
@@ -72,11 +102,12 @@ export const lineAmount = (line: Pick<InvoiceLineValues, 'units' | 'unitPrice'>)
 export const poLineAmount = (line: Pick<InvoiceLineValues, 'poUnits' | 'poUnitPrice'>) => round(line.poUnits * line.poUnitPrice)
 
 /** PO total, invoiced goods, expenses and the invoice amount (goods + expenses), as the server works it out. */
-export function invoiceTotals(values: { lines: InvoiceLineValues[]; expenses: InvoiceExpenseValues[] }) {
+export function invoiceTotals(values: { lines: InvoiceLineValues[]; expenses: InvoiceExpenseValues[]; refunds: InvoiceExpenseValues[] }) {
   const po = round(values.lines.reduce((sum, line) => sum + poLineAmount(line), 0))
   const invoice = round(values.lines.reduce((sum, line) => sum + lineAmount(line), 0))
   const expenses = round(values.expenses.reduce((sum, expense) => sum + number(expense.amount), 0))
-  return { po, invoice, expenses, amount: round(invoice + expenses) }
+  const refunds = 0 - round(values.refunds.reduce((sum, refund) => sum + Math.abs(number(refund.amount)), 0))
+  return { po, invoice, expenses, refunds, amount: round(invoice + expenses + refunds) }
 }
 
 /** A new invoice starts as the PO: every SKU at the ordered quantity and rate. */
@@ -107,8 +138,9 @@ export const linesFromInvoice = (detail: PurchaseInvoiceDetail): InvoiceLineValu
     costCenterId: costCenterOf(line, detail.costCenter),
   }))
 
-export const expensesFromInvoice = (detail: PurchaseInvoiceDetail): InvoiceExpenseValues[] =>
-  detail.expenses.map((expense) => ({ name: expense.name, remarks: expense.remarks ?? '', amount: String(expense.amount), costCenterId: costCenterOf(expense, detail.costCenter) }))
+/** The saved additional expenses, or (`refunds`) the refunds / returns, which the form shows as plain amounts. */
+export const expensesFromInvoice = (detail: PurchaseInvoiceDetail, refunds = false): InvoiceExpenseValues[] =>
+  (refunds ? detail.refunds : detail.expenses).map((expense) => ({ name: expense.name, remarks: expense.remarks ?? '', amount: String(refunds ? Math.abs(expense.amount) : expense.amount), costCenterId: costCenterOf(expense, detail.costCenter) }))
 
 /** JSON body for PATCH (and, as form fields, for POST). */
 export function toUpdateBody(values: PurchaseInvoiceFormValues): Omit<PurchaseInvoiceBody, 'carriedDocumentIds'> {
@@ -120,12 +152,10 @@ export function toUpdateBody(values: PurchaseInvoiceFormValues): Omit<PurchaseIn
     currency: values.currency,
     remarks: values.remarks.trim() || null,
     lines: values.lines.map((line) => ({ productId: line.productId, units: Number(line.units), unitPrice: parseAmount(line.unitPrice), costCenterId: Number(line.costCenterId) })),
-    expenses: values.expenses.map((expense) => ({
-      name: expense.name.trim(),
-      remarks: expense.remarks.trim() || null,
-      amount: parseAmount(expense.amount),
-      costCenterId: Number(expense.costCenterId),
-    })),
+    expenses: [
+      ...values.expenses.map((expense) => ({ expense, amount: parseAmount(expense.amount) })),
+      ...values.refunds.map((refund) => ({ expense: refund, amount: -Math.abs(parseAmount(refund.amount)) })),
+    ].map(({ expense, amount }) => ({ name: expense.name.trim(), remarks: expense.remarks.trim() || null, amount, costCenterId: Number(expense.costCenterId) })),
   }
 }
 
