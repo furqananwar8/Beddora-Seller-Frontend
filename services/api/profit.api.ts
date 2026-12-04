@@ -277,6 +277,24 @@ export interface ProfitSummaryResponse {
   data: ProfitSummary
 }
 
+export interface ChannelSettlementProduct {
+  sku: string
+  title: string
+  imageUrl: string | null
+  itemId: string
+  orders: number
+  units: number
+  refunds: number
+  sales: number
+  promo: number
+  ads: number
+  refundAmount: number
+  fees: number
+  cogs: number | null
+  netProfit: number
+  accountLevel?: boolean
+}
+
 export interface ProductBreakdownResponse {
   success: boolean
   data: ProductProfitBreakdown[]
@@ -668,6 +686,20 @@ export const profitApi = baseApi.injectEndpoints({
       keepUnusedDataFor: 180,
     }),
 
+    // Settlement report of a non-Amazon channel (Walmart US): its products, from the channel's own settled data
+    getChannelSettlementProducts: builder.query<
+      ChannelSettlementProduct[],
+      { channel: string; startDate: string; endDate: string }
+    >({
+      query: ({ channel, ...params }) => ({
+        url: `/profit/settlement-report/channel/${channel}/products`,
+        params,
+      }),
+      transformResponse: (response: { data: ChannelSettlementProduct[] }) => response.data,
+      providesTags: ['Profit'],
+      keepUnusedDataFor: 180,
+    }),
+
     // ============================================================
     // PROFIT BY MARKETPLACE
     // ============================================================
@@ -945,6 +977,7 @@ export const profitApi = baseApi.injectEndpoints({
 export const {
   useGetSettlementReportSummaryQuery,
   useGetSettlementReportProductsQuery,
+  useGetChannelSettlementProductsQuery,
   useGetProfitSummaryQuery,
   useGetCompareSalesQuery,
   useGetProfitByProductQuery,
