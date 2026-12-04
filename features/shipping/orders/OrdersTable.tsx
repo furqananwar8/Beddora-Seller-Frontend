@@ -11,6 +11,7 @@ import { cn } from '@/utils/cn'
 import { Spinner } from '@/design-system/loaders'
 import { Tooltip } from '@/design-system/tooltips'
 import { ChannelBadge } from '../shared/ChannelBadge'
+import { SkuHistoryButton } from '../shared/SkuHistoryButton'
 import { canBulkBook, isSelectable, orderKey, saveBulkOrders, unitsLeft } from './bulk/bulkSelection'
 import { CarrierPageLink, TrackingNumber } from '../shared/TrackingNumber'
 import { bookingHref, BULK_BOOK_HREF, draftHref, FULFILLMENT_META, money, shortDateTime, STATUS_TONE } from '../shippingMeta'
@@ -69,6 +70,7 @@ const Skus: React.FC<{ lines: ChannelOrderListItem['lines']; channel: string; ma
           {lines.length > 1 && <span className="text-text-muted"> …</span>}
         </a>
       )}
+      {lines.map((line) => <SkuHistoryButton key={line.lineNumber} sku={line.sku} history={line.skuHistory} />)}
       {!manual &&
         (mapped.length ? (
           <a href={`/dashboard/inventory/warehouse-inventory?${new URLSearchParams({ search: mapped[0] })}`} target="_blank" rel="noopener noreferrer" className={cn(SKU_LINK, 'text-text-muted')} title="Open in warehouse inventory">

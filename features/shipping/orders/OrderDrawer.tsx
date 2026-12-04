@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { StatusBadge } from '@/components/status-badge/StatusBadge'
 import { useGetChannelOrderQuery } from '@/services/api/shipping.api'
 import { ChannelBadge } from '../shared/ChannelBadge'
+import { SkuHistoryButton } from '../shared/SkuHistoryButton'
 import { ChannelSyncNotice } from '../shared/ChannelSyncNotice'
 import { ProviderLogo } from '../shared/ProviderLogo'
 import { DrawerDetail as Detail, DrawerDetails, DrawerSection as Section, SideDrawer } from '../shared/SideDrawer'
@@ -148,7 +149,10 @@ const OrderItems: React.FC<{ order: ChannelOrderListItem }> = ({ order }) => (
           <tr key={line.lineNumber} className="border-t border-border align-top">
             {/* globals.css caps table cells at 300px (200px with whitespace-nowrap): this one shows the full name */}
             <td className="!max-w-none py-2 pr-6">
-              <span className="block whitespace-nowrap font-mono text-xs">{line.sku}</span>
+              <span className="block whitespace-nowrap font-mono text-xs">
+                {line.sku}
+                <SkuHistoryButton sku={line.sku} history={line.skuHistory} />
+              </span>
               {line.productName && <span className="block whitespace-nowrap text-xs text-text-muted">{line.productName}</span>}
             </td>
             <td className={`${NUM} pl-3`}>{line.quantity}</td>

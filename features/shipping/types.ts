@@ -360,6 +360,15 @@ export interface ChannelOrderLine {
   status: string
   /** Internal SKUs this channel SKU is mapped to; empty when it isn't mapped. Absent on manual shipments. */
   mappedSkus?: string[]
+  /** Earlier SKUs of this line, oldest first: the seller changed the SKU on the channel while the order was still to book. */
+  skuHistory?: LineSkuChange[]
+}
+
+export interface LineSkuChange {
+  lineNumber: string
+  fromSku: string
+  toSku: string
+  changedAt: string
 }
 
 /** What an order's total is made of. Discounts are negative; tax is null when the channel doesn't report it. */
