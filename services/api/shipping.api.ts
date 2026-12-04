@@ -52,6 +52,11 @@ export const shippingApi = baseApi.injectEndpoints({
       query: ({ search, limit = 20 }) => ({ url: '/shipping/products', params: { search: search || undefined, limit } }),
       transformResponse: (response: Envelope<ShippingProduct[]>) => unwrap(response),
     }),
+    /** Keeps the box size typed while booking on a product that had none (only what the product lacks is filled). */
+    rememberProductPackage: builder.mutation<{ saved: string[] }, { id: number; size: { lengthCm: number; widthCm: number; heightCm: number; weightKg: number } }>({
+      query: ({ id, size }) => ({ url: `/shipping/products/${id}/package`, method: 'PATCH', body: size }),
+      transformResponse: (response: Envelope<{ saved: string[] }>) => unwrap(response),
+    }),
     getShipments: builder.query<Page<ParcelShipmentListItem>, ShipmentListParams>({
       query: ({ search, providers, statuses, ...params }) => ({
         url: '/shipping/shipments',
@@ -161,6 +166,7 @@ export const {
   useGetShipFromOptionsQuery,
   useGetHsCodesQuery,
   useSearchShippingProductsQuery,
+  useRememberProductPackageMutation,
   useGetShipmentsQuery,
   useGetShipmentSummaryQuery,
   useGetShipmentQuery,

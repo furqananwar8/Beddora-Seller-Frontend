@@ -9,6 +9,7 @@ import { SearchableSelect } from '@/components/searchable-select/SearchableSelec
 import { SegmentedToggle } from '@/components/segmented-toggle/SegmentedToggle'
 import { StatusBadge } from '@/components/status-badge/StatusBadge'
 import { Alert } from '@/design-system/alerts'
+import { ConfirmDialog } from '@/components/confirm-dialog/ConfirmDialog'
 import { Button } from '@/design-system/buttons'
 import { Spinner } from '@/design-system/loaders'
 import { Modal } from '@/design-system/modals'
@@ -370,6 +371,10 @@ const inlineFix = ({ prepared, blocked, free }: OrderRow, shipFrom: ShipFromOpti
 
 const ReviewStep: React.FC<{ bulk: BulkBook; onNext: () => void }> = ({ bulk, onNext }) => {
   const { shipFrom, addresses, defaults } = bulk
+  // Orders with a problem are not carried to the next screen: moving on asks first, naming each and what is wrong
+  // (an order with some bookings sized and others not still sends the sized ones, so only orders with none going on are named)
+  const leftOut = bulk.orders.filter((order) => order.prepared?.problem && !bulk.ready.some((row) => row.orderKey === order.key))
+  const [confirmingLeftOut, setConfirmingLeftOut] = useState(false)
   // Package sizes are shown under every order; this holds the ones the user folded away
   const [folded, setFolded] = useState<Set<string>>(new Set())
   const [fixing, setFixing] = useState<{ order: OrderRow; kind: FixKind } | null>(null)
@@ -589,10 +594,30 @@ const ReviewStep: React.FC<{ bulk: BulkBook; onNext: () => void }> = ({ bulk, on
         <Link href={ORDERS_LIST_HREF} className="ds-button ds-button-outline ds-button-md">
           Cancel
         </Link>
-        <Button disabled={bulk.ready.length === 0 || bulk.loading} onClick={onNext}>
+        <Button disabled={bulk.ready.length === 0 || bulk.loading} onClick={() => (leftOut.length > 0 ? setConfirmingLeftOut(true) : onNext())}>
           Get rates for {bulk.ready.length} booking{bulk.ready.length === 1 ? '' : 's'}
         </Button>
       </Footer>
+
+      <ConfirmDialog
+        isOpen={confirmingLeftOut}
+        title={`${leftOut.length} order${leftOut.length === 1 ? '' : 's'} will be left out`}
+        confirmLabel={`Continue without ${leftOut.length === 1 ? 'it' : 'them'}`}
+        onConfirm={() => {
+          setConfirmingLeftOut(false)
+          onNext()
+        }}
+        onClose={() => setConfirmingLeftOut(false)}
+      >
+        <p className="mb-2 text-sm text-text-secondary">These have a problem, so they do not move on to the rates. Close this to fix them, or continue without them.</p>
+        <ul className="max-h-56 space-y-1 overflow-y-auto text-sm">
+          {leftOut.map((order) => (
+            <li key={order.key}>
+              <b>{order.ref.orderId}</b>: {order.prepared?.problem}
+            </li>
+          ))}
+        </ul>
+      </ConfirmDialog>
     </div>
   )
 }
@@ -1006,7 +1031,10 @@ export const BulkBookScreen: React.FC = () => {
 
   const go = async (next: Phase) => {
     setPhase(next)
-    if (next === 1) await bulk.getRates()
+    if (next === 1) {
+      void bulk.rememberProductSizes()
+      await bulk.getRates()
+    }
     if (next === 3) await bulk.book()
   }
 

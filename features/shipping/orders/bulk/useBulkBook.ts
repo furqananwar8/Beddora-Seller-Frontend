@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRealtime } from '@/components/realtime/RealtimeProvider'
-import { apiErrorMessage } from '@/hooks/useApiFeedback'
+import { apiErrorMessage, useApiFeedback } from '@/hooks/useApiFeedback'
+import { convertLength, convertWeight } from '@/features/procurement/shared/units'
 import { baseApi } from '@/services/api/baseApi'
-import { shippingApi, useGetShippingConfigQuery, useGetShipFromOptionsQuery, useLazyGetChannelOrderQuery, useStartBookingMutation } from '@/services/api/shipping.api'
+import { shippingApi, useGetShippingConfigQuery, useGetShipFromOptionsQuery, useLazyGetChannelOrderQuery, useRememberProductPackageMutation, useStartBookingMutation } from '@/services/api/shipping.api'
 import { useAppDispatch } from '@/store/hooks'
 import { defaultShipFrom } from '../../create/AddressStep'
 import { rateIsFresh } from './bulkRates'
@@ -12,11 +13,11 @@ import { bulkJobKeys } from '../../bookingAnnounce'
 import { sortRates, tagRates } from '../../create/rateRanking'
 import { streamRates } from '../../useRateStream'
 import type { BookingJobDto, ChannelOrderDetail, ChannelOrderRef, Rate, ShipAddress } from '../../types'
-import type { UnitSystem } from '../../create/shipmentForm'
+import { numberOf, UNITS, type UnitSystem } from '../../create/shipmentForm'
 import { chunkUnits, defaultPlan, detailForUnits, freeUnitNos, planGroups, unitIsMapped, type BookingPlan } from '../orderUnits'
 import { loadBulkOrders, orderKey } from './bulkSelection'
 import { runPool } from './pool'
-import { prepareOrder, unitPackage, type PackageText, type PreparedOrder, type ShipmentDefaults } from './prepareOrder'
+import { hasNoSize, prepareOrder, unitPackage, type PackageText, type PreparedOrder, type ShipmentDefaults } from './prepareOrder'
 
 /** Orders loaded, quoted and booked this many at a time. */
 const LOAD_AT_ONCE = 4
@@ -135,6 +136,8 @@ export function useBulkBook() {
   const dispatch = useAppDispatch()
   const [loadOrder] = useLazyGetChannelOrderQuery()
   const [startBooking] = useStartBookingMutation()
+  const [rememberPackage] = useRememberProductPackageMutation()
+  const { success } = useApiFeedback()
   const { data: addresses = [], isLoading: loadingAddresses } = useGetShipFromOptionsQuery()
   const { data: config } = useGetShippingConfigQuery()
 
@@ -213,13 +216,22 @@ export function useBulkBook() {
         // The user's plan wins; it only plans quantities that are still free (not booked elsewhere meanwhile)
         const chosen = planOf[key]
         const groups = chosen && detail ? planGroups(chosen, detail.units, free) : chunkUnits(free, split)
+        // The size typed for every booking of this order (one box each, or one per quantity), if all are typed: the first one stands for the order
+        const typedPackage = (planned: number[][]): PackageText | undefined => {
+          const sizes = planned.map((unitNos, index) => {
+            const bookingKey = `${key}#${index + 1}`
+            return eachPkg[bookingKey] && unitNos.length > 1 ? unitPkg[`${bookingKey}:${unitNos[0]}`] && unitNos.every((unitNo) => unitPkg[`${bookingKey}:${unitNo}`]) ? unitPkg[`${bookingKey}:${unitNos[0]}`] : undefined : pkgOf[bookingKey]
+          })
+          return sizes.length > 0 && sizes.every(Boolean) ? sizes[0] : undefined
+        }
         return {
           key,
           ref,
           detail,
           loadError: details[key]?.error ?? null,
           // checked over what can be booked; an order with nothing mappable is checked as it is, so its problem is named
-          prepared: detail ? prepareOrder(detailForUnits(detail, free.length ? free : blocked), shipFrom, defaults, pkgOfOrder[key]) : null,
+          // A size typed on every booking card of the order counts as the order's size, so the order is not sent back to the Fix dialog for it
+          prepared: detail ? prepareOrder(detailForUnits(detail, free.length ? free : blocked), shipFrom, defaults, pkgOfOrder[key] ?? typedPackage(groups)) : null,
           free,
           blocked,
           split,
@@ -230,8 +242,31 @@ export function useBulkBook() {
           bookings: groups.length,
         }
       }),
-    [refs, details, shipToOf, customsOf, pkgOfOrder, splitOf, splitAll, planOf, shipFrom, defaults]
+    [refs, details, shipToOf, customsOf, pkgOfOrder, pkgOf, eachPkg, unitPkg, splitOf, splitAll, planOf, shipFrom, defaults]
   )
+
+  /**
+   * A booking of one unit of one product is that product's packed size: when the product had none, what was typed is kept on it
+   * so the next booking starts from it. Bookings of several units say nothing about one unit's size, so they are not saved.
+   */
+  const rememberProductSizes = useCallback(async () => {
+    const saved = new Map<number, string>()
+    for (const row of latest.current.plan) {
+      if (!row.prepared) continue
+      const { values } = row.prepared
+      const only = values.products.length === 1 ? values.products[0].product : null
+      if (!only || row.unitNos.length !== 1 || row.packagesEach || !hasNoSize(only) || saved.has(only.id)) continue
+      const unit = UNITS[values.units]
+      const [length, width, height, weight] = [values.pkg.length, values.pkg.width, values.pkg.height, values.pkg.weight].map((text) => numberOf(text))
+      if (!length || !width || !height || !weight) continue
+      saved.set(only.id, only.sku || only.name)
+      void rememberPackage({
+        id: only.id,
+        size: { lengthCm: convertLength(length, unit.length, 'CM'), widthCm: convertLength(width, unit.length, 'CM'), heightCm: convertLength(height, unit.length, 'CM'), weightKg: convertWeight(weight, unit.weight, 'KG') },
+      })
+    }
+    if (saved.size) success(`Box size saved on ${[...saved.values()].join(', ')} for next time`)
+  }, [rememberPackage, success])
 
   /** Uses this package for the order's bookings (their old quotes no longer match it). */
   const setOrderPackage = useCallback((key: string, pkg: PackageText) => {
@@ -564,6 +599,7 @@ export function useBulkBook() {
     toggleResidential,
     setCustoms,
     setOrderPackage,
+    rememberProductSizes,
     getRates,
     selectRate,
     book,

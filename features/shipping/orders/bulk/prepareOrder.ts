@@ -1,9 +1,12 @@
 import { isCrossBorder, toShipmentRequest } from '../../create/shipmentRequest'
 import { numberOf, packageText } from '../../create/shipmentForm'
 import { shipmentSchema, type ShipmentFormValues } from '../../create/shipmentSchema'
-import type { ChannelOrderDetail, Incoterm, ShipFromOption, ShipmentRequest } from '../../types'
+import type { ChannelOrderDetail, Incoterm, ShipFromOption, ShipmentRequest, ShippingProduct } from '../../types'
 import { unmappedLines, valuesFromOrder } from '../orderDraft'
 import { detailForUnits } from '../orderUnits'
+
+/** A product with no length, width, height or weight on record: a parcel cannot be sized from it. */
+export const hasNoSize = (product: ShippingProduct): boolean => [product.length, product.width, product.height, product.weight].some((value) => value === null)
 
 /** A booking's package as typed: length, width, height, weight. */
 export type PackageText = ShipmentFormValues['pkg']
@@ -65,6 +68,7 @@ export function prepareOrder(detail: ChannelOrderDetail, shipFrom: ShipFromOptio
     pkg: !has((path) => path[0] === 'pkg') && (packages ?? []).every((one) => [one.length, one.width, one.height, one.weight].every((value) => (numberOf(value) ?? 0) > 0)),
     customs: !has((path) => path[0] === 'products' && path[2] === 'customs'),
   }
+  const missingSizeNames = values.products.filter(({ product }) => hasNoSize(product)).map(({ product }) => product.sku || product.name)
   const problem = !shipFrom
     ? 'Pick a ship-from'
     : shipFrom.missing.length
@@ -80,7 +84,9 @@ export function prepareOrder(detail: ChannelOrderDetail, shipFrom: ShipFromOptio
             : !checks.customs
               ? 'Customs incomplete (HS code or origin)'
               : !checks.pkg
-                ? 'Package size or weight missing'
+                ? missingSizeNames.length
+                  ? `Product dimensions missing for ${missingSizeNames.join(', ')}: enter the box size (it is saved on the product)`
+                  : 'Package size or weight missing'
                 : packages && packages.length > MAX_PACKAGES
                   ? `At most ${MAX_PACKAGES} packages in one booking`
                   : !parsed.success
