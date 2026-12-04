@@ -3,6 +3,7 @@
 import React from 'react'
 import Link from 'next/link'
 import { MarketplaceFlag } from '@/components/marketplace-flag/MarketPlaceFlag'
+import { CopyButton } from '@/components/copy-button/CopyButton'
 import type { PoDestination } from '@/services/api/procurement.api'
 import { DESTINATION_LABEL } from '../../shared/poMeta'
 import { CONTAINER_ROUTES } from '../routes'
@@ -22,8 +23,12 @@ export const ContainerCell: React.FC<ContainerCellProps> = ({ container, detail 
       <Link href={CONTAINER_ROUTES.detail(container.id)} className="whitespace-nowrap font-mono text-sm font-semibold text-text-primary underline-offset-2 hover:underline">
         {container.containerNumber ?? 'No number yet'}
       </Link>
+      {container.containerNumber && <CopyButton value={container.containerNumber} label="Container number" />}
     </div>
-    <p className="whitespace-nowrap font-mono text-[11px] text-text-muted">{container.containerNo}</p>
+    <p className="flex items-center gap-1 whitespace-nowrap font-mono text-[11px] text-text-muted">
+      {container.containerNo}
+      <CopyButton value={container.containerNo} label="Container reference" />
+    </p>
     <p className="whitespace-nowrap text-xs text-text-muted">{detail}</p>
   </div>
 )

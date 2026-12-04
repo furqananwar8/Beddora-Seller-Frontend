@@ -7,6 +7,7 @@ import type { WarehouseEntryKind, WarehouseInventoryReport, WarehouseInventoryRo
 import { cn } from '@/utils/cn'
 import { useColumnResize } from '@/hooks/useColumnResize'
 import { ColumnResizeHandle, columnWidthStyle, fillRemainingWidth } from '@/components/column-resize-handle/ColumnResizeHandle'
+import { CopyButton } from '@/components/copy-button/CopyButton'
 import { FIGURE_COLUMNS, FigureColumn, headerGroups, PLACE_TONE, TONE_CLASSES } from './warehouseInventoryFilters'
 
 /** The colour classes of a column's place (our warehouse, 3PL, platform); none for the ungrouped columns. */
@@ -104,7 +105,10 @@ export const WarehouseInventoryTable: React.FC<WarehouseInventoryTableProps> = (
                   <TableCell className={cn(STICKY, CELL)} style={skuStyle}>
                     {/* w-0 + min-w-full: fills the cell without its single-line SKU counting toward how narrow the column can get */}
                     <div className="w-0 min-w-full overflow-hidden">
-                      <div className="truncate font-semibold text-text-primary" title={row.product.sku}>{row.product.sku}</div>
+                      <div className="flex items-center gap-1">
+                        <span className="truncate font-semibold text-text-primary" title={row.product.sku}>{row.product.sku}</span>
+                        <CopyButton value={row.product.sku} label="SKU" />
+                      </div>
                       <div className="line-clamp-2 break-words text-xs text-text-muted">{row.product.name}</div>
                     </div>
                   </TableCell>

@@ -1,10 +1,15 @@
 import React from 'react'
 import { cn } from '@/utils/cn'
+import { CopyButton } from '@/components/copy-button/CopyButton'
 
 interface NewTabLinkProps {
   href: string
   title?: string
   className?: string
+  /** Shows a copy icon after a text link (an ID, SKU or number to copy). On by default; pass false where it would crowd the cell. */
+  copy?: boolean
+  /** Names what is copied in the toast, e.g. "SKU". */
+  copyLabel?: string
   children: React.ReactNode
 }
 
@@ -12,7 +17,8 @@ interface NewTabLinkProps {
  * A link that always opens in a new browser tab and leaves the current page (and any open modal or row click handler) as it is.
  * It is a plain anchor, so it also works with middle click and "copy link".
  */
-export const NewTabLink: React.FC<NewTabLinkProps> = ({ href, title = 'Opens in a new tab', className, children }) => (
+export const NewTabLink: React.FC<NewTabLinkProps> = ({ href, title = 'Opens in a new tab', className, copy = true, copyLabel = 'Text', children }) => {
+  const link = (
   <a
     href={href}
     target="_blank"
@@ -26,4 +32,12 @@ export const NewTabLink: React.FC<NewTabLinkProps> = ({ href, title = 'Opens in 
   >
     {children}
   </a>
-)
+  )
+  if (!copy || (typeof children !== 'string' && typeof children !== 'number')) return link
+  return (
+    <span className="inline-flex items-center gap-1">
+      {link}
+      <CopyButton value={String(children)} label={copyLabel} />
+    </span>
+  )
+}

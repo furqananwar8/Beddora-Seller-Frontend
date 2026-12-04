@@ -15,6 +15,7 @@ import { ExpandToggle, useExpandedRows } from '../shared/ProductSpecs'
 import { ArdCell } from './ArdCell'
 import { PoBatchesPanel } from './PoBatchesPanel'
 import { ProductionDateCell } from './ProductionDateCell'
+import { CopyButton } from '@/components/copy-button/CopyButton'
 import { DESTINATION_LABEL, EtdBadge, OpenBadge, PaymentBadge, PoStatusBadge, canMarkReadyToShip, canRequestPayment, isApprovedPo } from '../shared/poMeta'
 
 const CELL = 'text-center align-middle'
@@ -190,7 +191,10 @@ export const PurchaseOrdersTable: React.FC<PurchaseOrdersTableProps> = ({ rows, 
               {isApprovedPo(row) && <ExpandToggle expanded={isExpanded(row.id)} onToggle={() => toggle(row.id)} label={`batches of ${row.poNo}`} />}
             </TableCell>
             <TableCell className={cn(CELL, PINNED_CELL, 'font-semibold text-text-primary')} style={pinned(poLeft, poColumn.width)}>
-              {row.poNo}
+              <span className="inline-flex items-center gap-1">
+                {row.poNo}
+                <CopyButton value={row.poNo} label="PO number" />
+              </span>
               {row.externalRef && <span className="mt-0.5 block text-xs font-normal text-text-muted">{row.externalRef}</span>}
               {row.rejectionReason && <span className="mt-0.5 block text-xs font-normal text-danger-600">Rejected</span>}
             </TableCell>

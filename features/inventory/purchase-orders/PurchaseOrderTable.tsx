@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/design-system/badges'
 import { Spinner } from '@/design-system/loaders'
 import { PurchaseOrderItem } from '@/services/api/purchaseOrders.api'
+import { CopyButton } from '@/components/copy-button/CopyButton'
 import { formatDate, formatNumber } from '@/utils/format'
 
 export interface PurchaseOrderTableProps {
@@ -90,7 +91,12 @@ export const PurchaseOrderTable: React.FC<PurchaseOrderTableProps> = ({
               const statusConfig = statusVariantMap[po.status] || statusVariantMap.draft
               return (
                 <TableRow key={po.id} onClick={() => onSelect?.(po.id)} className="cursor-pointer">
-                  <TableCell className="font-medium">{po.poNumber}</TableCell>
+                  <TableCell className="font-medium">
+                    <span className="inline-flex items-center gap-1">
+                      {po.poNumber}
+                      <CopyButton value={po.poNumber} label="PO number" />
+                    </span>
+                  </TableCell>
                   <TableCell>{po.supplier?.name || '—'}</TableCell>
                   <TableCell className="text-right">{formatNumber(po.totalUnits, 0)}</TableCell>
                   <TableCell className="text-right">${formatNumber(po.totalCost, 2)}</TableCell>
