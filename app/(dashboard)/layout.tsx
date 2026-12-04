@@ -22,6 +22,8 @@ import { useGetEmailAccessQuery } from '@/services/api/systemEmail.api'
 import { useGetMonitorAccessQuery } from '@/services/api/systemMonitor.api'
 
 /** Routes whose content is shorter than the screen, so the layout sizes them below the header (`.ds-content-fit`). */
+const ACTIVITY_ROUTE = '/admin/activity'
+
 const FIT_BELOW_HEADER_ROUTES = [
   '/dashboard/settings/report-sync-management',
   '/dashboard/settings/general',
@@ -64,6 +66,7 @@ export default function DashboardLayout({
   const { data: liveViewAccess } = useGetLiveViewAccessQuery()
   const canOpenLiveView = Boolean(liveViewAccess?.allowed)
   const canOpenPmIncentive = PM_VIEWS.some((view) => ability.can('read', pmViewSubject(view.value)))
+  const canOpenActivity = ability.can('write', 'settings:users')
   const canOpenLiveReport = LIVE_REPORT_TABS.some((tab) => ability.can('read', liveReportSubject(tab.id)))
 
   const rawNavSections = useMemo(
@@ -379,13 +382,14 @@ export default function DashboardLayout({
             label: SYSTEM_MENU_LABEL,
             subject: 'system',
             action: 'read',
-            allow: canOpenEmail || canOpenMonitor || canOpenLiveView,
-            href: canOpenEmail ? SYSTEM_EMAIL_ROUTE : canOpenMonitor ? MONITOR_ROUTE : LIVE_VIEW_ROUTE,
+            allow: canOpenEmail || canOpenMonitor || canOpenLiveView || canOpenActivity,
+            href: canOpenEmail ? SYSTEM_EMAIL_ROUTE : canOpenMonitor ? MONITOR_ROUTE : canOpenLiveView ? LIVE_VIEW_ROUTE : ACTIVITY_ROUTE,
             icon: NavIcons.bell,
             children: [
               { label: 'Email', subject: 'system:email', action: 'read', allow: canOpenEmail, href: SYSTEM_EMAIL_ROUTE },
               { label: 'Jobs & Redis', subject: 'system:monitor', action: 'read', allow: canOpenMonitor, href: MONITOR_ROUTE },
               { label: 'Live view', subject: 'system:live-view', action: 'read', allow: canOpenLiveView, href: LIVE_VIEW_ROUTE },
+              { label: 'Activity timeline', subject: 'settings:users', action: 'write', allow: canOpenActivity, href: ACTIVITY_ROUTE },
             ],
           },
           {
@@ -454,7 +458,7 @@ export default function DashboardLayout({
         ],
       },
     ],
-    [canOpenEmail, canOpenMonitor, canOpenLiveView, canOpenLiveReport]
+    [canOpenEmail, canOpenMonitor, canOpenLiveView, canOpenActivity, canOpenLiveReport]
   )
 
   // Filter sidebar using EACH item's own action + subject
