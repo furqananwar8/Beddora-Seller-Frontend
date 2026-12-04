@@ -35,3 +35,14 @@ export const fillRemainingWidth: React.CSSProperties = { width: '100%' }
 
 /** The inline width of a resizable column's cells (min and max too, so a table's auto layout cannot stretch it). */
 export const columnWidthStyle = (width: number): React.CSSProperties => ({ width, minWidth: width, maxWidth: width })
+
+/** Frozen on the left at `left`: headers sit above body cells (z 20 vs 5), both under a sticky header row. */
+export const pinnedStyle = (left: number, width: number, header = false): React.CSSProperties => ({
+  position: 'sticky',
+  left,
+  zIndex: header ? 20 : 5,
+  ...columnWidthStyle(width),
+})
+/** Every header is forced to z-30 by a global rule, so the pinned ones are lifted above it (else the other headers slide over them). */
+export const PINNED_HEAD = '[&&&&]:!z-40 bg-surface'
+export const PINNED_CELL = 'bg-surface transition-colors group-hover/row:bg-secondary-50'
