@@ -119,10 +119,11 @@ export const isApprovedPo = (po: { status: PoStatus }): boolean => po.status !==
 export const isPackable = (po: { status: PoStatus; isOpen: boolean }): boolean => isApprovedPo(po) && po.isOpen
 
 /** Where a container is in its life: booked, on one of its shipping legs, or delivered. Mirrors the server's policy. */
-export type ContainerStage = 'booked' | 'shipping' | 'delivered' | 'atWarehouse' | 'received'
+export type ContainerStage = 'notBooked' | 'booked' | 'shipping' | 'delivered' | 'atWarehouse' | 'received'
 
 /** In lifecycle order. Which statuses the form may set comes from the server (`permissions.statuses`). */
 export const CONTAINER_STATUS_META: Record<ContainerStatus, { label: string; tone: StatusTone; stage: ContainerStage }> = {
+  NOT_BOOKED: { label: 'NOT BOOKED', tone: 'warning', stage: 'notBooked' },
   BOOKED: { label: 'BOOKED', tone: 'neutral', stage: 'booked' },
   IN_TRANSIT: { label: 'IN TRANSIT', tone: 'info', stage: 'shipping' },
   ON_RAIL: { label: 'ON RAIL', tone: 'info', stage: 'shipping' },

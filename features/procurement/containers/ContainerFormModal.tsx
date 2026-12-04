@@ -217,6 +217,12 @@ export const ContainerFormModal: React.FC<ContainerFormModalProps> = ({ isOpen, 
           <FormField label="Status" htmlFor="ct-status" error={errors.status?.message} hint={container ? undefined : 'New containers start as booked'}>
             <div className="relative">
               <select id="ct-status" className={selectClass(errors.status?.message)} disabled={readOnly || !container?.permissions.canChangeStatus} {...register('status')}>
+                {/* Once it has shipped it cannot go back to BOOKED: shown, but disabled */}
+                {container && CONTAINER_STATUS_META[container.status].stage === 'shipping' && (
+                  <option value="BOOKED" disabled>
+                    {CONTAINER_STATUS_META.BOOKED.label}
+                  </option>
+                )}
                 {statusOptions.map((status: ContainerStatus) => (
                   <option key={status} value={status}>
                     {CONTAINER_STATUS_META[status].label}

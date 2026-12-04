@@ -116,7 +116,7 @@ export const PackagingListsScreen: React.FC = () => {
   const actionsFor = (row: PackagingListItem): RowActionItem[] => {
     // A list in a container has shipped: its lines stay as they are until it is taken out
     // (a tentative list keeps changing while its container is booked, and the container follows)
-    const shipped = row.container && (row.kind === 'FINAL' || row.container.status !== 'BOOKED') ? `In ${containerLabel(row.container)}; its quantities are locked` : undefined
+    const shipped = row.container && (row.kind === 'FINAL' || row.container.status !== 'BOOKED' && row.container.status !== 'NOT_BOOKED') ? `In ${containerLabel(row.container)}; its quantities are locked` : undefined
     return [
       { key: 'view', label: 'View packaging list', onSelect: () => router.push(`${BASE}/${row.id}`) },
       ...(canWrite && row.kind === 'TENTATIVE' ? [{ key: 'convert', label: 'Convert to final', onSelect: () => router.push(`${BASE}/${row.id}?convert=1`), disabled: !row.container, disabledReason: 'Request a container first' }] : []),

@@ -797,7 +797,7 @@ export interface SkuLandedReport extends Page<SkuLandedRow> {
  * Every status leaves the details editable except DELIVERED_AT_WAREHOUSE (waiting in Inbound Receiving): nothing can change there.
  * GOODS_RECEIVED is set by Inbound Receiving only; DELIVERED_AT_WAREHOUSE, DELIVERED_TO_AMAZON (floor loaded) and DELIVERED_TO_AWD come from "Mark as final" and never change after.
  */
-export type ContainerStatus = 'BOOKED' | 'IN_TRANSIT' | 'ON_RAIL' | 'ON_BOARD' | 'ARRIVED_AT_PORT' | 'CUSTOMS_CLEARED' | 'OUT_FOR_DELIVERY' | 'DELIVERED' | 'DELIVERED_AT_WAREHOUSE' | 'GOODS_RECEIVED' | 'DELIVERED_TO_AWD' | 'DELIVERED_TO_AMAZON'
+export type ContainerStatus = 'NOT_BOOKED' | 'BOOKED' | 'IN_TRANSIT' | 'ON_RAIL' | 'ON_BOARD' | 'ARRIVED_AT_PORT' | 'CUSTOMS_CLEARED' | 'OUT_FOR_DELIVERY' | 'DELIVERED' | 'DELIVERED_AT_WAREHOUSE' | 'GOODS_RECEIVED' | 'DELIVERED_TO_AWD' | 'DELIVERED_TO_AMAZON'
 
 /** Where "Mark as final" can put a container; its status is fixed after. */
 export type FinalContainerStatus = Extract<ContainerStatus, 'DELIVERED_AT_WAREHOUSE' | 'DELIVERED_TO_AMAZON' | 'DELIVERED_TO_AWD'>
