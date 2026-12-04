@@ -112,7 +112,7 @@ export const WarehouseInventoryTable: React.FC<WarehouseInventoryTableProps> = (
                       <div className="line-clamp-2 break-words text-xs text-text-muted">{row.product.name}</div>
                     </div>
                   </TableCell>
-                  <TableCell className={cn(CELL, 'whitespace-nowrap')}>{row.asins.length ? row.asins.join(', ') : <span className="text-text-muted">—</span>}</TableCell>
+                  <TableCell className={CELL}>{row.asins.length ? row.asins.map((asin) => <div key={asin}>{asin}</div>) : <span className="text-text-muted">—</span>}</TableCell>
                   <TableCell className={cn(CELL, 'whitespace-nowrap')}>{row.product.upc ?? <span className="text-text-muted">—</span>}</TableCell>
                   {FIGURE_COLUMNS.map((column) => (
                     <TableCell key={column.key} className={cn(NUM, column.strong && 'font-semibold', toneOf(column.group)?.cell)}>
