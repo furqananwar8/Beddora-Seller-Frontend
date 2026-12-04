@@ -149,7 +149,6 @@ export function ProductIdentityCell({ product, isChild = false, isExpanded = fal
     // A parent is the listing, not a SKU: its ASIN (linked) over its own title, as Sellerboard shows it
     <div className="min-w-0 flex-1 max-w-[460px] overflow-hidden">
       <div className="text-xs mb-1 flex gap-1.5 items-center truncate">
-        <MarketplaceFlag marketplace={product.marketplace} />
         <span className="font-medium text-primary-600">
           <AmazonLink asin={product.asin} marketplace={product.marketplace}>{product.asin || product.sku}</AmazonLink>
         </span>
@@ -165,7 +164,6 @@ export function ProductIdentityCell({ product, isChild = false, isExpanded = fal
         <>
           {product.asin && (
             <div className="flex items-center gap-2 text-xs">
-              <MarketplaceFlag marketplace={product.marketplace} />
               <span className="w-7 shrink-0 text-[11px] text-text-muted">ASIN</span>
               <span className="font-mono text-[13px] font-medium text-primary-600">
                 <AmazonLink asin={product.asin} marketplace={product.marketplace}>{product.asin}</AmazonLink>
@@ -174,7 +172,6 @@ export function ProductIdentityCell({ product, isChild = false, isExpanded = fal
             </div>
           )}
           <div className="mt-0.5 flex items-start gap-2 text-xs">
-            {!product.asin && <MarketplaceFlag marketplace={product.marketplace} />}
             <span className="w-7 shrink-0 text-[11px] text-text-muted">SKU</span>
             <span className="min-w-0 break-all font-mono text-text-secondary">{product.sku}</span>
             <CopyButton value={product.sku} label="SKU" />
@@ -271,8 +268,11 @@ export function ProductIdentityCell({ product, isChild = false, isExpanded = fal
 
   const identity = (
     <div className={`flex items-start gap-3 ${fullSku ? 'min-w-0 flex-1' : 'min-w-[280px]'}`}>
+      <div className="relative flex-shrink-0">
+      {/* The marketplace flag sits on the image corner, so the ASIN and SKU lines start flush left */}
+      {!product.groupLabel && <MarketplaceFlag marketplace={product.marketplace} className="absolute -right-1 -top-1 z-10 !h-3 !w-4 !rounded-[3px] ring-1 ring-white shadow-sm" />}
       <div
-        className={`w-12 h-12 rounded flex items-center justify-center flex-shrink-0 overflow-hidden ${
+        className={`w-12 h-12 rounded flex items-center justify-center overflow-hidden ${
           product.imageUrl || isMarketplaceGroup ? '' : 'bg-surface-secondary'
         }`}
       >
@@ -295,6 +295,7 @@ export function ProductIdentityCell({ product, isChild = false, isExpanded = fal
             />
           </svg>
         )}
+      </div>
       </div>
 
       {details}
