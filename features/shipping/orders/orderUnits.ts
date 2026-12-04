@@ -46,7 +46,8 @@ export function planGroups(plan: BookingPlan, units: { unitNo: number; sku: stri
     bySku.set(sku, [...(bySku.get(sku) ?? []), unitNo])
   }
   const taken = [...bySku].map(([sku, list]) => ({ sku, list: list.slice(0, Math.max(0, plan.skus[sku]?.take ?? list.length)) }))
-  if (plan.combine) {
+  // "One booking with everything" only means something with several SKUs; a lone SKU follows its own "each quantity" choice
+  if (plan.combine && taken.length > 1) {
     const all = taken.flatMap(({ list }) => list).sort((a, b) => a - b)
     return all.length ? [all] : []
   }
