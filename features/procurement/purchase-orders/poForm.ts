@@ -75,8 +75,6 @@ export const poFormSchema = z
     /** The delivery warehouse's id as a string; empty = none. */
     warehouseId: z.string(),
     currency: z.enum(['USD', 'CAD']),
-    /** USD → CAD rate as typed; empty = not set. Only used on USD POs. */
-    exchangeRate: z.string().trim().refine((value) => value === '' || (Number.isFinite(Number(value)) && Number(value) > 0), 'Enter a rate above 0'),
     etd: z.string().min(1, 'ERD is required'),
     batches: z.array(poBatchSchema),
     samples: z.array(poSampleSchema),
@@ -151,7 +149,6 @@ export const emptyPoValues: PoFormValues = {
   balancePercent: '100',
   warehouseId: '',
   currency: 'USD',
-  exchangeRate: '',
   etd: '',
   batches: [{ lines: [] }],
   samples: [],
@@ -211,7 +208,6 @@ export function toPoBody(values: PoFormValues, extras: { sourcePurchaseOrderId?:
     balancePercent: Number(values.balancePercent || 0),
     warehouseId: values.warehouseId ? Number(values.warehouseId) : null,
     currency: values.currency as PoCurrency,
-    exchangeRate: values.currency === 'USD' && values.exchangeRate !== '' ? Number(values.exchangeRate) : null,
     etd: values.etd,
     batches: values.batches.map((batch) => ({ ...(batch.id && { id: batch.id }), lines: batch.lines.map((line) => ({ productId: line.product.id, unitsOrdered: Number(line.unitsOrdered), unitPrice: Number(line.unitPrice), ...sizeBody(line) })) })),
     samples: values.samples.map((sample) => ({ ...(sample.id && { id: sample.id }), productId: sample.product.id, units: Number(sample.units), unitPrice: sample.paid ? Number(sample.unitPrice) : 0 })),
@@ -250,7 +246,6 @@ export function fromDetail(po: PurchaseOrderDetail): PoFormValues {
     balancePercent: String(po.balancePercent),
     warehouseId: po.warehouse ? String(po.warehouse.id) : '',
     currency: po.currency,
-    exchangeRate: po.exchangeRate === null ? '' : String(po.exchangeRate),
     etd: day(po.etd),
     batches: po.batches.map((batch) => ({
       id: batch.id,
