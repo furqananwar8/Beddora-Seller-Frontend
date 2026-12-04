@@ -16,9 +16,8 @@ interface EditCostCenterActionProps {
 const NO_NAMES: ReadonlySet<string> = new Set()
 
 /**
- * Rename a cost center and/or move it under another head. The server refuses (and says where) a rename while it or
- * anything under it is booked to by a payment request, purchase invoice or container mapping, and a move to another
- * level for the same reason; that comes back as the error toast.
+ * Rename a cost center and/or move it under another head. A rename is always allowed; a move to another level is
+ * refused by the server while it or anything under it is booked to, and that comes back as the error toast.
  */
 export const EditCostCenterAction: React.FC<EditCostCenterActionProps> = ({ node, takenNames = NO_NAMES }) => {
   const { canWriteCostCenters } = useFinanceCapabilities()
