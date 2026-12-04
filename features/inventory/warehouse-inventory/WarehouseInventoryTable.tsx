@@ -102,7 +102,7 @@ export const WarehouseInventoryTable: React.FC<WarehouseInventoryTableProps> = (
             ) : (
               report.data.map((row) => (
                 <TableRow key={row.product.id}>
-                  <TableCell className={cn(STICKY, CELL)} style={skuStyle}>
+                  <TableCell className={cn(STICKY, 'text-left align-middle')} style={skuStyle}>
                     {/* w-0 + min-w-full: fills the cell without its single-line SKU counting toward how narrow the column can get */}
                     <div className="w-0 min-w-full overflow-hidden">
                       <div className="flex items-center gap-1">
