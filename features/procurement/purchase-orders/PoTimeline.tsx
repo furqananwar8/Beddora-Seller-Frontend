@@ -5,9 +5,10 @@ import { formatDateTime } from '@/utils/format'
 
 const LABEL: Record<string, string> = {
   CREATED: 'Created',
-  SUBMITTED: 'Sent for approval',
+  SUBMITTED: 'Submitted for approval',
   UPDATED: 'Edited',
-  RESUBMITTED: 'Sent for approval again after rejection',
+  RESUBMITTED: 'Submitted for approval again after rejection',
+  STEP_APPROVED: 'Approved',
   APPROVED: 'Approved and locked',
   READY_TO_SHIP: 'Marked Ready to ship',
   PARTIALLY_PACKED: 'Partially packed',
@@ -42,7 +43,8 @@ export const PoTimeline: React.FC<{ events: PoEvent[] }> = ({ events }) =>
               <div className="min-w-0">
                 <p className="text-text-primary">
                   <span className="font-medium">{LABEL[event.type] ?? event.type}</span>
-                  {event.actor?.name && <span className="text-text-muted"> · {event.actor.name}</span>}
+                  {event.type === 'STEP_APPROVED' && typeof event.payload?.step === 'number' && <span className="text-text-secondary"> (step {event.payload.step})</span>}
+                  {event.actor?.name && <span className="text-text-muted"> by {event.actor.name}</span>}
                 </p>
                 {typeof event.payload?.reason === 'string' && <p className="text-text-secondary">“{event.payload.reason}”</p>}
                 <p className="text-xs text-text-muted">{formatDateTime(event.createdAt)}</p>
