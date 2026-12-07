@@ -102,12 +102,13 @@ export const QuotesTable: React.FC<QuotesTableProps> = ({ rows, variant, errors,
             <TableHead className={cn(CELL, HEAD)}>Vs lowest</TableHead>
             <TableHead className={cn(CELL, HEAD, 'min-w-[140px]')}>Sample</TableHead>
             <TableHead className={cn(CELL, HEAD, 'min-w-[190px]')}>Action</TableHead>
+            <TableHead className={cn('min-w-[200px] text-left', HEAD)}>Remarks</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {rows.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={12}>
+              <TableCell colSpan={13}>
                 <p className="py-8 text-center text-sm text-text-muted">{readOnly ? 'No supplier quotes yet.' : 'No quotes for this variant yet. Use “+ Add Quote Line” to add one.'}</p>
               </TableCell>
             </TableRow>
@@ -149,16 +150,6 @@ export const QuotesTable: React.FC<QuotesTableProps> = ({ rows, variant, errors,
                         <ContactCombobox value={row.contactName} placeholder="Contact name" maxLength={120} onChange={(contactName) => onChange(row.uid, { contactName })} error={rowErrors.contactName} disabled={readOnly} className="[&_input]:pl-12" />
                       </div>
                       <FieldError message={rowErrors.contactName} />
-                      <input
-                        aria-label={`Remarks for ${name}`}
-                        autoComplete="off"
-                        value={row.remarks}
-                        placeholder="Remarks"
-                        onChange={(event) => onChange(row.uid, { remarks: event.target.value })}
-                        className={fieldClass(rowErrors.remarks)}
-                        disabled={readOnly}
-                      />
-                      <FieldError message={rowErrors.remarks} />
                     </div>
                   </TableCell>
                   <TableCell className="align-top">
@@ -309,6 +300,18 @@ export const QuotesTable: React.FC<QuotesTableProps> = ({ rows, variant, errors,
                         </button>
                       )}
                     </div>
+                  </TableCell>
+                  <TableCell className="align-top">
+                    <textarea
+                      aria-label={`Remarks for ${name}`}
+                      value={row.remarks}
+                      placeholder="Remarks"
+                      rows={2}
+                      onChange={(event) => onChange(row.uid, { remarks: event.target.value })}
+                      className={cn(fieldClass(rowErrors.remarks), 'min-h-[4rem] resize-y')}
+                      disabled={readOnly}
+                    />
+                    <FieldError message={rowErrors.remarks} />
                   </TableCell>
                 </TableRow>
               )
