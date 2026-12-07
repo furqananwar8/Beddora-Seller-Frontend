@@ -909,6 +909,11 @@ export const financeApi = baseApi.injectEndpoints({
       query: (params) => ({ url: '/finance/payment-requests/shipment-options', params }),
       transformResponse: unwrap,
     }),
+    /** One shipment as the picker lists it, for a request opened from that shipment. */
+    getShipmentOption: b.query<CarrierShipment | null, number>({
+      query: (id) => ({ url: `/finance/payment-requests/shipment-options/${id}` }),
+      transformResponse: unwrap,
+    }),
     getPayableInvoices: b.query<PurchaseInvoiceForPayment[], { partnerId: number }>({
       query: (params) => ({ url: '/finance/payment-requests/payable-invoices', params }),
       transformResponse: unwrap,
@@ -1099,6 +1104,7 @@ export const {
   useLazyCheckPurchaseInvoiceQuery,
   useGetPayableInvoicesQuery,
   useGetCarrierShipmentsQuery,
+  useGetShipmentOptionQuery,
   useGetPurchaseOrderPaymentsQuery,
   useGetLeafCostCentersQuery,
   useGetPayablePurchaseOrdersQuery,

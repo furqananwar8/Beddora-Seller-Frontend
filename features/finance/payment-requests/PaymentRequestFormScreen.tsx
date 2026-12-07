@@ -24,6 +24,7 @@ import {
   useGetLeafCostCentersQuery,
   useGetFinanceMarketplacesQuery,
   useGetGstRatesQuery,
+  useGetShipmentOptionQuery,
   useGetPartnerQuery,
   useGetPayablePurchaseOrdersQuery,
   useGetPaymentRequestQuery,
@@ -122,6 +123,8 @@ export const PaymentRequestFormScreen: React.FC = () => {
   const fromInvoiceId = editId === null ? positiveParam(searchParams.get('purchaseInvoiceId')) : null
   /** Opened from a PO or an invoice: the partner and what is paid against are fixed by it. */
   const presetLocked = fromPoId !== null || fromInvoiceId !== null
+  /** Opened from a shipment: the request is for that shipment (the carrier is picked on the form). */
+  const presetShipmentId = editId === null ? positiveParam(searchParams.get('shipmentId')) : null
   const wantsRestore = newPartnerId !== null || searchParams.get('restore') === '1'
   // Peek (not take) so a dev double-mount cannot lose it; it is cleared once applied.
   const [draft] = useState(() => (wantsRestore ? peekRequestDraft() : null))
@@ -237,6 +240,23 @@ export const PaymentRequestFormScreen: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restored, newPartner, editId, detail])
 
+  // Opened from a shipment: a shipment request with that shipment ticked once the carrier's list shows it
+  const appliedShipmentTab = useRef(false)
+  useEffect(() => {
+    if (!restored || presetShipmentId === null || appliedShipmentTab.current) return
+    appliedShipmentTab.current = true
+    switchReference('SHIPMENT')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restored, presetShipmentId])
+  const { data: presetShipment } = useGetShipmentOptionQuery(presetShipmentId ?? 0, { skip: presetShipmentId === null })
+  const appliedShipment = useRef(false)
+  useEffect(() => {
+    if (!restored || !presetShipment || appliedShipment.current) return
+    appliedShipment.current = true
+    setValue('shipments', [presetShipment], { shouldDirty: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restored, presetShipment])
+
   // Opened from a purchase order: its supplier, then the PO itself with its open balance
   const { data: fromPo } = useGetProcurementPurchaseOrderQuery(fromPoId ?? 0, { skip: fromPoId === null || draft !== null })
   const { data: fromSupplier } = useGetPartnerQuery(fromPo?.supplier.id ?? 0, { skip: !fromPo })
@@ -317,7 +337,8 @@ export const PaymentRequestFormScreen: React.FC = () => {
     // A PO belongs to one supplier and shipments to one carrier, so a different partner clears them
     if (option.id !== partner?.id) {
       setValue('purchaseOrder', null)
-      setValue('shipments', [])
+      // The first carrier picked keeps a shipment the request was opened with
+      if (partner) setValue('shipments', [])
       setValue('sampleIds', [])
       setSampleTotal(null)
       setPickedPo(null)
@@ -386,6 +407,16 @@ export const PaymentRequestFormScreen: React.FC = () => {
     if (byPurchaseOrder && poLocked && pickedPo && marketplaces) applyDestination(pickedPo.destination)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [byPurchaseOrder, poLocked, pickedPo, marketplaces])
+
+  // A shipment request has no container; its destination is the marketplace of the picked shipment(s), typed in only when none is picked
+  const bySingleShipments = referenceType === 'SHIPMENT'
+  const pickedShipments = watch('shipments')
+  const shipmentMarketplace = bySingleShipments ? marketplaces?.find((m) => m.name === pickedShipments[0]?.marketplace) : undefined
+  useEffect(() => {
+    if (bySingleShipments && containerNo) setValue('containerNo', '', { shouldDirty: true })
+    if (shipmentMarketplace) setValue('marketplaceId', String(shipmentMarketplace.id), { shouldDirty: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bySingleShipments, containerNo, shipmentMarketplace?.id])
 
   /** Without a purchase order or invoice the destination follows the container; otherwise theirs stays. */
   const pickContainer = (container: ContainerItem | null) => {
@@ -594,13 +625,15 @@ export const PaymentRequestFormScreen: React.FC = () => {
                 )}
               />
             </FormField>
-            <FormField label="Container #" htmlFor="containerNo" error={errors.containerNo?.message}>
-              <ContainerSelect id="containerNo" value={containerNo} onChange={pickContainer} error={errors.containerNo?.message} />
-            </FormField>
+            {!bySingleShipments && (
+              <FormField label="Container #" htmlFor="containerNo" error={errors.containerNo?.message}>
+                <ContainerSelect id="containerNo" value={containerNo} onChange={pickContainer} error={errors.containerNo?.message} />
+              </FormField>
+            )}
             <FormField
               label="Destination"
               htmlFor="marketplaceId"
-              hint={termsLockedBy ?? (containerNo ? 'Set by the container' : 'Marketplace')}
+              hint={termsLockedBy ?? (shipmentMarketplace ? 'Set by the shipment' : containerNo ? 'Set by the container' : 'Marketplace')}
             >
               <Controller
                 control={control}
@@ -612,7 +645,7 @@ export const PaymentRequestFormScreen: React.FC = () => {
                     value={field.value}
                     onChange={field.onChange}
                     options={[{ value: '', label: 'Select destination' }, ...(marketplaces ?? []).map((m) => ({ value: String(m.id), label: m.name }))]}
-                    disabled={termsLockedBy !== null || Boolean(containerNo)}
+                    disabled={termsLockedBy !== null || Boolean(containerNo) || Boolean(shipmentMarketplace)}
                   />
                 )}
               />

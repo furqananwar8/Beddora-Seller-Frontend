@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CountryFlag } from '@/components/flags/CountryFlag'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useAppAbility } from '@/hooks/useAppAbility'
 import { TableCell, TableRow } from '@/design-system/tables'
 import { Button } from '@/design-system/buttons'
 import { Spinner } from '@/design-system/loaders'
@@ -119,6 +121,10 @@ export const ShipmentRow: React.FC<ShipmentRowProps> = ({
   const [isSavingFrom, setIsSavingFrom] = useState(false)
   const [fromError, setFromError] = useState<string | null>(null)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const router = useRouter()
+  const canRequestPayment = useAppAbility().can('write', 'finance:payment-request')
+  // The request opens with this shipment in Shipment No; the carrier is picked there
+  const paymentRequestHref = () => `/dashboard/finance/payment-request/new?shipmentId=${shipment.id}`
   const menuRef = useRef<HTMLButtonElement>(null)
   const addRef = useRef<HTMLDivElement>(null)
   const closeMenu = useCallback(() => setIsMenuOpen(false), [])
@@ -386,6 +392,11 @@ export const ShipmentRow: React.FC<ShipmentRowProps> = ({
                     onClick={() => { setIsMenuOpen(false); onScanItems() }}
                   >
                     {scanLockedBy ? `Locked by ${scanLockedBy}` : 'Scan items'}
+                  </MenuItem>
+                )}
+                {canRequestPayment && (
+                  <MenuItem onClick={() => { setIsMenuOpen(false); router.push(paymentRequestHref()) }}>
+                    Create payment request
                   </MenuItem>
                 )}
                 {!shipment.readOnly && <div className="my-1 border-t border-border" />}
