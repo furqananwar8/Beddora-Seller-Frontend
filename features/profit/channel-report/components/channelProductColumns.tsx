@@ -11,7 +11,6 @@ import type { ListingBucketId } from '../channelReport.types'
 import { amountTone, formatMargin } from '../lib/format'
 import { useMoney } from '../lib/money'
 import type { ProductRow } from '../lib/productRows'
-import { ChannelDots, ChannelLabel } from './ChannelBadges'
 
 /**
  * Column config for the Channel Report products table (SellerboardProductsTable `columns` mode).
@@ -103,21 +102,6 @@ export const buildChannelProductColumns = ({
         onLinkProduct={onLinkProduct}
       />
     ),
-  },
-  {
-    id: 'channel',
-    header: 'Channel',
-    align: 'center',
-    minWidth: 120,
-    render: (row) =>
-      row.channels.length > 1 ? (
-        <span className="inline-flex items-center gap-2 text-sm whitespace-nowrap">
-          <ChannelDots channels={row.channels} />
-          {row.channels.length} channels
-        </span>
-      ) : (
-        <ChannelLabel channel={row.channels[0]} className="text-sm whitespace-nowrap" />
-      ),
   },
   {
     id: 'units',

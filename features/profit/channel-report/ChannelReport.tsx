@@ -12,7 +12,6 @@ import { RowActionsMenu } from '@/components/row-actions-menu/RowActionsMenu'
 import { useReportExport } from '@/hooks/useReportExport'
 import { KpiCardSkeleton } from '@/design-system/loaders'
 import ProfitDashboardHeader from '@/features/profit/dashboard/components/ProfitDashboardHeader'
-import { ProfitOverviewBanner } from '@/features/profit/dashboard/components/ProfitOverviewBanner'
 import { TileDetailsModal } from '@/features/profit/dashboard/components/TileDetailsModal'
 import { useTilePeriodFilters } from '@/features/profit/dashboard/hooks/useTilePeriodFilters'
 import { SellerboardProductsTable } from '@/features/profit/dashboard/SellerboardProductsTable'
@@ -24,7 +23,7 @@ import { formatDateRangePST, nowInPST, type CurrencyCode } from '@/utils/profitD
 
 import type { ChannelId, ChannelReportParams, ReportBasis } from './channelReport.types'
 import { COST_BUCKETS, LISTING_COST_BUCKETS, type BucketDefinition } from './config/buckets'
-import { channelHasAds, joinChannelNames } from './config/channels'
+import { channelHasAds } from './config/channels'
 import { ChannelBreakdown } from './components/ChannelBreakdown'
 import { ChannelChips } from './components/ChannelBadges'
 import { ChannelMultiSelect } from './components/ChannelMultiSelect'
@@ -48,7 +47,6 @@ const CURRENCY_OPTIONS = [
 const UNLINKED_OPTION = { id: '__unlinked', name: 'Only unlinked listings', description: 'SKUs not yet matched to a product', excludeFromAll: true, separatorBefore: true }
 /** The Live Report always reads Business Report data (orders by order date). */
 const REPORT_BASIS: ReportBasis = 'business'
-const MTD_PERIOD = 'MONTH_TO_DATE'
 const PAGE_SIZE = 8
 const NO_CHANNELS: ChannelId[] = []
 /** Tile cells the Live Report leaves out. */
@@ -145,14 +143,6 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
   const summary = summaryQuery.data
   const summaryFetching = connectionsLoading || isPending(summaryQuery, noChannels)
 
-  // The banner always shows month to date: reuse the MTD tile when there is one, else ask for it
-  const tilesHaveMtd = !period.isCustom && tilePeriods.includes(MTD_PERIOD)
-  const mtdQuery = useChannelReportSummary({ ...baseParams, periods: [MTD_PERIOD] }, { skip: noChannels || tilesHaveMtd })
-  const mtdSummary = mtdQuery.data
-  const mtdFetching = connectionsLoading || isPending(mtdQuery, noChannels || tilesHaveMtd)
-  const bannerSummary = tilesHaveMtd ? summary : mtdSummary
-  const bannerFetching = tilesHaveMtd ? summaryFetching : mtdFetching
-
   const listingsQuery = useChannelListings(
     {
       ...baseParams,
@@ -169,11 +159,6 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
     summary?.forEach((item) => map.set(item.period, combinePeriod(item, appliedChannels)))
     return map
   }, [summary, appliedChannels])
-
-  const bannerPeriod = useMemo(() => {
-    const mtd = bannerSummary?.find((item) => item.period === MTD_PERIOD)
-    return mtd ? combinePeriod(mtd, appliedChannels) : undefined
-  }, [bannerSummary, appliedChannels])
 
   const tiles = useMemo(() => {
     const now = nowInPST()
@@ -291,34 +276,6 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
     <ReportCurrencyContext.Provider value={appliedCurrency}>
     <div className="w-full">
       <Container size="full">
-        {bannerFetching && !bannerPeriod && (
-          <div className="bg-surface-secondary border border-border rounded-xl p-6 mb-6 animate-pulse">
-            <div className="h-6 bg-border rounded w-1/3 mb-4" />
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {[...Array(4)].map((_, index) => (
-                <div key={index} className="h-8 bg-border rounded" />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {bannerPeriod && (
-          <ProfitOverviewBanner
-            title={`Month to date · ${joinChannelNames(bannerPeriod.channels)}`}
-            totalRevenue={bannerPeriod.sales}
-            totalOrders={bannerPeriod.orders}
-            totalUnits={bannerPeriod.units}
-            formatAmount={money}
-          >
-            <ChannelShareBar
-              shares={bannerPeriod.shares}
-              tone="dark"
-              showLegend
-              className="mt-5"
-            />
-          </ProfitOverviewBanner>
-        )}
-
         {/* One line: search takes the room the filters leave, every control sits next to it */}
         <ProfitDashboardHeader
           searchTerm={searchTerm}
