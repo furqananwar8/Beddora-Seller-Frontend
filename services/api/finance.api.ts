@@ -476,6 +476,8 @@ export interface PaymentRequestDetail {
   status: RequestStatus
   referenceType: ReferenceType
   invoiceNo: string | null
+  /** Set when the invoice number matched one of our purchase invoices. */
+  purchaseInvoiceId: number | null
   purchaseOrder: PoRef | null
   invoiceDate: string
   dueDate: string | null

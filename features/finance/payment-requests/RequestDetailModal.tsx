@@ -16,6 +16,7 @@ import { REQUEST_STATUS_META } from '../shared/statusMeta'
 import { ApprovalStepper } from '@/components/approval-stepper/ApprovalStepper'
 import { ApprovalTimeline } from './ApprovalTimeline'
 import { DocumentChips } from '../shared/DocumentChips'
+import { PURCHASE_INVOICES_URL } from '@/features/procurement/shared/poMeta'
 import { ChangeExpenseDialog } from './ChangeExpenseDialog'
 import { RejectDialog } from './RejectDialog'
 import { useRequestActions } from './useRequestActions'
@@ -44,6 +45,13 @@ const Summary: React.FC<{ detail: PaymentRequestDetail }> = ({ detail }) => (
     <Row label={detail.referenceType === 'PURCHASE_ORDER' ? 'Purchase order' : detail.referenceType === 'SAMPLE' ? 'Samples of' : 'Invoice'}>
       {requestReference(detail)} · {formatDay(detail.invoiceDate)}
     </Row>
+    {detail.purchaseInvoiceId && (
+      <Row label="Purchase invoice">
+        <Link href={`${PURCHASE_INVOICES_URL}?open=${detail.purchaseInvoiceId}`} target="_blank" rel="noopener noreferrer" className="text-primary-600 hover:underline">
+          {detail.invoiceNo ?? `Invoice #${detail.purchaseInvoiceId}`} ↗
+        </Link>
+      </Row>
+    )}
     {detail.referenceType === 'SHIPMENT' && <Row label="Shipments">{detail.shipments.map((shipment) => shipment.reference).join(', ') || '-'}</Row>}
     {detail.referenceType === 'SAMPLE' && (
       <Row label="Samples">{detail.samples.map((sample) => `${sample.product.sku ?? sample.product.name} × ${sample.units}`).join(', ') || '-'}</Row>
