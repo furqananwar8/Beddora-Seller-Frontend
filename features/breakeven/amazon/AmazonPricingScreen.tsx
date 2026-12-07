@@ -15,6 +15,7 @@ import { useColumnResize } from '@/hooks/useColumnResize'
 import { ColumnResizeHandle } from '@/components/column-resize-handle/ColumnResizeHandle'
 import { columnsFor, FROZEN_WIDTHS, type ColumnContext, type PricingColumn } from './amazonPricingColumns'
 import type { Fulfillment, SessionMode } from './amazonPricing.calc'
+import { ParentProfitSummary } from './ParentProfitSummary'
 import { useAmazonPricing, type PricingGlobals } from './useAmazonPricing'
 import { applyOnEnter } from '@/components/filter-bar/FilterBar'
 import { ApplyFiltersButton } from '@/features/profit/dashboard/components/ApplyFiltersButton'
@@ -63,7 +64,7 @@ const AmazonPricingBoard: React.FC<{ country: PricingCountry; onCountryChange: (
   const debouncedSearch = useDebounce(search.trim(), 300)
   const [page, setPage] = useState(1)
   const pageSize = usePageSize(PAGE_SIZE)
-  const { data, isLoading, isFetching, error, globals, applyGlobals, setEdit, setMode, resetEdits, editedCount, lines } = useAmazonPricing(country, debouncedSearch)
+  const { data, isLoading, isFetching, error, globals, applyGlobals, setEdit, setMode, resetEdits, editedCount, lines, allLines } = useAmazonPricing(country, debouncedSearch)
 
   // The filters are picked as a draft and take effect together when Apply Filters is pressed (search applies as you type)
   const [draft, setDraft] = useState<PricingGlobals>(globals)
@@ -80,7 +81,7 @@ const AmazonPricingBoard: React.FC<{ country: PricingCountry; onCountryChange: (
 
   const totalPages = Math.max(1, Math.ceil(lines.length / pageSize))
   const pageLines = useMemo(() => lines.slice((page - 1) * pageSize, page * pageSize), [lines, page])
-  const context = useMemo<ColumnContext>(() => ({ currency: data?.currency ?? 'CAD', country, globals, setEdit, setMode }), [data?.currency, country, globals, setEdit, setMode])
+  const context = useMemo<ColumnContext>(() => ({ currency: data?.currency ?? 'CAD', country, globals, rates: data?.storageRates, setEdit, setMode }), [data?.currency, country, globals, data?.storageRates, setEdit, setMode])
 
   // SKU and ASIN can be dragged wider or narrower, like the product column of the settlement report
   const skuResize = useColumnResize({ initial: FROZEN_WIDTHS[0], min: 140, max: 520, storageKey: 'breakeven-amazon-sku-column-width' })
@@ -106,6 +107,8 @@ const AmazonPricingBoard: React.FC<{ country: PricingCountry; onCountryChange: (
         title="Breakeven Analysis · Amazon"
         description="Price and profit by listing: change a filter or any highlighted cell and the figures to its right update live"
       />
+
+      <ParentProfitSummary lines={allLines} currency={data?.currency ?? 'CAD'} />
 
       <div className="flex flex-col gap-3" {...applyOnEnter(applyFilters)}>
         <div className="flex flex-wrap items-center gap-3">

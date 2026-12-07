@@ -48,6 +48,8 @@ export interface PricingInputs {
   netTakeHome: number | null
   /** AT */
   targetMargin: number
+  /** AC typed in by hand (the profitability calculator); replaces the worked-out storage per unit sold. */
+  storagePerUnitSoldOverride?: number | null
 }
 
 export interface PricingResult {
@@ -161,7 +163,7 @@ export function calculatePricing(inputs: PricingInputs, rates: StorageRateTable)
   const rate = sizeTier ? storageRateOf(sizeTier, inputs.sessionMode, rates) : null
   const monthlyStorageFee = !fba || cubicMeters === null || rate === null ? null : cubicMeters * rate
   // AC
-  const storagePerUnitSold = monthlyStorageFee === null ? null : fba ? monthlyStorageFee * (inputs.daysInStock / 30) : 0
+  const storagePerUnitSold = isNum(inputs.storagePerUnitSoldOverride) ? inputs.storagePerUnitSoldOverride : monthlyStorageFee === null ? null : fba ? monthlyStorageFee * (inputs.daysInStock / 30) : 0
 
   const discounted = hasPrice ? price * (1 - promo) : null
   // AA, AE

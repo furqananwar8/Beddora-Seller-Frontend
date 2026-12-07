@@ -1385,8 +1385,8 @@ export const procurementApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       providesTags: ['ProcurementProducts'],
     }),
-    getPoProductOptions: b.query<PoProduct[], { search?: string; limit?: number; parentsOnly?: boolean; variantsOnly?: boolean; platform?: ProductPlatform }>({
-      query: ({ search, limit, parentsOnly, variantsOnly, platform }) => ({ url: '/procurement/products/options', params: { search: search || undefined, limit, parentsOnly: parentsOnly || undefined, variantsOnly: variantsOnly || undefined, platform } }),
+    getPoProductOptions: b.query<PoProduct[], { search?: string; limit?: number; offset?: number; parentsOnly?: boolean; variantsOnly?: boolean; platform?: ProductPlatform }>({
+      query: ({ search, limit, offset, parentsOnly, variantsOnly, platform }) => ({ url: '/procurement/products/options', params: { search: search || undefined, limit, offset: offset || undefined, parentsOnly: parentsOnly || undefined, variantsOnly: variantsOnly || undefined, platform } }),
       transformResponse: unwrap,
       // A search result goes stale the moment a product is created; don't keep one around for reuse
       keepUnusedDataFor: 0,

@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { SearchableSelect } from '@/components/searchable-select/SearchableSelect'
 import { useGetPoProductOptionsQuery, type PoProduct, type ProductPlatform } from '@/services/api/procurement.api'
 import { useDebounce } from '@/utils/debounce'
@@ -64,9 +64,33 @@ interface ProductSelectProps {
   parentsOnly?: boolean
 }
 
-/** Pick one product (price analysis): the same search and options as the PO picker. */
+/** Parents listed per "Load more". */
+const PARENT_PAGE = 20
+
+/** Server-searched parents in pages: the first page on opening or a new search, each "Load more" appends the next. */
+function usePagedParentOptions() {
+  const [open, setOpen] = useState(false)
+  const [search, setSearch] = useState('')
+  const [page, setPage] = useState(0)
+  const [items, setItems] = useState<PoProduct[]>([])
+  const debounced = useDebounce(search, 250)
+  useEffect(() => setPage(0), [debounced, open])
+  const { data, currentData, isFetching } = useGetPoProductOptionsQuery(
+    { search: debounced, parentsOnly: true, limit: PARENT_PAGE, offset: page * PARENT_PAGE },
+    { skip: !open, refetchOnMountOrArgChange: true }
+  )
+  useEffect(() => {
+    if (currentData) setItems((current) => (page === 0 ? currentData : [...current, ...currentData.filter((item) => !current.some((known) => known.id === item.id))]))
+  }, [currentData, page])
+  const hasMore = (data?.length ?? 0) === PARENT_PAGE
+  return { search, setSearch, setOpen, options: items, isFetching, hasMore, loadMore: () => setPage((current) => current + 1) }
+}
+
+/** Pick one product (price analysis): the same search and options as the PO picker; parents load a page at a time. */
 export const ProductSelect: React.FC<ProductSelectProps> = ({ id, value, onChange, disabled, error, placeholder = 'Search SKU or product name', parentsOnly }) => {
-  const lookup = useProductOptions(parentsOnly)
+  const paged = usePagedParentOptions()
+  const plain = useProductOptions(false)
+  const lookup = parentsOnly ? paged : { ...plain, hasMore: false, loadMore: () => undefined }
   return (
     <SearchableSelect<PoProduct>
       id={id}
@@ -79,12 +103,19 @@ export const ProductSelect: React.FC<ProductSelectProps> = ({ id, value, onChang
       search={lookup.search}
       onSearchChange={lookup.setSearch}
       onOpenChange={lookup.setOpen}
-      loading={lookup.isFetching}
+      loading={lookup.isFetching && lookup.options.length === 0}
       placeholder={placeholder}
       searchPlaceholder="SKU or product name..."
       emptyText="No product matches."
       error={error}
       disabled={disabled}
+      footer={
+        lookup.hasMore ? (
+          <button type="button" onClick={lookup.loadMore} disabled={lookup.isFetching} className="block w-full rounded-md px-2 pb-1 pt-2 text-left text-sm font-medium text-primary-600 hover:underline disabled:text-text-muted disabled:no-underline">
+            {lookup.isFetching ? 'Loading...' : 'Load more'}
+          </button>
+        ) : undefined
+      }
     />
   )
 }

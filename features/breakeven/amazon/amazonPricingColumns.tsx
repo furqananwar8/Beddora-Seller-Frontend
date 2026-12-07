@@ -6,18 +6,19 @@ import { CellInput, Figure } from './PricingCells'
 import { SkuDetails } from './SkuDetails'
 import { ProfitabilityCalculator } from './ProfitabilityCalculator'
 import type { PricingCountry } from '@/services/api/amazonPricing.api'
-import type { SessionMode } from './amazonPricing.calc'
+import type { SessionMode, StorageRateTable } from './amazonPricing.calc'
 import type { EditableField, PricingGlobals, PricingLine } from './useAmazonPricing'
 
 /**
- * The Amazon tab's columns, in the order of the "Price & Profit Analysis" sheet (A to AU), with Current Selling Price
- * added before the Beddora selling price. SKU and ASIN stay in view while the rest scrolls behind them; the title, parent and the other descriptive columns open in a modal when the SKU is clicked.
+ * The Amazon tab's columns, in the order of the "Price & Profit Analysis" sheet (A to AU), SKU and ASIN stay in view while the rest scrolls behind them; the title, parent and the other descriptive columns open in a modal when the SKU is clicked.
  */
 
 export interface ColumnContext {
   currency: string
   country: PricingCountry
   globals: PricingGlobals
+  /** Storage rates, for the profitability calculator's own what-if working. */
+  rates: StorageRateTable | undefined
   setEdit: (key: string, field: EditableField, value: number | undefined) => void
   setMode: (key: string, mode: SessionMode | undefined) => void
 }
@@ -61,6 +62,9 @@ function input(field: EditableField, label: string, options: { prefix?: (currenc
 
 const symbol = () => '$'
 
+/** A default taken from the listing's data (Amazon, landed cost): shown, not editable. */
+const fixed = (field: EditableField) => (line: PricingLine, { currency }: ColumnContext) => money(line.values[field], currency)
+
 /** Profit is green above zero and red below it. */
 const profitTone = (value: number | null) => (value === null ? undefined : value >= 0 ? 'good' : 'bad')
 
@@ -75,10 +79,10 @@ export const PRICING_COLUMNS: PricingColumn[] = [
     width: FROZEN_WIDTHS[1],
     align: 'center',
     frozen: true,
-    cell: (line, { currency, country }) => (
+    cell: (line, { currency, country, rates }) => (
       <div className="flex items-center justify-center gap-1.5">
         <span className="break-all">{line.row.asin || '—'}</span>
-        <ProfitabilityCalculator line={line} currency={currency} country={country} />
+        <ProfitabilityCalculator line={line} currency={currency} country={country} rates={rates} />
       </div>
     ),
   },
@@ -107,12 +111,22 @@ export const PRICING_COLUMNS: PricingColumn[] = [
   },
   { id: 'storageMonthly', letter: 'T', header: 'Monthly Storage Fee', width: 120, align: 'right', cell: ({ result }, { currency }) => money(result.monthlyStorageFee, currency) },
   { id: 'days', letter: 'U', header: 'Days in Stock', width: 100, align: 'right', cell: input('daysInStock', 'Days in stock') },
-  { id: 'currentPrice', header: 'Current Selling Price', width: 120, align: 'right', cell: ({ row }, { currency }) => money(row.currentPrice, currency) },
-  { id: 'sellingPrice', letter: 'W', header: 'Beddora Selling Price', width: 130, align: 'right', cell: input('sellingPrice', 'Selling price', { prefix: symbol }) },
-  { id: 'landed', letter: 'X', header: 'Current Landed Cost', width: 130, align: 'right', cell: input('landedCost', 'Landed cost', { prefix: symbol }) },
+  { id: 'sellingPrice', letter: 'W', header: 'Beddora Selling Price', width: 130, align: 'right', cell: fixed('sellingPrice') },
+  { id: 'landed', letter: 'X', header: 'Current Landed Cost', width: 130, align: 'right', cell: fixed('landedCost') },
   { id: 'overhead', letter: 'Y', header: 'Operational Overhead %', width: 120, align: 'right', cell: input('overheadPct', 'Overhead', { suffix: '%' }) },
-  { id: 'commissionPct', letter: 'Z', header: 'Amazon Commission %', width: 120, align: 'right', cell: input('commissionPct', 'Commission', { suffix: '%' }) },
-  { id: 'commission', letter: 'AA', header: 'Amazon Commission', width: 120, align: 'right', cell: ({ result }, { currency }) => money(result.commission, currency) },
+  {
+    id: 'commission',
+    letter: 'AA',
+    header: 'Amazon Commission',
+    width: 120,
+    align: 'right',
+    cell: ({ result, values }, { currency }) => (
+      <div className="flex flex-col items-end">
+        {money(result.commission, currency)}
+        {values.commissionPct !== null && <span className="text-[11px] text-text-muted">{values.commissionPct}%</span>}
+      </div>
+    ),
+  },
   { id: 'fbaFee', letter: 'AB', header: 'Amazon FBA Fees', width: 120, align: 'right', cell: input('fbaFee', 'FBA fee', { prefix: symbol }) },
   {
     id: 'inboundPlacement',

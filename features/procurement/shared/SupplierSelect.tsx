@@ -7,7 +7,7 @@ import { useGetSupplierOptionsQuery, type SupplierRef } from '@/services/api/pro
 import { useDebounce } from '@/utils/debounce'
 
 /** Server-searched suppliers, fetched only while the dropdown is open. */
-function useSupplierOptions() {
+export function useSupplierOptions() {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const debounced = useDebounce(search, 250)

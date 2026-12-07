@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
 import { useGetAmazonPricingQuery, type AmazonPricingRow, type PricingCountry } from '@/services/api/amazonPricing.api'
-import { calculatePricing, type Fulfillment, type PricingResult, type SessionMode } from './amazonPricing.calc'
+import { calculatePricing, type Fulfillment, type PricingInputs, type PricingResult, type SessionMode } from './amazonPricing.calc'
 
 /** The values above the table: they set every row that has no edit of its own. Percentages are whole numbers (5 = 5%). */
 export interface PricingGlobals {
@@ -73,6 +73,32 @@ function defaultsOf(row: AmazonPricingRow, globals: PricingGlobals): Record<Edit
   }
 }
 
+const pct = (value: number | null) => (value === null ? null : value / 100)
+
+/** A listing's calculator inputs from its cell values (percentages typed as whole numbers). */
+export function pricingInputsOf(row: AmazonPricingRow, values: Record<EditableField, number | null>, sessionMode: SessionMode, country: PricingCountry): PricingInputs {
+  return {
+    fulfillment: row.fulfillment,
+    dimensions: row.dimensions,
+    weight: row.weight,
+    sessionMode,
+    daysInStock: values.daysInStock ?? 0,
+    landedCost: values.landedCost,
+    sellingPrice: values.sellingPrice,
+    overheadRate: pct(values.overheadPct) ?? 0,
+    commissionRate: pct(values.commissionPct),
+    fbaFee: values.fbaFee,
+    // Amazon charges the inbound placement service fee in the USA only
+    inboundPlacementFee: country === 'US' ? values.inboundPlacementFee : null,
+    marketingRate: pct(values.marketingPct) ?? 0,
+    promoRate: pct(values.promoPct) ?? 0,
+    returnRate: pct(values.returnPct) ?? 0,
+    shippingCost: values.shippingCost,
+    netTakeHome: values.netTakeHome,
+    targetMargin: pct(values.targetPct) ?? 0,
+  }
+}
+
 const search = (row: AmazonPricingRow, term: string) => [row.sku, row.parentSku, row.asin, row.title].some((value) => value?.toLowerCase().includes(term))
 
 /**
@@ -136,30 +162,7 @@ export function useAmazonPricing(country: PricingCountry, searchTerm: string) {
       const { sessionMode: ownMode, ...own } = edits[key] ?? {}
       const sessionMode = ownMode ?? globals.sessionMode
       const values = { ...defaultsOf(row, globals), ...own } as Record<EditableField, number | null>
-      const pct = (value: number | null) => (value === null ? null : value / 100)
-      const result = calculatePricing(
-        {
-          fulfillment: row.fulfillment,
-          dimensions: row.dimensions,
-          weight: row.weight,
-          sessionMode,
-          daysInStock: values.daysInStock ?? 0,
-          landedCost: values.landedCost,
-          sellingPrice: values.sellingPrice,
-          overheadRate: pct(values.overheadPct) ?? 0,
-          commissionRate: pct(values.commissionPct),
-          fbaFee: values.fbaFee,
-          // Amazon charges the inbound placement service fee in the USA only
-          inboundPlacementFee: country === 'US' ? values.inboundPlacementFee : null,
-          marketingRate: pct(values.marketingPct) ?? 0,
-          promoRate: pct(values.promoPct) ?? 0,
-          returnRate: pct(values.returnPct) ?? 0,
-          shippingCost: values.shippingCost,
-          netTakeHome: values.netTakeHome,
-          targetMargin: pct(values.targetPct) ?? 0,
-        },
-        rates,
-      )
+      const result = calculatePricing(pricingInputsOf(row, values, sessionMode, country), rates)
       return { key, row, values, edited: new Set(Object.keys(own) as EditableField[]), sessionMode, sessionModeEdited: ownMode !== undefined, result, duplicate: (copies.get(row.sku) ?? 0) > 1 }
     })
   }, [query.data, rates, edits, globals, country])

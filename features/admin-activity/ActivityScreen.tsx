@@ -43,7 +43,10 @@ function groupByDay(entries: ActivityEntry[]): Array<{ key: string; label: strin
   return groups
 }
 
-const ACTION_VARIANT: Record<string, 'success' | 'error' | 'primary' | 'secondary'> = { Create: 'success', Delete: 'error', Update: 'primary' }
+/** A long option list keeps a fixed height and scrolls inside the dropdown. */
+const FILTER_PANEL = 'max-h-64 overflow-y-auto'
+
+const ACTION_VARIANT: Record<string, 'success' | 'error' | 'warning' | 'secondary'> = { Create: 'success', Delete: 'error', Update: 'warning' }
 
 /** Admin timeline: every successful create/update/delete, grouped by day, newest first. Click an entry for its details. */
 export const ActivityScreen: React.FC = () => {
@@ -99,9 +102,9 @@ export const ActivityScreen: React.FC = () => {
               aria-label="Search activity"
             />
           </div>
-          <MultiSelectInput title="User" options={options?.users ?? []} value={pending.userIds} onChange={(userIds) => setPending((prev) => ({ ...prev, userIds }))} placeholder="All users" allLabel="All users" />
-          <MultiSelectInput title="Screen" options={options?.screens ?? []} value={pending.screens} onChange={(screens) => setPending((prev) => ({ ...prev, screens }))} placeholder="All screens" allLabel="All screens" />
-          <MultiSelectInput title="Action" options={options?.actions ?? []} value={pending.actions} onChange={(actions) => setPending((prev) => ({ ...prev, actions }))} placeholder="All actions" allLabel="All actions" />
+          <MultiSelectInput panelClassName={FILTER_PANEL} title="User" options={options?.users ?? []} value={pending.userIds} onChange={(userIds) => setPending((prev) => ({ ...prev, userIds }))} placeholder="All users" allLabel="All users" />
+          <MultiSelectInput panelClassName={FILTER_PANEL} title="Screen" options={options?.screens ?? []} value={pending.screens} onChange={(screens) => setPending((prev) => ({ ...prev, screens }))} placeholder="All screens" allLabel="All screens" />
+          <MultiSelectInput panelClassName={FILTER_PANEL} title="Action" options={options?.actions ?? []} value={pending.actions} onChange={(actions) => setPending((prev) => ({ ...prev, actions }))} placeholder="All actions" allLabel="All actions" />
           <ListDateFilter value={pending.dateRange} onApply={(dateRange) => setPending((prev) => ({ ...prev, dateRange }))} />
           <Button type="button" variant="primary" disabled={!dirty} onClick={apply}>
             Filter
@@ -112,7 +115,9 @@ export const ActivityScreen: React.FC = () => {
         </div>
       </div>
 
-      <div className={cn('overflow-hidden rounded-lg border border-border bg-surface shadow-sm', isFetching && 'opacity-70 transition-opacity')}>
+      <div className={cn('flex flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-sm', isFetching && 'opacity-70 transition-opacity')}>
+        {/* Fixed height: the list scrolls here, the page and the pagination stay put */}
+        <div className="h-[calc(100vh-24rem)] min-h-[320px] overflow-y-auto">
         {isLoading ? (
           <div className="flex justify-center py-16">
             <Spinner />
@@ -154,6 +159,7 @@ export const ActivityScreen: React.FC = () => {
             </section>
           ))
         )}
+        </div>
         {data && <PaginationFooter selectablePageSize page={data.page} pageSize={pageSize} totalItems={data.totalRecords} totalPages={data.totalPages} onPageChange={setPage} itemLabel="actions" />}
       </div>
 

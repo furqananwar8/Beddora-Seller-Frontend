@@ -11,6 +11,7 @@ import type { PriceFamilySettings } from '@/services/api/procurement.api'
 import { cn } from '@/utils/cn'
 import { formatCalendarDay } from '@/utils/format'
 import { formatMoney, formatVsLowest, quoteKey, rowKey, sanitizeSupplierName, SAMPLE_OPTIONS, type QuoteRow, type RankedRow, type RowErrors } from './priceAnalysisForm'
+import { ContactCombobox, SupplierNameCombobox } from '../shared/SupplierCombobox'
 import { RANK_TONE } from './TopSupplierCards'
 
 const CELL = 'text-center align-middle'
@@ -134,28 +135,18 @@ export const QuotesTable: React.FC<QuotesTableProps> = ({ rows, variant, errors,
                   </TableCell>
                   <TableCell className="align-top">
                     <div className="flex flex-col gap-1.5">
-                      <input
-                        aria-label={`Supplier name for quote ${name}`}
-                        autoComplete="off"
+                      <SupplierNameCombobox
                         value={row.supplierName}
                         placeholder="Supplier name"
                         maxLength={120}
-                        onChange={(event) => onChange(row.uid, { supplierName: sanitizeSupplierName(event.target.value) })}
-                        className={cn(fieldClass(show('supplierName')), 'font-semibold')}
+                        onChange={(supplierName, supplier) => onChange(row.uid, { supplierName: sanitizeSupplierName(supplierName), ...(supplier?.contactName && !row.contactName.trim() ? { contactName: supplier.contactName } : {}) })}
+                        error={show('supplierName')}
                         disabled={readOnly}
                       />
                       <FieldError message={show('supplierName')} />
                       <div className="relative">
                         <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-text-muted">POC:</span>
-                        <input
-                          aria-label={`Point of contact at ${name}`}
-                          autoComplete="off"
-                          value={row.contactName}
-                          placeholder="Contact name"
-                          onChange={(event) => onChange(row.uid, { contactName: event.target.value })}
-                          className={cn(fieldClass(rowErrors.contactName), 'pl-12')}
-                          disabled={readOnly}
-                        />
+                        <ContactCombobox value={row.contactName} placeholder="Contact name" maxLength={120} onChange={(contactName) => onChange(row.uid, { contactName })} error={rowErrors.contactName} disabled={readOnly} className="[&_input]:pl-12" />
                       </div>
                       <FieldError message={rowErrors.contactName} />
                       <input

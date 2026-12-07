@@ -21,6 +21,8 @@ export interface ComboboxProps<T> {
   onCommit: (text: string) => void
   /** Each keystroke, so the caller can narrow `options`. */
   onInputChange?: (text: string) => void
+  /** The suggestion list opened or closed, so the caller can fetch only while it is shown. */
+  onOpenChange?: (open: boolean) => void
   loading?: boolean
   placeholder?: string
   emptyText?: string
@@ -44,6 +46,7 @@ export function Combobox<T>({
   onPick,
   onCommit,
   onInputChange,
+  onOpenChange,
   loading,
   placeholder,
   emptyText,
@@ -63,6 +66,7 @@ export function Combobox<T>({
 
   // A value set from outside (a pick, a restored draft) replaces what is shown
   useEffect(() => setText(value), [value])
+  useEffect(() => onOpenChange?.(open), [open]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const type = (next: string) => {
     setText(next)
