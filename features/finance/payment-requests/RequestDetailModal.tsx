@@ -17,6 +17,7 @@ import { ApprovalStepper } from '@/components/approval-stepper/ApprovalStepper'
 import { ApprovalTimeline } from './ApprovalTimeline'
 import { DocumentChips } from '../shared/DocumentChips'
 import { PURCHASE_INVOICES_URL } from '@/features/procurement/shared/poMeta'
+import { CONTAINER_ROUTES } from '@/features/procurement/containers/routes'
 import { ChangeExpenseDialog } from './ChangeExpenseDialog'
 import { RejectDialog } from './RejectDialog'
 import { useRequestActions } from './useRequestActions'
@@ -37,26 +38,42 @@ const PAYMENT_STATUS = {
   CANCELLED: 'Cancelled',
 } as const
 
+const NewTabLink: React.FC<{ href: string; children: React.ReactNode }> = ({ href, children }) => (
+  <Link href={href} target="_blank" rel="noopener noreferrer" className="text-primary-600 hover:underline">
+    {children} ↗
+  </Link>
+)
+
 const Summary: React.FC<{ detail: PaymentRequestDetail }> = ({ detail }) => (
   <dl className="divide-y divide-border/50">
     <Row label="Partner">
       {toProperName(detail.partner.name)} <span className="font-normal text-text-muted">({detail.partner.type === 'VENDOR' ? 'Vendor' : 'Supplier'})</span>
     </Row>
     <Row label={detail.referenceType === 'PURCHASE_ORDER' ? 'Purchase order' : detail.referenceType === 'SAMPLE' ? 'Samples of' : 'Invoice'}>
-      {requestReference(detail)} · {formatDay(detail.invoiceDate)}
+      {detail.referenceType === 'PURCHASE_ORDER' && detail.linkedPurchaseOrder ? (
+        <NewTabLink href={`/dashboard/procurement/purchase-orders/${detail.linkedPurchaseOrder.id}`}>{requestReference(detail)}</NewTabLink>
+      ) : (
+        requestReference(detail)
+      )}{' '}
+      · {formatDay(detail.invoiceDate)}
     </Row>
+    {detail.linkedPurchaseOrder && detail.referenceType !== 'PURCHASE_ORDER' && (
+      <Row label="Purchase order">
+        <NewTabLink href={`/dashboard/procurement/purchase-orders/${detail.linkedPurchaseOrder.id}`}>{detail.linkedPurchaseOrder.poNo}</NewTabLink>
+      </Row>
+    )}
     {detail.purchaseInvoiceId && (
       <Row label="Purchase invoice">
-        <Link href={`${PURCHASE_INVOICES_URL}?open=${detail.purchaseInvoiceId}`} target="_blank" rel="noopener noreferrer" className="text-primary-600 hover:underline">
-          {detail.invoiceNo ?? `Invoice #${detail.purchaseInvoiceId}`} ↗
-        </Link>
+        <NewTabLink href={`${PURCHASE_INVOICES_URL}?open=${detail.purchaseInvoiceId}`}>{detail.invoiceNo ?? `Invoice #${detail.purchaseInvoiceId}`}</NewTabLink>
       </Row>
     )}
     {detail.referenceType === 'SHIPMENT' && <Row label="Shipments">{detail.shipments.map((shipment) => shipment.reference).join(', ') || '-'}</Row>}
     {detail.referenceType === 'SAMPLE' && (
       <Row label="Samples">{detail.samples.map((sample) => `${sample.product.sku ?? sample.product.name} × ${sample.units}`).join(', ') || '-'}</Row>
     )}
-    {detail.referenceType !== 'PURCHASE_ORDER' && <Row label="Container #">{detail.containerNo || '-'}</Row>}
+    {detail.referenceType !== 'PURCHASE_ORDER' && <Row label="Container #">
+        {detail.linkedContainer ? <NewTabLink href={CONTAINER_ROUTES.detail(detail.linkedContainer.id)}>{detail.containerNo}</NewTabLink> : detail.containerNo || '-'}
+      </Row>}
     <Row label="Destination">{detail.marketplace ? countryLabel(detail.marketplace.code) || detail.marketplace.name : '-'}</Row>
     {detail.lines.length > 1 ? (
       detail.lines.map((line, index) => (

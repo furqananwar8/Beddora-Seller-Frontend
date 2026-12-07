@@ -91,6 +91,7 @@ const toFormValues = (detail: PaymentRequestDetail): PaymentRequestFormValues =>
   referenceType: detail.referenceType,
   invoiceNo: detail.invoiceNo ?? '',
   purchaseOrder: detail.purchaseOrder,
+  purchaseInvoiceId: detail.purchaseInvoiceId,
   shipments: detail.shipments ?? [],
   sampleIds: (detail.samples ?? []).map((sample) => sample.id),
   invoiceDate: toDateInputValue(detail.invoiceDate),
@@ -214,7 +215,7 @@ export const PaymentRequestFormScreen: React.FC = () => {
     reset(toFormValues(detail))
     setPartner(toPartnerOption(detail.partner))
     // A saved request paying one of our invoices opens locked to it, as when the invoice was picked
-    void runDuplicateCheck(String(detail.partner.id), detail.invoiceNo ?? '')
+    void runDuplicateCheck(String(detail.partner.id), detail.invoiceNo ?? '', detail.purchaseInvoiceId)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editId, detail, reset])
 
@@ -294,7 +295,7 @@ export const PaymentRequestFormScreen: React.FC = () => {
     // The expense the invoice is booked to starts the first line
     if (fromInvoice.costCenter) setValue('lines.0.costCenterId', String(fromInvoice.costCenter.id), { shouldDirty: true })
     // Naming the invoice finds it among ours: its currency and destination then lock to it
-    pickInvoiceNo(fromInvoice.invoiceNo)
+    pickInvoiceNo(fromInvoice.invoiceNo, fromInvoice.id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fromInvoice, invoiceSupplier, marketplaces])
 
@@ -315,14 +316,14 @@ export const PaymentRequestFormScreen: React.FC = () => {
     setValue(`lines.${open === -1 ? lines.length - 1 : open}.costCenterId`, String(costCenterParam), { shouldValidate: true, shouldDirty: true })
   }, [restored, costCenterParam, editId, detail, getValues, setValue])
 
-  const runDuplicateCheck = async (partnerId: string, invoiceNo: string) => {
+  const runDuplicateCheck = async (partnerId: string, invoiceNo: string, purchaseInvoiceId: number | null = null) => {
     // Only invoices can be raised twice; a PO request has no invoice number
     if (!partnerId || !invoiceNo.trim() || hasNoInvoiceNo(getValues('referenceType'))) {
       setDuplicate(null)
       setPurchaseInvoice(null)
       return
     }
-    void checkPurchaseInvoice({ partnerId: Number(partnerId), invoiceNo: invoiceNo.trim() }, false)
+    void checkPurchaseInvoice({ partnerId: Number(partnerId), invoiceNo: invoiceNo.trim(), purchaseInvoiceId: purchaseInvoiceId ?? undefined }, false)
       .unwrap()
       .then(setPurchaseInvoice, () => setPurchaseInvoice(null))
     try {
@@ -397,9 +398,11 @@ export const PaymentRequestFormScreen: React.FC = () => {
     if (getValues('lines').length === 1) setValue('lines.0.amount', total > 0 ? total.toFixed(2) : '', { shouldDirty: true, shouldValidate: true })
   }
 
-  const pickInvoiceNo = (next: string) => {
+  /** `invoiceId` is the purchase invoice picked from the list; a number typed in by hand carries none. */
+  const pickInvoiceNo = (next: string, invoiceId: number | null = null) => {
     setValue('invoiceNo', next, { shouldValidate: true, shouldDirty: true })
-    void runDuplicateCheck(getValues('partnerId'), next)
+    setValue('purchaseInvoiceId', invoiceId, { shouldDirty: true })
+    void runDuplicateCheck(getValues('partnerId'), next, invoiceId)
   }
 
   // The PO's destination once the destination options have loaded (a prefilled PO may arrive first)
@@ -592,8 +595,9 @@ export const PaymentRequestFormScreen: React.FC = () => {
                   id="invoiceNo"
                   partnerId={partner?.id ?? null}
                   value={invoiceNo}
-                  onPick={(invoice) => pickInvoiceNo(invoice.invoiceNo)}
-                  onOther={pickInvoiceNo}
+                  onPick={(invoice) => pickInvoiceNo(invoice.invoiceNo, invoice.id)}
+                  // Leaving the box with the picked number unchanged keeps the picked invoice
+                  onOther={(typed) => pickInvoiceNo(typed, typed.trim().toLowerCase() === invoiceNo.trim().toLowerCase() ? getValues('purchaseInvoiceId') : null)}
                   error={errors.invoiceNo?.message}
                 />
               </FormField>
@@ -698,7 +702,7 @@ export const PaymentRequestFormScreen: React.FC = () => {
               )}
             </p>
           )}
-          {paidPo && <PoPaymentHistory purchaseOrder={paidPo} excludeId={requestId} />}
+          {paidPo && <PoPaymentHistory purchaseOrder={paidPo} purchaseInvoice={byPurchaseOrder ? null : purchaseInvoice} excludeId={requestId} />}
           {bySample && (
             <SelectedSamples
               partnerId={partner?.id ?? null}

@@ -479,6 +479,10 @@ export interface PaymentRequestDetail {
   /** Set when the invoice number matched one of our purchase invoices. */
   purchaseInvoiceId: number | null
   purchaseOrder: PoRef | null
+  /** The PO this request pays: its own, or the one its purchase invoice belongs to. */
+  linkedPurchaseOrder: PoRef | null
+  /** The container record matching `containerNo`; null when none matches. */
+  linkedContainer: { id: number; containerNo: string } | null
   invoiceDate: string
   dueDate: string | null
   containerNo: string | null
@@ -901,7 +905,7 @@ export const financeApi = baseApi.injectEndpoints({
       providesTags: ['ProcurementPurchaseOrders', 'FinanceRequests'],
     }),
     /** What has already been requested and paid against a PO (its own requests and its invoices'). */
-    getPurchaseOrderPayments: b.query<PurchaseOrderPayment[], { purchaseOrderId: number; excludeId?: number }>({
+    getPurchaseOrderPayments: b.query<PurchaseOrderPayment[], { purchaseOrderId: number; purchaseInvoiceId?: number; excludeId?: number }>({
       query: (params) => ({ url: '/finance/payment-requests/purchase-order-payments', params }),
       transformResponse: unwrap,
       providesTags: ['FinanceRequests'],
@@ -931,7 +935,7 @@ export const financeApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       providesTags: ['FinanceCostCenters'],
     }),
-    checkPurchaseInvoice: b.query<PurchaseInvoiceForPayment | null, { partnerId: number; invoiceNo: string }>({
+    checkPurchaseInvoice: b.query<PurchaseInvoiceForPayment | null, { partnerId: number; invoiceNo: string; purchaseInvoiceId?: number }>({
       query: (params) => ({ url: '/finance/payment-requests/invoice-check', params }),
       transformResponse: unwrap,
     }),

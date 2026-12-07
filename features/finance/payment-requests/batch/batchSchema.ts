@@ -19,6 +19,7 @@ export const emptyEntry = (currency: string): BatchEntryValues => ({
   referenceType: 'INVOICE',
   invoiceNo: '',
   purchaseOrder: null,
+  purchaseInvoiceId: null,
   shipments: [],
   sampleIds: [],
   invoiceDate: '',

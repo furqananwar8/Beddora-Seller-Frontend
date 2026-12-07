@@ -56,6 +56,8 @@ export const baseSchema = z.object({
   referenceType: z.enum(['INVOICE', 'PURCHASE_ORDER', 'SHIPMENT', 'SAMPLE']),
   invoiceNo: z.string().trim().max(80, 'Keep it under 80 characters'),
   purchaseOrder: z.custom<PoRef | null>(),
+  /** The purchase invoice picked for an invoice request (invoice numbers are not unique); null when typed by hand. */
+  purchaseInvoiceId: z.number().nullable(),
   /** Shipment requests: the carrier's FBA shipments the invoice is for. */
   shipments: z.custom<CarrierShipment[]>(),
   /** Sample requests: the ticked chargeable samples of the picked PO. */
@@ -144,6 +146,7 @@ export const emptyFormValues: PaymentRequestFormValues = {
   referenceType: 'INVOICE',
   invoiceNo: '',
   purchaseOrder: null,
+  purchaseInvoiceId: null,
   shipments: [],
   sampleIds: [],
   invoiceDate: '',
@@ -194,6 +197,7 @@ export function toUpdateBody(values: PaymentRequestFormValues) {
     partnerId: Number(values.partnerId),
     referenceType: values.referenceType,
     invoiceNo: noInvoiceNo(values) ? null : values.invoiceNo.trim(),
+    purchaseInvoiceId: noInvoiceNo(values) ? null : values.purchaseInvoiceId,
     purchaseOrderId: isPo(values) ? (values.purchaseOrder?.id ?? null) : null,
     shipmentIds: shipmentIdsOf(values),
     sampleIds: sampleIdsOf(values),
@@ -216,6 +220,7 @@ export function toCreateFormData(values: PaymentRequestFormValues, files: File[]
     if (values.purchaseOrder) body.append('purchaseOrderId', String(values.purchaseOrder.id))
   } else if (!noInvoiceNo(values)) {
     body.append('invoiceNo', values.invoiceNo.trim())
+    if (values.purchaseInvoiceId) body.append('purchaseInvoiceId', String(values.purchaseInvoiceId))
   }
   if (values.referenceType === 'SHIPMENT') body.append('shipmentIds', JSON.stringify(shipmentIdsOf(values)))
   if (values.referenceType === 'SAMPLE') body.append('sampleIds', JSON.stringify(sampleIdsOf(values)))
