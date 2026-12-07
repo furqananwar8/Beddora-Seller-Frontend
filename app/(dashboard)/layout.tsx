@@ -10,7 +10,7 @@ import { NavIcons } from '@/components/navigation/icons'
 import { setAmazonSession } from '@/store/amazon.slice'
 import { useAppAbility } from '@/hooks/useAppAbility'
 import { LIVE_REPORT_TABS, liveReportSubject } from '@/features/profit/channel-report/config/tabs'
-import { PM_VIEWS, pmViewSubject } from '@/features/profit/pm-incentive/pmViews'
+import { pmViewSubject } from '@/features/profit/pm-incentive/pmViews'
 import { AiAssistant } from '@/components/ai-assistant'
 import { BarcodeScannerProvider } from '@/features/barcode/BarcodeScannerProvider'
 import { SYSTEM_EMAIL_ROUTE, SYSTEM_MENU_LABEL } from '@/features/system/email/routes'
@@ -65,7 +65,8 @@ export default function DashboardLayout({
   const canOpenMonitor = Boolean(monitorAccess?.allowed)
   const { data: liveViewAccess } = useGetLiveViewAccessQuery()
   const canOpenLiveView = Boolean(liveViewAccess?.allowed)
-  const canOpenPmIncentive = PM_VIEWS.some((view) => ability.can('read', pmViewSubject(view.value)))
+  const canOpenPmIncentive = ability.can('read', pmViewSubject('incentive'))
+  const canOpenPmManagers = ability.can('read', pmViewSubject('managers'))
   const canOpenActivity = ability.can('write', 'settings:users')
   const canOpenLiveReport = LIVE_REPORT_TABS.some((tab) => ability.can('read', liveReportSubject(tab.id)))
 
@@ -111,10 +112,16 @@ export default function DashboardLayout({
               {
                 label: 'PM Incentive',
                 subject: 'profit:pm-incentive',
-                // Each tab has its own permission: the screen opens for anyone who holds one of them
                 allow: canOpenPmIncentive,
                 action: 'read',
                 href: '/dashboard/profit/pm-incentive',
+              },
+              {
+                label: 'PM Managers',
+                subject: 'profit:pm-incentive',
+                allow: canOpenPmManagers,
+                action: 'read',
+                href: '/dashboard/profit/pm-managers',
               },
             ],
           },

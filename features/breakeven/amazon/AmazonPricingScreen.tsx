@@ -15,6 +15,7 @@ import { useColumnResize } from '@/hooks/useColumnResize'
 import { ColumnResizeHandle } from '@/components/column-resize-handle/ColumnResizeHandle'
 import { columnsFor, FROZEN_WIDTHS, type ColumnContext, type PricingColumn } from './amazonPricingColumns'
 import type { Fulfillment, SessionMode } from './amazonPricing.calc'
+import { SegmentedToggle } from '@/components/segmented-toggle/SegmentedToggle'
 import { ParentProfitSummary } from './ParentProfitSummary'
 import { useAmazonPricing, type PricingGlobals } from './useAmazonPricing'
 import { applyOnEnter } from '@/components/filter-bar/FilterBar'
@@ -79,8 +80,16 @@ const AmazonPricingBoard: React.FC<{ country: PricingCountry; onCountryChange: (
   // a new search or filter starts from the first page
   useEffect(() => setPage(1), [debouncedSearch, globals.fulfillment])
 
-  const totalPages = Math.max(1, Math.ceil(lines.length / pageSize))
-  const pageLines = useMemo(() => lines.slice((page - 1) * pageSize, page * pageSize), [lines, page])
+  // The Parent calculator tab shows the same table, narrowed to the picked parent's listings
+  const [tab, setTab] = useState<'listings' | 'parent'>('listings')
+  const [parent, setParent] = useState<string | null>(null)
+  const parents = useMemo(() => [...new Set(allLines.flatMap((line) => (line.row.parentSku ? [line.row.parentSku] : [])))].sort(), [allLines])
+  const family = useMemo(() => allLines.filter((line) => parent && line.row.parentSku === parent), [allLines, parent])
+  const shown = tab === 'parent' ? family : lines
+  useEffect(() => setPage(1), [tab, parent])
+
+  const totalPages = Math.max(1, Math.ceil(shown.length / pageSize))
+  const pageLines = useMemo(() => shown.slice((page - 1) * pageSize, page * pageSize), [shown, page, pageSize])
   const context = useMemo<ColumnContext>(() => ({ currency: data?.currency ?? 'CAD', country, globals, rates: data?.storageRates, setEdit, setMode }), [data?.currency, country, globals, data?.storageRates, setEdit, setMode])
 
   // SKU and ASIN can be dragged wider or narrower, like the product column of the settlement report
@@ -108,7 +117,18 @@ const AmazonPricingBoard: React.FC<{ country: PricingCountry; onCountryChange: (
         description="Price and profit by listing: change a filter or any highlighted cell and the figures to its right update live"
       />
 
-      <ParentProfitSummary lines={allLines} currency={data?.currency ?? 'CAD'} />
+      <SegmentedToggle<'listings' | 'parent'>
+        ariaLabel="View"
+        variant="primary"
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: 'listings', label: 'All listings' },
+          { value: 'parent', label: 'Parent calculator' },
+        ]}
+      />
+
+      {tab === 'parent' && <ParentProfitSummary parents={parents} parent={parent} onParentChange={setParent} family={family} currency={data?.currency ?? 'CAD'} />}
 
       <div className="flex flex-col gap-3" {...applyOnEnter(applyFilters)}>
         <div className="flex flex-wrap items-center gap-3">
@@ -186,7 +206,7 @@ const AmazonPricingBoard: React.FC<{ country: PricingCountry; onCountryChange: (
               ) : error ? (
                 <StatusRow tone="danger">Could not load the listings. Please try again.</StatusRow>
               ) : pageLines.length === 0 ? (
-                <StatusRow>{debouncedSearch ? 'No listings match your search.' : 'No listings for this marketplace.'}</StatusRow>
+                <StatusRow>{tab === 'parent' ? 'Pick a parent to see its listings.' : debouncedSearch ? 'No listings match your search.' : 'No listings for this marketplace.'}</StatusRow>
               ) : (
                 pageLines.map((line) => (
                   <tr key={line.key} className="group">
@@ -201,8 +221,8 @@ const AmazonPricingBoard: React.FC<{ country: PricingCountry; onCountryChange: (
             </tbody>
           </table>
         </div>
-        {lines.length > 0 && (
-          <PaginationFooter selectablePageSize page={page} pageSize={pageSize} totalItems={lines.length} totalPages={totalPages} onPageChange={setPage} itemLabel="listings" />
+        {shown.length > 0 && (
+          <PaginationFooter selectablePageSize page={page} pageSize={pageSize} totalItems={shown.length} totalPages={totalPages} onPageChange={setPage} itemLabel="listings" />
         )}
       </div>
     </div>

@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useMemo, useState } from 'react'
+import React from 'react'
 import { SearchableSelect } from '@/components/searchable-select/SearchableSelect'
 import { formatCurrency } from '@/utils/format'
 import { cn } from '@/utils/cn'
@@ -19,10 +19,7 @@ const sum = (values: Array<number | null>): number | null => {
  * Pick a parent and see its listings combined: the averages and totals of the profit fields, worked from the rows as the
  * table has them (edits included), so pricing can be judged per family instead of per SKU.
  */
-export const ParentProfitSummary: React.FC<{ lines: PricingLine[]; currency: string }> = ({ lines, currency }) => {
-  const [parent, setParent] = useState<string | null>(null)
-  const parents = useMemo(() => [...new Set(lines.flatMap((line) => (line.row.parentSku ? [line.row.parentSku] : [])))].sort(), [lines])
-  const family = useMemo(() => lines.filter((line) => parent && line.row.parentSku === parent), [lines, parent])
+export const ParentProfitSummary: React.FC<{ parents: string[]; parent: string | null; onParentChange: (parent: string | null) => void; family: PricingLine[]; currency: string }> = ({ parents, parent, onParentChange, family, currency }) => {
 
   const money = (value: number | null) => (value === null ? '—' : formatCurrency(value, currency))
   const profit = sum(family.map((line) => line.result.realizedNetProfit))
@@ -46,7 +43,7 @@ export const ParentProfitSummary: React.FC<{ lines: PricingLine[]; currency: str
           <SearchableSelect<string>
             options={parents}
             value={parent}
-            onChange={setParent}
+            onChange={onParentChange}
             getKey={(value) => value}
             getLabel={(value) => value}
             placeholder="Select a parent"
@@ -56,7 +53,7 @@ export const ParentProfitSummary: React.FC<{ lines: PricingLine[]; currency: str
           />
         </div>
         {parent && (
-          <button type="button" onClick={() => setParent(null)} className="text-xs font-medium text-primary-600 hover:underline">
+          <button type="button" onClick={() => onParentChange(null)} className="text-xs font-medium text-primary-600 hover:underline">
             Clear
           </button>
         )}

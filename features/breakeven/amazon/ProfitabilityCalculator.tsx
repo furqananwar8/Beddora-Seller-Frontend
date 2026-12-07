@@ -37,17 +37,19 @@ export const ProfitabilityCalculator: React.FC<{ line: PricingLine; currency: st
 }
 
 /** The figures the calculator lets the user try; anything not typed follows the row. Percentages are whole numbers. */
-type Tryout = Partial<Record<'sellingPrice' | 'commissionPct' | 'fbaFee' | 'marketingPct' | 'returnPct' | 'overheadPct' | 'storage', number>>
+type Tryout = Partial<Record<'sellingPrice' | 'commissionPct' | 'fbaFee' | 'shippingCost' | 'marketingPct' | 'returnPct' | 'overheadPct' | 'storage', number>>
 
 const CalculatorModal: React.FC<{ line: PricingLine; currency: string; country: PricingCountry; rates: StorageRateTable; onClose: () => void }> = ({ line, currency, country, rates, onClose }) => {
   const { row } = line
   const [tryout, setTryout] = useState<Tryout>({})
   const [units, setUnits] = useState<number | undefined>(undefined)
+  /** Total marketing spend for these units; once set it replaces the per-unit marketing % in the working. */
+  const [marketingTotal, setMarketingTotal] = useState<number | undefined>(undefined)
   const set = (field: keyof Tryout) => (value: number | undefined) => setTryout((current) => ({ ...current, [field]: value }))
 
   // The what-if is worked on this window's own copy of the row: nothing typed here reaches the table
   const { storage, ...typed } = tryout
-  const values = { ...line.values, ...typed }
+  const values = { ...line.values, ...typed, ...(marketingTotal !== undefined && { marketingPct: 0 }) }
   const result = calculatePricing({ ...pricingInputsOf(row, values, line.sessionMode, country), storagePerUnitSoldOverride: storage }, rates)
 
   const price = values.sellingPrice ?? 0
@@ -62,7 +64,7 @@ const CalculatorModal: React.FC<{ line: PricingLine; currency: string; country: 
     { label: 'Referral (commission) fee', value: result.commission, control: control('commissionPct', values.commissionPct, 'Referral commission percent', { suffix: '%' }) },
     fba
       ? { label: 'FBA fulfilment fee', value: values.fbaFee, control: control('fbaFee', values.fbaFee, 'FBA fulfilment fee', { prefix: '$' }) }
-      : { label: 'Shipping (FBM)', value: values.shippingCost },
+      : { label: 'Shipping (FBM)', value: values.shippingCost, control: control('shippingCost', values.shippingCost, 'Shipping cost', { prefix: '$' }) },
     ...(country === 'US' && fba ? [{ label: 'Inbound placement fee', value: values.inboundPlacementFee ?? 0 }] : []),
     {
       label: 'Storage per unit sold',
@@ -70,13 +72,15 @@ const CalculatorModal: React.FC<{ line: PricingLine; currency: string; country: 
       note: fba ? `${values.daysInStock ?? 0} days` : undefined,
       control: control('storage', result.storagePerUnitSold, 'Storage fee per unit sold', { prefix: '$' }),
     },
-    { label: 'Marketing', value: result.marketingCost, control: control('marketingPct', values.marketingPct, 'Marketing percent', { suffix: '%' }) },
+    { label: 'Marketing', value: result.marketingCost, note: marketingTotal !== undefined ? 'Total marketing below is used' : undefined, control: marketingTotal !== undefined ? undefined : control('marketingPct', values.marketingPct, 'Marketing percent', { suffix: '%' }) },
     { label: 'Operational overhead', value: price * ((values.overheadPct ?? 0) / 100), control: control('overheadPct', values.overheadPct, 'Operational overhead percent', { suffix: '%' }) },
     { label: 'Estimated returns', value: result.returnCost, control: control('returnPct', values.returnPct, 'Estimated return percent', { suffix: '%' }) },
     { label: 'Landed cost', value: values.landedCost, note: 'Not editable' },
   ]
 
   const profit = result.realizedNetProfit
+  // Per-unit profit times the units, less the total marketing spend when one is entered
+  const actual = profit === null ? null : profit * (units ?? 1) - (marketingTotal ?? 0)
   const roi = profit !== null && values.landedCost ? profit / values.landedCost : null
   const tone = profit === null ? '' : profit >= 0 ? 'text-success-600' : 'text-danger-600'
 
@@ -103,8 +107,9 @@ const CalculatorModal: React.FC<{ line: PricingLine; currency: string; country: 
       )}
 
       <div className="mt-4 divide-y divide-border rounded-lg border border-border text-sm">
-        <Row label="Units" value="" control={<CellInput ariaLabel="Units" value={units ?? 1} edited={units !== undefined} onChange={setUnits} />} />
-        <Row label={`Actual net profit (${currency})`} value={money(profit === null ? null : profit * (units ?? 1))} bold className={tone} />
+        <Row label="Units" value={<CellInput ariaLabel="Units" value={units ?? 1} edited={units !== undefined} onChange={setUnits} />} />
+        <Row label="Marketing (total)" value={<CellInput ariaLabel="Total marketing" prefix="$" value={marketingTotal ?? null} edited={marketingTotal !== undefined} onChange={setMarketingTotal} />} />
+        <Row label={`Actual net profit (${currency})`} value={money(actual)} bold className={tone} />
       </div>
 
       <dl className="mt-4 grid grid-cols-3 gap-3 text-center">
@@ -123,7 +128,7 @@ const CalculatorModal: React.FC<{ line: PricingLine; currency: string; country: 
   )
 }
 
-const Row: React.FC<{ label: string; value: string; note?: string; bold?: boolean; className?: string; control?: React.ReactNode }> = ({ label, value, note, bold, className, control }) => (
+const Row: React.FC<{ label: string; value: React.ReactNode; note?: string; bold?: boolean; className?: string; control?: React.ReactNode }> = ({ label, value, note, bold, className, control }) => (
   <div className={cn('flex items-center justify-between gap-3 px-3 py-2', className)}>
     <span className={cn('text-text-primary', bold && 'font-semibold')}>
       {label}
@@ -131,7 +136,7 @@ const Row: React.FC<{ label: string; value: string; note?: string; bold?: boolea
     </span>
     <span className="flex items-center gap-2">
       {control && <span className="w-24">{control}</span>}
-      <span className={cn('min-w-[5rem] text-right tabular-nums', bold && 'font-semibold')}>{value}</span>
+      <span className={cn('min-w-[7rem] text-right tabular-nums', bold && 'font-semibold')}>{value}</span>
     </span>
   </div>
 )

@@ -127,7 +127,7 @@ export const PRICING_COLUMNS: PricingColumn[] = [
       </div>
     ),
   },
-  { id: 'fbaFee', letter: 'AB', header: 'Amazon FBA Fees', width: 120, align: 'right', cell: input('fbaFee', 'FBA fee', { prefix: symbol }) },
+  { id: 'fbaFee', letter: 'AB', header: 'Amazon FBA Fees', width: 120, align: 'right', cell: fixed('fbaFee') },
   {
     id: 'inboundPlacement',
     header: 'Inbound Placement Fee',
