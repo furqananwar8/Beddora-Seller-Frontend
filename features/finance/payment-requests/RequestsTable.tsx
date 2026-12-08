@@ -2,8 +2,8 @@
 
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ColumnResizeHandle, frozenColumns } from '@/components/column-resize-handle/ColumnResizeHandle'
-import { useColumnResize } from '@/hooks/useColumnResize'
+import { ColumnResizeHandle } from '@/components/column-resize-handle/ColumnResizeHandle'
+import { useFrozenColumns } from '@/hooks/useFrozenColumns'
 import { RowActionsMenu } from '@/components/row-actions-menu/RowActionsMenu'
 import { Spinner } from '@/design-system/loaders'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/design-system/tables'
@@ -21,8 +21,6 @@ const CELL = 'text-center align-middle'
 const COLS = 13
 /** Payment #, partner and amount stay put while the rest scrolls sideways. */
 const FROZEN_WIDTHS = [110, 200, 120]
-const FROZEN_TOTAL = FROZEN_WIDTHS.reduce((sum, width) => sum + width, 0)
-
 const Paperclip = () => (
   <svg className="ml-1 inline h-3.5 w-3.5 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-label="Has documents">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12.79V7a5 5 0 00-10 0v9a3 3 0 006 0V8" />
@@ -46,9 +44,7 @@ interface RequestsTableProps {
 }
 
 export const RequestsTable: React.FC<RequestsTableProps> = ({ rows, isLoading, isError, canDecide, busyId, highlightId, onOpen, onEdit, onApprove, onReject, onDelete }) => {
-  // One handle on the frozen block's edge: the three columns share its width in their starting proportions
-  const frozenBlock = useColumnResize({ initial: FROZEN_TOTAL, min: 300, max: 800, storageKey: 'payment-requests-frozen-width' })
-  const frozen = frozenColumns(FROZEN_WIDTHS.map((width) => Math.round((width * frozenBlock.width) / FROZEN_TOTAL)))
+  const { frozen, resize: frozenBlock } = useFrozenColumns(FROZEN_WIDTHS, 'payment-requests-frozen-width')
   const [expandedId, setExpandedId] = useState<number | null>(null)
   const shown = rows.some((row) => row.id === highlightId)
   useEffect(() => {

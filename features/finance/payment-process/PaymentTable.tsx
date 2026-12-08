@@ -2,6 +2,8 @@
 
 import { useFitToViewport } from '@/hooks/useFitToViewport'
 import { useRowHighlight } from '@/hooks/useRowHighlight'
+import { ColumnResizeHandle } from '@/components/column-resize-handle/ColumnResizeHandle'
+import { useFrozenColumns } from '@/hooks/useFrozenColumns'
 import React from 'react'
 import Link from 'next/link'
 import { PaginationFooter } from '@/components/pagination-footer/PaginationFooter'
@@ -18,6 +20,8 @@ import { RowAction, RowActions } from './RowActions'
 
 const HEAD = 'text-center align-middle'
 const CELL = 'text-center align-middle'
+/** Doc #, request and invoice / PO stay put while the rest scrolls sideways. */
+const FROZEN_WIDTHS = [100, 120, 150]
 const COLUMNS = 11
 
 interface PaymentTableProps {
@@ -32,6 +36,7 @@ interface PaymentTableProps {
 
 export const PaymentTable: React.FC<PaymentTableProps> = ({ page, isLoading, isFetching, isError, onPageChange, onOpen, onAction }) => {
   const fit = useFitToViewport<HTMLDivElement>()
+  const { frozen, resize: frozenBlock } = useFrozenColumns(FROZEN_WIDTHS, 'payment-process-frozen-width')
   const rows = page?.data ?? []
   const highlight = useRowHighlight(rows.map((row) => row.id))
 
@@ -41,9 +46,12 @@ export const PaymentTable: React.FC<PaymentTableProps> = ({ page, isLoading, isF
         <Table className="min-w-full" wrapperClassName="overflow-visible">
           <TableHeader className="sticky top-0 z-10 bg-surface shadow-sm">
             <TableRow>
-              <TableHead className={HEAD}>Doc #</TableHead>
-              <TableHead className={HEAD}>Request</TableHead>
-              <TableHead className={cn(HEAD, 'min-w-[130px]')}>Invoice / PO</TableHead>
+              <TableHead {...frozen.head(0)} className={cn(HEAD, frozen.head(0).className)}>Doc #</TableHead>
+              <TableHead {...frozen.head(1)} className={cn(HEAD, frozen.head(1).className)}>Request</TableHead>
+              <TableHead {...frozen.head(2)} className={cn(HEAD, frozen.head(2).className)}>
+                Invoice / PO
+                <ColumnResizeHandle resize={frozenBlock} column="frozen columns" prominent />
+              </TableHead>
               <TableHead className={cn(HEAD, 'min-w-[160px] text-left')}>Partner</TableHead>
               <TableHead className={HEAD}>Amount</TableHead>
               <TableHead className={HEAD}>Paid</TableHead>
@@ -76,13 +84,13 @@ export const PaymentTable: React.FC<PaymentTableProps> = ({ page, isLoading, isF
                 const meta = DOC_STATUS_META[row.status]
                 const payment = PAYMENT_STATE_META[paymentStateOf(row.paidAmount, row.amount, row.status)]
                 return (
-                  <TableRow key={row.id} {...highlight.rowProps(row.id)} className={highlight.highlightClass(row.id)}>
-                    <TableCell className={CELL}>
+                  <TableRow key={row.id} {...highlight.rowProps(row.id)} className={cn('group/row', highlight.highlightClass(row.id))}>
+                    <TableCell {...frozen.cell(0)} className={cn(CELL, frozen.cell(0).className)}>
                       <button type="button" onClick={() => onOpen(row)} className="font-medium text-text-primary underline-offset-2 hover:underline">
                         {formatDocNo(row.id)}
                       </button>
                     </TableCell>
-                    <TableCell className={cn(CELL, 'whitespace-nowrap')}>
+                    <TableCell {...frozen.cell(1)} className={cn(CELL, 'whitespace-nowrap', frozen.cell(1).className)}>
                       <Link
                         href={`/dashboard/finance/payment-request?open=${row.requestId}`}
                         className="font-medium text-primary-600 underline-offset-2 hover:underline"
@@ -90,7 +98,7 @@ export const PaymentTable: React.FC<PaymentTableProps> = ({ page, isLoading, isF
                         {formatRequestNo(row.requestId)}
                       </Link>
                     </TableCell>
-                    <TableCell className={CELL}>
+                    <TableCell {...frozen.cell(2)} className={cn(CELL, frozen.cell(2).className)}>
                       <div className="break-words text-text-primary">{row.reference.value || '—'}</div>
                       {row.containerNo && <div className="break-words text-xs text-text-muted">{row.containerNo}</div>}
                     </TableCell>

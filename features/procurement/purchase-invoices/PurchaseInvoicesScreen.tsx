@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react'
 import Link from 'next/link'
+import { ColumnResizeHandle } from '@/components/column-resize-handle/ColumnResizeHandle'
+import { useFrozenColumns } from '@/hooks/useFrozenColumns'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { ConfirmDialog } from '@/components/confirm-dialog/ConfirmDialog'
 import { FilterBar, FilterItem } from '@/components/filter-bar/FilterBar'
@@ -33,6 +35,8 @@ import { usePurchaseInvoiceActions } from './usePurchaseInvoiceActions'
 import { usePageSize } from '@/hooks/usePageSize'
 const PAGE_SIZE = 20
 const CELL = 'text-center align-middle'
+/** Invoice #, invoice no and PO stay put while the rest scrolls sideways. */
+const FROZEN_WIDTHS = [100, 170, 100]
 const COLUMNS = 14
 
 interface Filters extends Record<string, unknown> {
@@ -53,6 +57,7 @@ const positiveParam = (value: string | null): number | undefined => {
  */
 export const PurchaseInvoicesScreen: React.FC = () => {
   const fit = useFitToViewport<HTMLDivElement>()
+  const { frozen, resize: frozenBlock } = useFrozenColumns(FROZEN_WIDTHS, 'purchase-invoices-frozen-width')
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
@@ -172,9 +177,12 @@ export const PurchaseInvoicesScreen: React.FC = () => {
           <Table className="min-w-[1400px]" wrapperClassName="overflow-visible">
             <TableHeader className="sticky top-0 z-10 bg-surface shadow-sm">
               <TableRow>
-                <TableHead className={CELL}>Invoice #</TableHead>
-                <TableHead className={CELL}>Invoice No</TableHead>
-                <TableHead className={CELL}>PO</TableHead>
+                <TableHead {...frozen.head(0)} className={cn(CELL, frozen.head(0).className)}>Invoice #</TableHead>
+                <TableHead {...frozen.head(1)} className={cn(CELL, frozen.head(1).className)}>Invoice No</TableHead>
+                <TableHead {...frozen.head(2)} className={cn(CELL, frozen.head(2).className)}>
+                  PO
+                  <ColumnResizeHandle resize={frozenBlock} column="frozen columns" prominent />
+                </TableHead>
                 <TableHead className={cn(CELL, 'min-w-[160px]')}>Partner</TableHead>
                 <TableHead className={CELL}>Invoice date</TableHead>
                 <TableHead className={CELL}>Destination</TableHead>
@@ -207,10 +215,10 @@ export const PurchaseInvoicesScreen: React.FC = () => {
                 </TableRow>
               ) : (
                 rows.map((row) => (
-                  <TableRow key={row.id} {...highlight.rowProps(row.id)} className={cn('hover:bg-secondary-50', row.id === openId && 'bg-warning-50 hover:bg-warning-50', highlight.highlightClass(row.id))}>
-                    <TableCell className={cn(CELL, 'whitespace-nowrap font-semibold text-text-primary')}>{row.invoiceRef}</TableCell>
-                    <TableCell className={cn(CELL, 'whitespace-nowrap')}>{row.invoiceNo}</TableCell>
-                    <TableCell className={cn(CELL, 'whitespace-nowrap')}>
+                  <TableRow key={row.id} {...highlight.rowProps(row.id)} className={cn('group/row hover:bg-secondary-50', row.id === openId && 'bg-warning-50 hover:bg-warning-50 [&>td]:bg-warning-50', highlight.highlightClass(row.id))}>
+                    <TableCell {...frozen.cell(0)} className={cn(CELL, 'whitespace-nowrap font-semibold text-text-primary', frozen.cell(0).className)}>{row.invoiceRef}</TableCell>
+                    <TableCell {...frozen.cell(1)} className={cn(CELL, 'break-words', frozen.cell(1).className)}>{row.invoiceNo}</TableCell>
+                    <TableCell {...frozen.cell(2)} className={cn(CELL, 'whitespace-nowrap', frozen.cell(2).className)}>
                       <Link href={`/dashboard/procurement/purchase-orders/${row.purchaseOrder.id}`} className="font-mono text-sm font-semibold text-primary-600 underline-offset-2 hover:underline">
                         {row.purchaseOrder.poNo}
                       </Link>

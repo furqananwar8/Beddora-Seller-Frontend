@@ -8,8 +8,8 @@ import { Spinner } from '@/design-system/loaders'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/design-system/tables'
 import type { PurchaseOrderListItem } from '@/services/api/procurement.api'
 import { cn } from '@/utils/cn'
-import { useColumnResize } from '@/hooks/useColumnResize'
-import { ColumnResizeHandle, PINNED_CELL, PINNED_HEAD, pinnedStyle } from '@/components/column-resize-handle/ColumnResizeHandle'
+import { useFrozenColumns } from '@/hooks/useFrozenColumns'
+import { ColumnResizeHandle } from '@/components/column-resize-handle/ColumnResizeHandle'
 import { formatCalendarDay, formatCurrency } from '@/utils/format'
 import { ExpandToggle, useExpandedRows } from '../shared/ProductSpecs'
 import { ArdCell } from './ArdCell'
@@ -20,9 +20,8 @@ import { DESTINATION_LABEL, EtdBadge, OpenBadge, PaymentBadge, PoStatusBadge, ca
 
 const CELL = 'text-center align-middle'
 const COLUMNS = 19
-const TOGGLE_WIDTH = 40
-
-const pinned = pinnedStyle
+/** Batches toggle (fixed), PO # and supplier stay put while the rest scrolls sideways; the last two resize together. */
+const FROZEN_WIDTHS = [40, 110, 180]
 
 export interface PoRowActions {
   canWrite: boolean
@@ -131,22 +130,18 @@ interface PurchaseOrdersTableProps extends PoRowActions {
 
 export const PurchaseOrdersTable: React.FC<PurchaseOrdersTableProps> = ({ rows, isLoading, isError, filtered, ...actions }) => {
   const { isOpen: isExpanded, toggle } = useExpandedRows<number>()
-  const poColumn = useColumnResize({ initial: 110, min: 90, max: 240, storageKey: 'po-list-po-column-width' })
-  const supplierColumn = useColumnResize({ initial: 180, min: 120, max: 420, storageKey: 'po-list-supplier-column-width' })
-  const poLeft = TOGGLE_WIDTH
-  const supplierLeft = TOGGLE_WIDTH + poColumn.width
+  const { frozen, resize: frozenBlock } = useFrozenColumns(FROZEN_WIDTHS, 'po-list-frozen-width', 1)
   return (
   <Table className="min-w-full" wrapperClassName="overflow-visible">
     <TableHeader className="sticky top-0 z-10 bg-surface shadow-sm">
       <TableRow>
-        <TableHead className={PINNED_HEAD} style={pinned(0, TOGGLE_WIDTH, true)} aria-label="Batches" />
-        <TableHead className={cn(CELL, PINNED_HEAD)} style={pinned(poLeft, poColumn.width, true)}>
+        <TableHead {...frozen.head(0)} aria-label="Batches" />
+        <TableHead {...frozen.head(1)} className={cn(CELL, frozen.head(1).className)}>
           PO #
-          <ColumnResizeHandle resize={poColumn} column="PO #" />
         </TableHead>
-        <TableHead className={cn(CELL, PINNED_HEAD, 'border-r border-r-border')} style={pinned(supplierLeft, supplierColumn.width, true)}>
+        <TableHead {...frozen.head(2)} className={cn(CELL, frozen.head(2).className)}>
           Supplier
-          <ColumnResizeHandle resize={supplierColumn} column="Supplier" />
+          <ColumnResizeHandle resize={frozenBlock} column="frozen columns" prominent />
         </TableHead>
         <TableHead className={CELL}>Brand</TableHead>
         <TableHead className={CELL}>Dest. · Cur.</TableHead>
@@ -187,10 +182,10 @@ export const PurchaseOrdersTable: React.FC<PurchaseOrdersTableProps> = ({ rows, 
         rows.map((row) => (
           <React.Fragment key={row.id}>
           <TableRow className="group/row hover:bg-secondary-50">
-            <TableCell className={cn(CELL, PINNED_CELL)} style={pinned(0, TOGGLE_WIDTH)}>
+            <TableCell {...frozen.cell(0)} className={cn(CELL, frozen.cell(0).className)}>
               {isApprovedPo(row) && <ExpandToggle expanded={isExpanded(row.id)} onToggle={() => toggle(row.id)} label={`batches of ${row.poNo}`} />}
             </TableCell>
-            <TableCell className={cn(CELL, PINNED_CELL, 'font-semibold text-text-primary')} style={pinned(poLeft, poColumn.width)}>
+            <TableCell {...frozen.cell(1)} className={cn(CELL, 'font-semibold text-text-primary', frozen.cell(1).className)}>
               <span className="inline-flex items-center gap-1">
                 {row.poNo}
                 <CopyButton value={row.poNo} label="PO number" />
@@ -198,7 +193,7 @@ export const PurchaseOrdersTable: React.FC<PurchaseOrdersTableProps> = ({ rows, 
               {row.externalRef && <span className="mt-0.5 block text-xs font-normal text-text-muted">{row.externalRef}</span>}
               {row.rejectionReason && <span className="mt-0.5 block text-xs font-normal text-danger-600">Rejected</span>}
             </TableCell>
-            <TableCell className={cn(CELL, PINNED_CELL, 'border-r border-r-border')} style={pinned(supplierLeft, supplierColumn.width)}>
+            <TableCell {...frozen.cell(2)} className={cn(CELL, frozen.cell(2).className)}>
               {row.supplier.name}
             </TableCell>
             <TableCell className={CELL}>
