@@ -59,6 +59,9 @@ const Skus: React.FC<{ lines: ChannelOrderListItem['lines']; channel: string; ma
   if (!lines.length) return MUTED
   const [first] = lines
   const mapped = first.mappedSkus ?? []
+  // Scanned over a channel SKU mapped to several internal SKUs: the one scanned shows, the mapping is in its tooltip
+  const scanned = first.scannedSkus ?? []
+  const shown = scanned.length ? scanned : mapped
   const channelHref = `/dashboard/inventory/channel-inventory?${new URLSearchParams({ ...(['amazon', 'walmart', 'temu', 'tiktok'].includes(channel) ? { channel } : {}), search: first.sku })}`
   return (
     <span className="mx-auto block max-w-[16rem]" title={lines.map((line) => line.sku).join(', ')}>
@@ -72,10 +75,10 @@ const Skus: React.FC<{ lines: ChannelOrderListItem['lines']; channel: string; ma
       )}
       {lines.map((line) => <SkuHistoryButton key={line.lineNumber} sku={line.sku} history={line.skuHistory} />)}
       {!manual &&
-        (mapped.length ? (
-          <a href={`/dashboard/inventory/warehouse-inventory?${new URLSearchParams({ search: mapped[0] })}`} target="_blank" rel="noopener noreferrer" className={cn(SKU_LINK, 'text-text-muted')} title="Open in warehouse inventory">
-            {mapped[0]}
-            {mapped.length > 1 && ` +${mapped.length - 1}`}
+        (shown.length ? (
+          <a href={`/dashboard/inventory/warehouse-inventory?${new URLSearchParams({ search: shown[0] })}`} target="_blank" rel="noopener noreferrer" className={cn(SKU_LINK, scanned.length ? 'text-success-700' : 'text-text-muted')} title={scanned.length ? `Scanned: ${scanned.join(', ')}. Mapping: ${mapped.join(', ')}` : 'Open in warehouse inventory'}>
+            {shown[0]}
+            {shown.length > 1 && ` +${shown.length - 1}`}
           </a>
         ) : (
           <span className="block text-[11px] italic text-text-muted">No mapped SKU</span>

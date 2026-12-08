@@ -131,14 +131,21 @@ const Customer: React.FC<{ customer: ShipAddress | null; note: string | null; ch
   )
 }
 
-/** Each SKU with its quantity, unit price and tax. */
-const OrderItems: React.FC<{ order: ChannelOrderListItem }> = ({ order }) => (
+const SkuList: React.FC<{ skus?: string[]; tone?: string }> = ({ skus, tone }) =>
+  skus?.length ? <>{skus.map((sku) => <span key={sku} className={`block whitespace-nowrap font-mono text-xs ${tone ?? ''}`}>{sku}</span>)}</> : <span className="text-text-muted">-</span>
+
+/** Each SKU with its quantity, unit price and tax; once scanned over a SKU mapped to several, also the mapping and the SKU scanned out of it. */
+const OrderItems: React.FC<{ order: ChannelOrderListItem }> = ({ order }) => {
+  const scanned = order.lines.some((line) => line.scannedSkus?.length)
+  return (
   // nothing is cut: rows wider than the drawer scroll sideways
   <div className="-mx-5 overflow-x-auto px-5">
     <table className="min-w-full text-sm">
       <thead>
         <tr>
           <th className={`${HEAD} pr-6`}>SKU</th>
+          {scanned && <th className={`${HEAD} pr-6`}>Mapping</th>}
+          {scanned && <th className={`${HEAD} pr-6`}>Scanned out of this mapping</th>}
           <th className={`${HEAD} pl-3 text-right`}>Qty</th>
           <th className={`${HEAD} pl-6 text-right`}>Unit price</th>
           <th className={`${HEAD} pl-6 text-right`}>Tax</th>
@@ -155,6 +162,8 @@ const OrderItems: React.FC<{ order: ChannelOrderListItem }> = ({ order }) => (
               </span>
               {line.productName && <span className="block whitespace-nowrap text-xs text-text-muted">{line.productName}</span>}
             </td>
+            {scanned && <td className="!max-w-none py-2 pr-6"><SkuList skus={line.mappedSkus} /></td>}
+            {scanned && <td className="!max-w-none py-2 pr-6"><SkuList skus={line.scannedSkus} tone="font-semibold text-success-700" /></td>}
             <td className={`${NUM} pl-3`}>{line.quantity}</td>
             <td className={`${NUM} pl-6`}>{amount(line.unitPrice, line.currency ?? order.currency)}</td>
             <td className={`${NUM} pl-6`}>{amount(line.tax, line.currency ?? order.currency)}</td>
@@ -163,7 +172,8 @@ const OrderItems: React.FC<{ order: ChannelOrderListItem }> = ({ order }) => (
       </tbody>
     </table>
   </div>
-)
+  )
+}
 
 /**
  * The carrier's latest scan: our booking's newest stored event, else the newest one a tracker read for the

@@ -78,6 +78,9 @@ export interface ScanSessionLine {
   upc: string | null
   asin: string | null
   channelSku: string | null
+  /** Alternatives of one channel SKU (mapped to several internal SKUs) share a group; `selected` is the one being scanned. */
+  choiceGroup: string | null
+  selected: boolean
   expected: number
   scanned: number
   state: ScanLineState
@@ -201,7 +204,7 @@ export interface ScanSession extends ScanSessionSummary {
   /** Booked channel SKUs with no internal product bound: listed read-only. */
   unmapped?: UnmappedLine[]
   /** Scans past the quantity a shipment or order holds, refused since the last read (reported once). */
-  refused: Array<{ upc: string; sku: string; expected: number; at: number }>
+  refused: Array<{ upc: string; sku: string; expected: number; at: number; reason?: string }>
   /** Scans still waiting to be matched. */
   pending: number
   /** 'CLOSE': inventory moves only when scanning is closed (shipments, orders); 'END': when each session ends (receiving). */
@@ -383,6 +386,12 @@ export const barcodeApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       invalidatesTags: ['Barcode'],
     }),
+    // Picks which of a channel SKU's mapped products is scanned now
+    selectScanLine: b.mutation<ScanSession, { id: number; inventoryItemId: number }>({
+      query: ({ id, inventoryItemId }) => ({ url: `/barcode/sessions/${id}/lines/${inventoryItemId}/select`, method: 'PUT' }),
+      transformResponse: unwrap,
+      invalidatesTags: ['Barcode'],
+    }),
     dismissUnmatchedUpc: b.mutation<ScanSession, { id: number; upc: string }>({
       query: ({ id, upc }) => ({ url: `/barcode/sessions/${id}/unmatched/dismiss`, method: 'POST', body: { upc } }),
       transformResponse: unwrap,
@@ -484,6 +493,7 @@ export const {
   useCloseScanRecordMutation,
   useUndoSessionScanMutation,
   useSetScanLineCountMutation,
+  useSelectScanLineMutation,
   useSearchScanProductsQuery,
   useAssignUnmatchedCodeMutation,
   useDismissUnmatchedUpcMutation,

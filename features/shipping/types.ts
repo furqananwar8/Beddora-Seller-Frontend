@@ -361,6 +361,8 @@ export interface ChannelOrderLine {
   status: string
   /** Internal SKUs this channel SKU is mapped to; empty when it isn't mapped. Absent on manual shipments. */
   mappedSkus?: string[]
+  /** The internal SKUs scanned out of that mapping for this order (the scanner picked one of several); empty otherwise. */
+  scannedSkus?: string[]
   /** Earlier SKUs of this line, oldest first: the seller changed the SKU on the channel while the order was still to book. */
   skuHistory?: LineSkuChange[]
 }

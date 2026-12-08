@@ -1,7 +1,7 @@
 import type { BadgeProps } from '@/design-system/badges'
 import { RECEIVING_ROUTES } from '@/features/inventory/inbound-receiving/routes'
 import { orderSearchHref } from '@/features/shipping/shippingMeta'
-import type { ReturnCondition, ScanCodeField, ScanDirection, ScanLineState, ScanScenario, ScanSessionScan, ScanSessionSummary } from '@/services/api/barcode.api'
+import type { ReturnCondition, ScanCodeField, ScanDirection, ScanLineState, ScanScenario, ScanSessionLine, ScanSessionScan, ScanSessionSummary } from '@/services/api/barcode.api'
 
 /** The record a scan is started from; the scan screen and the stock movement follow from it. */
 export interface ScanTarget {
@@ -74,4 +74,15 @@ export function sourceHref(s: Pick<ScanSessionSummary, 'scenario' | 'sourceId'>)
   if (s.scenario === 'FBA_WFS') return `/dashboard/inventory/shipments?search=${encodeURIComponent(`SHP-${s.sourceId.padStart(4, '0')}`)}`
   // an order's id is channel:market:orderId
   return orderSearchHref(s.sourceId.split(':').slice(2).join(':'))
+}
+
+/** A channel SKU mapped to several internal SKUs: the scanner picks which one is scanned. One entry per such channel SKU. */
+export interface ChoiceGroup {
+  channelSku: string
+  lines: ScanSessionLine[]
+}
+export function choiceGroups(lines: ScanSessionLine[]): ChoiceGroup[] {
+  const groups = new Map<string, ScanSessionLine[]>()
+  for (const line of lines) if (line.choiceGroup) groups.set(line.choiceGroup, [...(groups.get(line.choiceGroup) ?? []), line])
+  return [...groups].map(([channelSku, grouped]) => ({ channelSku, lines: grouped }))
 }

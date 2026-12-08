@@ -20,16 +20,20 @@ import {
   useAssignUnmatchedCodeMutation,
   useSearchScanProductsQuery,
   useSetScanLineCountMutation,
+  useSelectScanLineMutation,
   useUndoSessionScanMutation,
   type ReturnCondition,
   type ScanCodeField,
   type ScanSession,
+  type ScanSessionLine,
 } from '@/services/api/barcode.api'
 import { ScanFieldSource } from '../scanner/ScanFieldSource'
 import { LiveChip } from './StatusChip'
 import { useAppAbility } from '@/hooks/useAppAbility'
 import { FlagIssueDialog, type FlagTarget } from '../flags/FlagIssueDialog'
 import { useGetScanFlagCountsQuery } from '@/services/api/scanFlags.api'
+import { SkuChoiceDialog } from './SkuChoiceDialog'
+import { choiceGroups } from './scanSession'
 import { CODE_FIELDS, DIRECTION_META, channelName, conditionName, conditionsFor, isReceipt, poolName, sessionCode } from './scanSession'
 
 /** The server's lock lapses after 90 s; this keeps it alive for as long as the modal is open. */
@@ -67,6 +71,9 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
   const [pause, { isLoading: pausing }] = usePauseScanSessionMutation()
   const [undoScan] = useUndoSessionScanMutation()
   const [setLineCount] = useSetScanLineCountMutation()
+  const [selectLine, { isLoading: selecting }] = useSelectScanLineMutation()
+  // A channel SKU mapped to several internal SKUs asks which one is scanned every time the scan screen opens
+  const [choiceDone, setChoiceDone] = useState(false)
   const [assignUnmatched, { isLoading: assigning }] = useAssignUnmatchedCodeMutation()
   // A scanned code and the product picked for it, waiting for the answer: save it as the product's UPC or as its ASIN
   const [attaching, setAttaching] = useState<{ code: string; product: ProductChoice } | null>(null)
@@ -97,7 +104,7 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
 
   // Scans refused for being past the quantity are reported once, whichever read picked them up
   useEffect(() => {
-    for (const r of session?.refused ?? []) feedback.error(`All ${r.expected} of ${r.sku} are already scanned`)
+    for (const r of session?.refused ?? []) feedback.error(r.reason ?? `All ${r.expected} of ${r.sku} are already scanned`)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.refused])
   const isReturn = session?.direction === 'IN'
@@ -224,16 +231,24 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
   }
 
   const meta = DIRECTION_META[session.direction]
+  const groups = choiceGroups(session.lines)
+  const pickSkus = async (picks: ScanSessionLine[]) => {
+    for (const line of picks) if (!line.selected) await run(() => selectLine({ id: sessionId, inventoryItemId: line.inventoryItemId }).unwrap(), 'Could not pick the SKU')
+    setChoiceDone(true)
+  }
   const receipt = isReceipt(session.scenario)
   const overLines = session.lines.filter((l) => l.state === 'OVER')
-  const stillToScan = session.lines.filter((l) => l.scanned < l.expected).length
-  const short = session.lines.reduce((sum, l) => sum + Math.max(0, l.expected - l.scanned), 0)
+  // An alternative isn't missing once the SKU picked for its channel SKU was scanned
+  const countsAsShort = (l: ScanSessionLine) => !(l.choiceGroup && !l.selected && session.lines.some((o) => o.choiceGroup === l.choiceGroup && o.selected && o.scanned > 0))
+  const stillToScan = session.lines.filter((l) => l.scanned < l.expected && countsAsShort(l)).length
+  const short = session.lines.reduce((sum, l) => sum + (countsAsShort(l) ? Math.max(0, l.expected - l.scanned) : 0), 0)
   const totalExpected = session.lines.reduce((sum, l) => sum + l.expected, 0)
   const matchedUnits = session.lines.reduce((sum, l) => sum + (receipt && isReturn ? l.scanned : Math.min(l.scanned, l.expected)), 0)
   const requestClose = () => (open ? setConfirming(true) : onClose(false))
 
   return (
     <>
+      <SkuChoiceDialog open={Boolean(open) && groups.length > 0 && !choiceDone} groups={groups} busy={selecting} onConfirm={pickSkus} />
       <Modal
         isOpen
         onClose={requestClose}
@@ -303,6 +318,16 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
                         <td className="px-3 py-2.5 text-center align-middle">
                           <div className="font-mono text-xs text-text-primary">{line.sku}</div>
                           {line.channelSku && <div className="text-xs text-text-muted">{line.channelSku}</div>}
+                          {line.choiceGroup && (
+                            <div className={`text-xs font-semibold ${line.selected ? 'text-success-700' : 'text-text-muted'}`}>
+                              {line.selected ? 'Scanning this SKU' : 'Alternative'}
+                              {open && !line.selected && (
+                                <button type="button" className="ml-1 text-primary-600 underline" onClick={() => setChoiceDone(false)}>
+                                  Change
+                                </button>
+                              )}
+                            </div>
+                          )}
                           {line.blocked && <div className="text-xs font-semibold text-danger-600">No {poolName(session.channel)} allocation. Allocate units in the Planner</div>}
                           {!line.blocked && open && (line.allocationNeeded ?? 0) > 0 && (
                             <div className="text-xs font-semibold text-warning-700">
