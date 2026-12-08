@@ -172,7 +172,7 @@ const AssignForm: React.FC<{ manager: ProductManager; channels: ManagerChannel[]
     const on = picked.has(key)
     const owner = ownerOf.get(key)
     return (
-      <label className={cn('flex cursor-pointer items-center gap-3 py-2 pr-3 hover:bg-secondary-50', nested ? 'pl-2' : 'pl-3', on && 'bg-primary-50/50')}>
+      <label className={cn('flex cursor-pointer items-center gap-3 py-2 pr-3 hover:bg-secondary-50', nested ? 'pl-2' : 'pl-3', on && 'bg-secondary-100')}>
         <SelectionCheckbox checked={on} onChange={() => toggle(key)} label={`Pick ${option.sku}`} />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-mono text-sm font-medium text-text-primary">{option.sku}</span>
@@ -294,7 +294,7 @@ const AssignForm: React.FC<{ manager: ProductManager; channels: ManagerChannel[]
                   const open = isOpen(entry.id)
                   return (
                     <li key={`group:${entry.id}`} className="border-b border-border/60 last:border-0">
-                      <div className={cn('flex items-center gap-3 px-3 py-2 hover:bg-secondary-50', allOn && 'bg-primary-50/50')}>
+                      <div className={cn('flex items-center gap-3 px-3 py-2 hover:bg-secondary-50', allOn && 'bg-secondary-100')}>
                         <SelectionCheckbox checked={allOn} indeterminate={onCount > 0 && !allOn} onChange={() => setMany(childKeys, !allOn)} label={`Pick all ${childKeys.length} variations of ${entry.name}`} />
                         <button type="button" onClick={() => toggleOpen(entry.id)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-2 text-left">
                           <span className="min-w-0 flex-1">

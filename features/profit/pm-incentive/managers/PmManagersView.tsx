@@ -38,6 +38,9 @@ interface Filters extends Record<string, unknown> {
   channels: string[]
   assignment: Assignment
 }
+/** Products are assigned on Amazon only for now; the other channels stay out of the picker. */
+const ASSIGN_CHANNEL = 'amazon'
+
 const DEFAULT_FILTERS: Filters = { search: '', channels: [], assignment: 'any' }
 
 const ASSIGNMENT_OPTIONS = [
@@ -70,7 +73,7 @@ export const PmManagersView: React.FC = () => {
   const [removing, setRemoving] = useState<ProductManager | null>(null)
 
   // Assigning is granted per channel; the dialog offers only those the user may assign
-  const assignable = channels.filter(({ id }) => ability.can('write', pmAssignSubject(id)))
+  const assignable = channels.filter(({ id }) => id === ASSIGN_CHANNEL && ability.can('write', pmAssignSubject(id)))
   const canAssign = assignable.length > 0
 
   const channelName = (id: string) => channels.find((channel) => channel.id === id)?.name ?? id
