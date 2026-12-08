@@ -132,7 +132,7 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
   }
   const removeScan = (scanId: number) => run(() => undoScan({ id: sessionId, scanId }).unwrap(), 'Could not remove the scan')
   // A product's units are typed in once (a master carton scanned a single time); more scans still add one each
-  const saveCount = (inventoryItemId: number, count: number) => run(() => setLineCount({ id: sessionId, inventoryItemId, count }).unwrap(), 'Could not change the count')
+  const saveCount = (lineId: number, count: number) => run(() => setLineCount({ id: sessionId, lineId, count }).unwrap(), 'Could not change the count')
   const assignCode = (code: string, sku: string, field: ScanCodeField) =>
     run(async () => {
       await assignUnmatched({ id: sessionId, code, field, sku }).unwrap()
@@ -233,7 +233,7 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
   const meta = DIRECTION_META[session.direction]
   const groups = choiceGroups(session.lines)
   const pickSkus = async (picks: ScanSessionLine[]) => {
-    for (const line of picks) if (!line.selected) await run(() => selectLine({ id: sessionId, inventoryItemId: line.inventoryItemId }).unwrap(), 'Could not pick the SKU')
+    for (const line of picks) if (!line.selected) await run(() => selectLine({ id: sessionId, lineId: line.id }).unwrap(), 'Could not pick the SKU')
     setChoiceDone(true)
   }
   const receipt = isReceipt(session.scenario)
@@ -313,7 +313,7 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
                 </thead>
                 <tbody>
                   {session.lines.map((line) => (
-                    <Fragment key={line.inventoryItemId}>
+                    <Fragment key={line.id}>
                       <tr className={`border-t border-border ${line.state === 'OVER' ? 'bg-warning-50' : ''} ${line.blocked ? 'bg-secondary-50 opacity-70' : ''}`} title={line.blocked ?? undefined}>
                         <td className="px-3 py-2.5 text-center align-middle">
                           <div className="font-mono text-xs text-text-primary">{line.sku}</div>
@@ -339,7 +339,7 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
                         <td className="px-3 py-2.5 font-mono text-xs text-center align-middle">{line.asin ?? (line.upc ? '-' : <Badge variant="warning" size="sm">No ASIN</Badge>)}</td>
                         <td className="px-3 py-2.5 text-center align-middle">{line.expected}</td>
                         <td className={`px-3 py-2.5 text-center align-middle font-semibold ${line.state === 'MATCHED' ? 'text-success-700' : line.state === 'OVER' ? 'text-warning-700' : ''}`}>
-                          {open && !line.blocked ? <UnitsInput sku={line.sku} value={line.scanned} onCommit={(count) => saveCount(line.inventoryItemId, count)} /> : line.scanned}
+                          {open && !line.blocked ? <UnitsInput sku={line.sku} value={line.scanned} onCommit={(count) => saveCount(line.id, count)} /> : line.scanned}
                         </td>
                         <td className="px-3 py-2.5 text-center align-middle">
                           <div className="mx-auto h-1.5 w-24 overflow-hidden rounded-full bg-secondary-200">
@@ -623,9 +623,16 @@ function EndConfirm({ session, open, busy, matchedUnits, split, onSplit, receipt
   const unscannedSkus = session.lines.filter((l) => l.scanned === 0).length
   const nothing = session.scanned === 0
   const countOnly = session.appliesOn === 'RECEIPT'
-  const matchedSkus = session.lines.filter((l) => l.scanned > 0)
-  // Units that go into inventory per product: receiving counts every scan, the rest stop at what the record holds
+  // Units that go into inventory per line: receiving counts every scan, the rest stop at what the record holds
   const counted = (l: Line) => (receipt && isIn ? l.scanned : Math.min(l.scanned, l.expected))
+  // Damaged units are said per product, whatever lines it sits on (one per channel SKU it was picked for)
+  const byProduct = new Map<number, Line>()
+  for (const l of session.lines.filter((line) => line.scanned > 0)) {
+    const prev = byProduct.get(l.inventoryItemId)
+    const units = counted(l) + (prev ? prev.scanned : 0)
+    byProduct.set(l.inventoryItemId, { ...(prev ?? l), scanned: units, expected: units })
+  }
+  const matchedSkus = [...byProduct.values()]
   const otherConditions = conditionsFor(session.scenario, session.direction).filter((c) => c !== 'SELLABLE')
   const otherOf = (l: Line) => otherConditions.reduce((sum, c) => sum + (split[l.inventoryItemId]?.[c] ?? 0), 0)
   const invalid = matchedSkus.some((l) => otherOf(l) > counted(l))

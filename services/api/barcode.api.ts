@@ -73,6 +73,8 @@ export type ScanLineState = 'NOT_STARTED' | 'IN_PROGRESS' | 'MATCHED' | 'OVER'
 export type ScanCodeField = 'upc' | 'asin'
 
 export interface ScanSessionLine {
+  /** The line: a product can be on several (one per channel SKU it was picked for), so edits and picks go by this. */
+  id: number
   inventoryItemId: number
   sku: string
   upc: string | null
@@ -143,6 +145,7 @@ export interface ScanSessionSummary {
 }
 
 export interface ScanAppliedLine {
+  id: number
   inventoryItemId: number
   sku: string
   upc: string | null
@@ -348,8 +351,8 @@ export const barcodeApi = baseApi.injectEndpoints({
       query: ({ id, ...body }) => ({ url: `/barcode/sessions/${id}/scans`, method: 'POST', body }),
       transformResponse: unwrap,
     }),
-    getScanLineScans: b.query<ScanLineScans, { id: number; inventoryItemId: number; offset: number; limit: number }>({
-      query: ({ id, inventoryItemId, ...params }) => ({ url: `/barcode/sessions/${id}/lines/${inventoryItemId}/scans`, params }),
+    getScanLineScans: b.query<ScanLineScans, { id: number; lineId: number; offset: number; limit: number }>({
+      query: ({ id, lineId, ...params }) => ({ url: `/barcode/sessions/${id}/lines/${lineId}/scans`, params }),
       transformResponse: unwrap,
     }),
     // Products to pick for an unmatched UPC (this record's first), and saving the scanned UPC on the picked product
@@ -381,14 +384,14 @@ export const barcodeApi = baseApi.injectEndpoints({
       invalidatesTags: ['Barcode', 'InboundShipments', 'InboundReceiving', 'Inventory'],
     }),
     // Edit what was scanned: lower a product's count (removes its newest scans), drop an unmatched UPC, match the unmatched ones again
-    setScanLineCount: b.mutation<ScanSession, { id: number; inventoryItemId: number; count: number }>({
-      query: ({ id, inventoryItemId, count }) => ({ url: `/barcode/sessions/${id}/lines/${inventoryItemId}/count`, method: 'PUT', body: { count } }),
+    setScanLineCount: b.mutation<ScanSession, { id: number; lineId: number; count: number }>({
+      query: ({ id, lineId, count }) => ({ url: `/barcode/sessions/${id}/lines/${lineId}/count`, method: 'PUT', body: { count } }),
       transformResponse: unwrap,
       invalidatesTags: ['Barcode'],
     }),
     // Picks which of a channel SKU's mapped products is scanned now
-    selectScanLine: b.mutation<ScanSession, { id: number; inventoryItemId: number }>({
-      query: ({ id, inventoryItemId }) => ({ url: `/barcode/sessions/${id}/lines/${inventoryItemId}/select`, method: 'PUT' }),
+    selectScanLine: b.mutation<ScanSession, { id: number; lineId: number }>({
+      query: ({ id, lineId }) => ({ url: `/barcode/sessions/${id}/lines/${lineId}/select`, method: 'PUT' }),
       transformResponse: unwrap,
       invalidatesTags: ['Barcode'],
     }),

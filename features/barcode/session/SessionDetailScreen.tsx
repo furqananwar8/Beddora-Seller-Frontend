@@ -146,7 +146,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: number }) {
                 </tr>
               )}
               {session.applied.map((row) => (
-                <tr key={row.inventoryItemId} className="border-t border-border">
+                <tr key={row.id} className="border-t border-border">
                   <td className="px-4 py-2.5 font-mono text-xs text-center align-middle">{row.sku}</td>
                   <td className="px-4 py-2.5 font-mono text-xs text-center align-middle">{row.upc ?? '-'}</td>
                   <td className="px-4 py-2.5 font-mono text-xs text-center align-middle">{row.asin ?? '-'}</td>

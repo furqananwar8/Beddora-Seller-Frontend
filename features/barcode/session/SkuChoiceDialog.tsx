@@ -18,7 +18,7 @@ interface Props {
 export function SkuChoiceDialog({ open, groups, busy, onConfirm }: Props) {
   // Starts on the SKU picked last time, so carrying on with it is one click
   const [picked, setPicked] = useState<Record<string, number>>({})
-  const pickOf = (group: ChoiceGroup) => picked[group.channelSku] ?? group.lines.find((l) => l.selected)?.inventoryItemId
+  const pickOf = (group: ChoiceGroup) => picked[group.channelSku] ?? group.lines.find((l) => l.selected)?.id
   const ready = groups.every((g) => pickOf(g) !== undefined)
 
   return (
@@ -30,8 +30,8 @@ export function SkuChoiceDialog({ open, groups, busy, onConfirm }: Props) {
             <legend className="mb-2 font-mono text-xs font-semibold text-text-primary">{group.channelSku}</legend>
             <div className="space-y-2">
               {group.lines.map((line) => (
-                <label key={line.inventoryItemId} className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 hover:bg-secondary-50">
-                  <input type="radio" name={group.channelSku} checked={pickOf(group) === line.inventoryItemId} onChange={() => setPicked((p) => ({ ...p, [group.channelSku]: line.inventoryItemId }))} />
+                <label key={line.id} className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 hover:bg-secondary-50">
+                  <input type="radio" name={group.channelSku} checked={pickOf(group) === line.id} onChange={() => setPicked((p) => ({ ...p, [group.channelSku]: line.id }))} />
                   <span className="flex-1 font-mono text-sm text-text-primary">{line.sku}</span>
                   <span className="text-xs text-text-muted">
                     {line.scanned} of {line.expected} scanned
@@ -43,7 +43,7 @@ export function SkuChoiceDialog({ open, groups, busy, onConfirm }: Props) {
         ))}
       </div>
       <div className="mt-5 flex justify-end">
-        <Button disabled={!ready || busy} onClick={() => onConfirm(groups.map((g) => g.lines.find((l) => l.inventoryItemId === pickOf(g))!))}>
+        <Button disabled={!ready || busy} onClick={() => onConfirm(groups.map((g) => g.lines.find((l) => l.id === pickOf(g))!))}>
           Start scanning
         </Button>
       </div>

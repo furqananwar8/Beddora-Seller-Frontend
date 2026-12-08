@@ -9,7 +9,7 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-di
 
 interface Props {
   sessionId: number
-  inventoryItemId: number
+  lineId: number
   /** How many of this product are matched now: a change reloads what is shown, so live scans appear. */
   scanned: number
   conditionLabel?: (value: NonNullable<ScanLineScans['items'][number]['condition']>) => string
@@ -21,7 +21,7 @@ interface Props {
  * One product's matched UPCs, newest first: ten at a time, with See more for the rest. A product scanned many times
  * stays one row in the session table; this is what opens under it.
  */
-export function MatchedScans({ sessionId, inventoryItemId, scanned, conditionLabel, onRemove }: Props) {
+export function MatchedScans({ sessionId, lineId, scanned, conditionLabel, onRemove }: Props) {
   const [load] = useLazyGetScanLineScansQuery()
   const [items, setItems] = useState<ScanLineScans['items']>([])
   const [total, setTotal] = useState(0)
@@ -32,7 +32,7 @@ export function MatchedScans({ sessionId, inventoryItemId, scanned, conditionLab
   // The first page, and again whenever more units are matched (keeping as many rows as were open)
   useEffect(() => {
     let cancelled = false
-    void load({ id: sessionId, inventoryItemId, offset: 0, limit: shown.current }).unwrap().then((page) => {
+    void load({ id: sessionId, lineId, offset: 0, limit: shown.current }).unwrap().then((page) => {
       if (cancelled) return
       setItems(page.items)
       setTotal(page.total)
@@ -40,18 +40,18 @@ export function MatchedScans({ sessionId, inventoryItemId, scanned, conditionLab
     return () => {
       cancelled = true
     }
-  }, [load, sessionId, inventoryItemId, scanned])
+  }, [load, sessionId, lineId, scanned])
 
   const seeMore = useCallback(async () => {
     setBusy(true)
     try {
-      const page = await load({ id: sessionId, inventoryItemId, offset: items.length, limit: PAGE }).unwrap()
+      const page = await load({ id: sessionId, lineId, offset: items.length, limit: PAGE }).unwrap()
       setItems((current) => [...current, ...page.items.filter((row) => !current.some((c) => c.id === row.id))])
       setTotal(page.total)
     } finally {
       setBusy(false)
     }
-  }, [items.length, inventoryItemId, load, sessionId])
+  }, [items.length, lineId, load, sessionId])
 
   if (items.length === 0) return <p className="px-3 py-2 text-xs text-text-muted">No matched UPCs yet.</p>
 
