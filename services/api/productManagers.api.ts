@@ -22,6 +22,8 @@ export interface ManagerChannel {
 export interface ChannelSkuOption {
   sku: string
   title: string
+  /** Countries the SKU is listed in (CA, US, …). */
+  marketplaces?: string[]
   /** The parent listing this SKU is a variation of; null when the channel does not group variations. */
   parent?: { id: string; name: string } | null
 }
@@ -70,8 +72,8 @@ export const productManagersApi = baseApi.injectEndpoints({
       transformResponse: unwrap<ManagerChannel[]>,
     }),
 
-    getManagerChannelSkus: builder.query<ChannelSkuOption[], string>({
-      query: (channel) => ({ url: '/profit/product-managers/skus', params: { channel } }),
+    getManagerChannelSkus: builder.query<ChannelSkuOption[], { channel: string; managerId: string | number }>({
+      query: (params) => ({ url: '/profit/product-managers/skus', params }),
       transformResponse: unwrap<ChannelSkuOption[]>,
     }),
 

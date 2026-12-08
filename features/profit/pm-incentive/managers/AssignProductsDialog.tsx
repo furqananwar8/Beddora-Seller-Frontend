@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react'
 import { ChoiceSelect } from '@/components/choice-select/ChoiceSelect'
 import { SelectionCheckbox } from '@/components/selection-checkbox/SelectionCheckbox'
+import { MarketplaceFlag } from '@/components/marketplace-flag/MarketPlaceFlag'
 import { Badge } from '@/design-system/badges'
 import { Button } from '@/design-system/buttons'
 import { Modal } from '@/design-system/modals'
@@ -38,7 +39,7 @@ const VIEWS = [
 const PAGE = 150
 
 const keyOf = (channel: string, sku: string) => `${channel}|${sku}`
-type Option = { sku: string; title: string; parent?: { id: string; name: string } | null }
+type Option = { sku: string; title: string; marketplaces?: string[]; parent?: { id: string; name: string } | null }
 /** A parent with its variations, or a SKU on its own when its channel does not group. */
 type Entry = { kind: 'group'; id: string; name: string; children: Option[] } | { kind: 'single'; option: Option }
 
@@ -60,6 +61,11 @@ const groupOptions = (options: Option[]): Entry[] => {
   }
   return entries
 }
+
+/** One flag per country, in a stable order. */
+const Flags: React.FC<{ countries?: string[] }> = ({ countries = [] }) => (
+  <>{[...new Set(countries)].sort().map((country) => <MarketplaceFlag key={country} marketplace={country} />)}</>
+)
 
 const splitKey = (key: string) => {
   const at = key.indexOf('|')
@@ -91,7 +97,7 @@ const AssignForm: React.FC<{ manager: ProductManager; channels: ManagerChannel[]
   const [view, setView] = useState<View>('all')
   const [shown, setShown] = useState(PAGE)
 
-  const { data: listed = [], isFetching, isError, refetch } = useGetManagerChannelSkusQuery(activeChannel, { skip: !activeChannel })
+  const { data: listed = [], isFetching, isError, refetch } = useGetManagerChannelSkusQuery({ channel: activeChannel, managerId: manager.id }, { skip: !activeChannel })
 
   // Who else manages what, per channel (a product has one manager per channel)
   const ownerOf = useMemo(() => {
@@ -175,7 +181,10 @@ const AssignForm: React.FC<{ manager: ProductManager; channels: ManagerChannel[]
       <label className={cn('flex cursor-pointer items-center gap-3 py-2 pr-3 hover:bg-secondary-50', nested ? 'pl-2' : 'pl-3', on && 'bg-secondary-100')}>
         <SelectionCheckbox checked={on} onChange={() => toggle(key)} label={`Pick ${option.sku}`} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-mono text-sm font-medium text-text-primary">{option.sku}</span>
+          <span className="flex items-center gap-1.5">
+            <Flags countries={option.marketplaces} />
+            <span className="truncate font-mono text-sm font-medium text-text-primary">{option.sku}</span>
+          </span>
           {option.title && <span className="block truncate text-xs text-text-muted">{option.title}</span>}
         </span>
         {owner && (
@@ -298,7 +307,10 @@ const AssignForm: React.FC<{ manager: ProductManager; channels: ManagerChannel[]
                         <SelectionCheckbox checked={allOn} indeterminate={onCount > 0 && !allOn} onChange={() => setMany(childKeys, !allOn)} label={`Pick all ${childKeys.length} variations of ${entry.name}`} />
                         <button type="button" onClick={() => toggleOpen(entry.id)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-2 text-left">
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-semibold text-text-primary">{entry.name}</span>
+                            <span className="flex items-center gap-1.5">
+                              <Flags countries={entry.children.flatMap((child) => child.marketplaces ?? [])} />
+                              <span className="truncate text-sm font-semibold text-text-primary">{entry.name}</span>
+                            </span>
                             <span className="block text-xs text-text-muted">
                               {childKeys.length} variation{childKeys.length === 1 ? '' : 's'}
                               {onCount > 0 && ` · ${onCount} picked`}
