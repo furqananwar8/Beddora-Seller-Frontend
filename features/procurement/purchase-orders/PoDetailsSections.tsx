@@ -227,7 +227,7 @@ interface OrderDetailsProps extends SectionProps {
   platformLocked?: boolean
 }
 
-const PLATFORMS: Array<{ value: ProductPlatform; label: string }> = [
+export const PLATFORMS: Array<{ value: ProductPlatform; label: string }> = [
   { value: 'ECOMMERCE', label: 'Ecommerce' },
   { value: 'RETAIL', label: 'Retail' },
   { value: 'CONSTRUCTION', label: 'Construction' },

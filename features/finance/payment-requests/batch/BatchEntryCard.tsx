@@ -16,6 +16,7 @@ import { LineColumnHeaders } from '../../shared/LineColumnHeaders'
 import { GstTotals } from '../../shared/GstTotals'
 import { SelectShell } from '../../shared/SelectShell'
 import { CarrierShipmentSelect } from '../CarrierShipmentSelect'
+import { BrandField } from '../BrandField'
 import { ContainerSelect, containerRefOf } from '../ContainerSelect'
 import { PayableInvoiceSelect } from '../PayableInvoiceSelect'
 import { PayablePoSelect } from '../PayablePoSelect'
@@ -93,6 +94,7 @@ export const BatchEntryCard: React.FC<BatchEntryCardProps> = ({ form, index, par
               error={errors?.purchaseOrder?.message as string | undefined}
               onChange={(po) => {
                 setValue(`${prefix}.purchaseOrder`, { id: po.id, poNo: po.poNo }, { shouldValidate: true, shouldDirty: true })
+                setValue(`${prefix}.platform`, po.platform, { shouldValidate: true, shouldDirty: true })
                 setValue(`${prefix}.currency`, po.currency, { shouldValidate: true })
                 applyDestination(po.destination)
               }}
@@ -107,10 +109,15 @@ export const BatchEntryCard: React.FC<BatchEntryCardProps> = ({ form, index, par
               error={errors?.invoiceNo?.message}
               onPick={(invoice) => {
                 setValue(`${prefix}.invoiceNo`, invoice.invoiceNo, { shouldValidate: true, shouldDirty: true })
+                setValue(`${prefix}.purchaseInvoiceId`, invoice.id, { shouldDirty: true })
+                if (invoice.platform) setValue(`${prefix}.platform`, invoice.platform, { shouldValidate: true, shouldDirty: true })
                 setValue(`${prefix}.currency`, invoice.currency, { shouldValidate: true })
                 setValue(`${prefix}.marketplaceId`, invoice.marketplaceId ? String(invoice.marketplaceId) : '')
               }}
-              onOther={(invoiceNo) => setValue(`${prefix}.invoiceNo`, invoiceNo, { shouldValidate: true, shouldDirty: true })}
+              onOther={(invoiceNo) => {
+                setValue(`${prefix}.invoiceNo`, invoiceNo, { shouldValidate: true, shouldDirty: true })
+                setValue(`${prefix}.purchaseInvoiceId`, null)
+              }}
             />
           </FormField>
         )}
@@ -149,6 +156,16 @@ export const BatchEntryCard: React.FC<BatchEntryCardProps> = ({ form, index, par
             }}
           />
         </FormField>
+        {entry?.referenceType !== 'SAMPLE' && (
+          <BrandField
+            id={`${prefix}.platform`}
+            value={entry?.platform ?? ''}
+            onChange={(next) => setValue(`${prefix}.platform`, next as typeof entry.platform, { shouldValidate: true, shouldDirty: true })}
+            lockedBy={byPurchaseOrder && entry?.purchaseOrder ? 'the purchase order' : entry?.purchaseInvoiceId ? 'the purchase invoice' : null}
+            required={byPurchaseOrder || (entry?.referenceType === 'INVOICE' && !entry?.containerNo)}
+            error={errors?.platform?.message}
+          />
+        )}
         <FormField label="Currency" htmlFor={`${prefix}.currency`} required error={errors?.currency?.message}>
           <SelectShell>
             <Select id={`${prefix}.currency`} className="appearance-none rounded-lg pr-9" options={[{ value: '', label: 'Select' }, ...currencyOptions(entry?.currency ?? '')]} {...register(`${prefix}.currency`)} />

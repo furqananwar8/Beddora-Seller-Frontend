@@ -25,6 +25,7 @@ export const emptyEntry = (currency: string): BatchEntryValues => ({
   invoiceDate: '',
   dueDate: '',
   containerNo: '',
+  platform: '',
   marketplaceId: '',
   currency,
   gstType: 'NOT_APPLICABLE',

@@ -67,6 +67,8 @@ export const baseSchema = z.object({
   dueDate: z.string(),
   /** Picked from the container listing; it then sets the destination (unless a PO already did). */
   containerNo: z.string().trim().max(60, 'Keep it under 60 characters'),
+  /** The brand: set by the PO or purchase invoice when one is picked, chosen by hand for other invoice requests. */
+  platform: z.enum(['', 'ECOMMERCE', 'RETAIL', 'CONSTRUCTION']),
   marketplaceId: z.string(),
   currency: z.string().min(1, 'Choose a currency'),
   /** Whether the amounts entered include GST, exclude it, or none applies; each amount then picks its own rate. */
@@ -104,7 +106,7 @@ export interface PoLimit {
   leftToRequest: number
 }
 
-type ReferenceFields = Pick<PaymentRequestFormValues, 'referenceType' | 'invoiceNo' | 'purchaseOrder' | 'shipments' | 'invoiceDate' | 'dueDate' | 'gstType' | 'lines'> & { sampleIds?: number[] }
+type ReferenceFields = Pick<PaymentRequestFormValues, 'referenceType' | 'invoiceNo' | 'purchaseOrder' | 'shipments' | 'invoiceDate' | 'dueDate' | 'gstType' | 'lines'> & { sampleIds?: number[]; platform?: string; containerNo?: string }
 
 /** What every request needs to name what it pays, whether raised alone or in a batch (`path` places the issues inside a list). */
 export function addReferenceIssues(values: ReferenceFields, ctx: z.RefinementCtx, path: Array<string | number> = []) {
@@ -113,6 +115,8 @@ export function addReferenceIssues(values: ReferenceFields, ctx: z.RefinementCtx
   if (values.dueDate && values.invoiceDate && values.dueDate < values.invoiceDate) ctx.addIssue({ code: 'custom', path: [...path, 'dueDate'], message: 'Due date cannot be before the invoice date' })
   if (!hasNoInvoiceNo(values.referenceType) && !values.invoiceNo.trim()) ctx.addIssue({ code: 'custom', path: [...path, 'invoiceNo'], message: 'Invoice number is required' })
   if (isPo && !values.purchaseOrder) ctx.addIssue({ code: 'custom', path: [...path, 'purchaseOrder'], message: 'Pick the purchase order being paid' })
+  // Sample and container requests can mix brands, so they may go without one
+  if ((isPo || (values.referenceType === 'INVOICE' && !values.containerNo?.trim())) && !values.platform) ctx.addIssue({ code: 'custom', path: [...path, 'platform'], message: 'Pick the brand' })
   if (values.referenceType === 'SHIPMENT' && values.shipments.length === 0) ctx.addIssue({ code: 'custom', path: [...path, 'shipments'], message: 'Pick at least one shipment' })
   if (values.referenceType === 'SAMPLE' && !values.sampleIds?.length) ctx.addIssue({ code: 'custom', path: [...path, 'sampleIds'], message: 'Pick at least one sample' })
   if (values.gstType !== 'NOT_APPLICABLE') {
@@ -152,6 +156,7 @@ export const emptyFormValues: PaymentRequestFormValues = {
   invoiceDate: '',
   dueDate: '',
   containerNo: '',
+  platform: '',
   marketplaceId: '',
   currency: '',
   gstType: 'NOT_APPLICABLE',
@@ -204,6 +209,7 @@ export function toUpdateBody(values: PaymentRequestFormValues) {
     invoiceDate: values.invoiceDate,
     dueDate: values.dueDate || null,
     containerNo: values.containerNo.trim() || null,
+    platform: values.referenceType === 'SAMPLE' ? null : values.platform || null,
     marketplaceId: values.marketplaceId ? Number(values.marketplaceId) : null,
     currency: values.currency,
     gstType: values.gstType,
@@ -225,6 +231,7 @@ export function toCreateFormData(values: PaymentRequestFormValues, files: File[]
   if (values.referenceType === 'SHIPMENT') body.append('shipmentIds', JSON.stringify(shipmentIdsOf(values)))
   if (values.referenceType === 'SAMPLE') body.append('sampleIds', JSON.stringify(sampleIdsOf(values)))
   if (values.containerNo.trim()) body.append('containerNo', values.containerNo.trim())
+  if (values.platform && values.referenceType !== 'SAMPLE') body.append('platform', values.platform)
   body.append('invoiceDate', values.invoiceDate)
   // Left out, the server uses the invoice date plus the partner's payment term
   if (values.dueDate) body.append('dueDate', values.dueDate)

@@ -1,5 +1,5 @@
 import { baseApi } from './baseApi'
-import type { PoApproval } from './procurement.api'
+import type { PoApproval, ProductPlatform } from './procurement.api'
 import { csv } from './queryParams'
 
 /* ─────────────── Shared ─────────────── */
@@ -267,6 +267,8 @@ export interface PurchaseInvoiceForPayment {
   marketplaceId: number | null
   /** The PO the invoice was raised from; its earlier payments are shown on the form. */
   purchaseOrder: PoRef | null
+  /** The brand of that PO. */
+  platform: ProductPlatform | null
   /** Not yet asked for by pending or approved requests: the most this request may ask for. */
   leftToRequest: number
   /** Why a payment request cannot pay it now; null when it can. */
@@ -358,6 +360,8 @@ export interface PoTermsProgress {
 }
 
 export interface PayablePurchaseOrder extends PoRef {
+  /** The brand a request paying this PO is for. */
+  platform: ProductPlatform
   currency: string
   destination: 'US' | 'CA'
   etd: string
@@ -389,6 +393,8 @@ export interface GstRateSetting extends GstRate {
 }
 
 export interface PaymentRequestListItem {
+  /** The brand the payment is for; empty on sample and container requests. */
+  platform: ProductPlatform | null
   id: number
   referenceType: ReferenceType
   invoiceNo: string | null
@@ -486,6 +492,8 @@ export interface PaymentRequestDetail {
   invoiceDate: string
   dueDate: string | null
   containerNo: string | null
+  /** The brand the payment is for; empty on sample and container requests. */
+  platform: ProductPlatform | null
   currency: string
   /** The total of `lines`, before GST. */
   amount: number
