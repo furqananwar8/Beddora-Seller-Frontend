@@ -11,8 +11,8 @@ import { productLabel } from '../shared/ProductPicker'
 import { ExpandToggle, ProductSpecs, useExpandedRows } from '../shared/ProductSpecs'
 import { formatCurrencyAmount } from '@/features/finance/shared/format'
 import { formatDimensions } from '../shared/units'
-import { useColumnResize } from '@/hooks/useColumnResize'
-import { ColumnResizeHandle, PINNED_CELL, PINNED_HEAD, pinnedStyle } from '@/components/column-resize-handle/ColumnResizeHandle'
+import { useFrozenColumns } from '@/hooks/useFrozenColumns'
+import { ColumnResizeHandle } from '@/components/column-resize-handle/ColumnResizeHandle'
 import { computeLine, EMPTY_LINE, lineKey, type LineValue } from './packingLine'
 
 interface PackingLinesTableProps {
@@ -41,7 +41,8 @@ const HEAD = 'px-3 py-2 text-center text-xs font-semibold uppercase tracking-wid
 const CELL = 'px-3 py-2 text-center align-middle tabular-nums'
 const FOOT_CELL = 'px-3 py-2 text-center align-middle tabular-nums'
 const BASE_COLUMNS = 14
-const TOGGLE_WIDTH = 40
+/** Expand toggle (fixed), SKU and batch qty stay put while the rest scrolls sideways; the last two resize together. */
+const FROZEN_WIDTHS = [40, 220, 100]
 const qty = (value: number) => value.toLocaleString('en-CA')
 const kg = (value: number) => `${value.toLocaleString('en-CA', { maximumFractionDigits: 1 })} kg`
 
@@ -77,9 +78,7 @@ const NumberCell: React.FC<{
 /** SKU lines grouped by batch: batch qty, allocated elsewhere, available, quantity to be shipped (units, then final units once converted), remaining, cartons, carton size, CBM, net and gross weight. */
 export const PackingLinesTable: React.FC<PackingLinesTableProps> = ({ groups, values, onChange, serverErrors, readOnly, onRemove, draftedUnits, allowOverAllocation }) => {
   const { isOpen, toggle } = useExpandedRows<string>()
-  const skuColumn = useColumnResize({ initial: 220, min: 160, max: 480, storageKey: 'packing-lines-sku-column-width' })
-  const batchQtyColumn = useColumnResize({ initial: 100, min: 80, max: 240, storageKey: 'packing-lines-batch-qty-column-width' })
-  const batchQtyLeft = TOGGLE_WIDTH + skuColumn.width
+  const { frozen, resize: frozenBlock } = useFrozenColumns(FROZEN_WIDTHS, 'packing-lines-frozen-width', 1)
   const removable = Boolean(onRemove) && !readOnly
   const columns = BASE_COLUMNS + (draftedUnits ? 1 : 0) + (removable ? 1 : 0)
   const all = groups.flatMap((group) => group.lines.map((line) => ({ key: lineKey(group.batch.id, line.product.id), line, figures: computeLine(line, values.get(lineKey(group.batch.id, line.product.id)), allowOverAllocation) })))
@@ -90,14 +89,13 @@ export const PackingLinesTable: React.FC<PackingLinesTableProps> = ({ groups, va
       <table className="min-w-full text-sm">
         <thead className="bg-secondary-50">
           <tr>
-            <th className={cn(HEAD, PINNED_HEAD)} style={pinnedStyle(0, TOGGLE_WIDTH, true)} aria-label="Expand" />
-            <th className={cn(HEAD, PINNED_HEAD)} style={pinnedStyle(TOGGLE_WIDTH, skuColumn.width, true)}>
+            <th {...frozen.head(0)} className={cn(HEAD, frozen.head(0).className)} aria-label="Expand" />
+            <th {...frozen.head(1)} className={cn(HEAD, frozen.head(1).className)}>
               SKU / product
-              <ColumnResizeHandle resize={skuColumn} column="SKU / product" />
             </th>
-            <th className={cn(HEAD, PINNED_HEAD, 'border-r border-r-border')} style={pinnedStyle(batchQtyLeft, batchQtyColumn.width, true)}>
+            <th {...frozen.head(2)} className={cn(HEAD, frozen.head(2).className)}>
               Batch qty
-              <ColumnResizeHandle resize={batchQtyColumn} column="Batch qty" />
+              <ColumnResizeHandle resize={frozenBlock} column="frozen columns" prominent />
             </th>
             <th className={HEAD}>Allocated</th>
             <th className={HEAD}>Available</th>
@@ -135,17 +133,17 @@ export const PackingLinesTable: React.FC<PackingLinesTableProps> = ({ groups, va
                 return (
                   <React.Fragment key={key}>
                     <tr className={cn('border-t border-border', rowError && 'bg-danger-50/40')}>
-                      <td className={cn(CELL, PINNED_CELL)} style={pinnedStyle(0, TOGGLE_WIDTH)}>
+                      <td {...frozen.cell(0)} className={cn(CELL, frozen.cell(0).className)}>
                         <Value>
                           <ExpandToggle expanded={expanded} onToggle={() => toggle(key)} />
                         </Value>
                       </td>
-                      <td className={cn(CELL, PINNED_CELL, 'text-left')} style={pinnedStyle(TOGGLE_WIDTH, skuColumn.width)}>
+                      <td {...frozen.cell(1)} className={cn(CELL, 'text-left', frozen.cell(1).className)}>
                         <p className="font-mono text-xs font-semibold text-text-primary">{line.product.ref}</p>
                         <p className="text-xs text-text-secondary">{productLabel(line.product)}</p>
                         {line.product.color && <p className="text-xs text-text-muted">{line.product.color}</p>}
                       </td>
-                      <td className={cn(CELL, PINNED_CELL, 'border-r border-r-border')} style={pinnedStyle(batchQtyLeft, batchQtyColumn.width)}>
+                      <td {...frozen.cell(2)} className={cn(CELL, frozen.cell(2).className)}>
                         <Value>{qty(line.poQty)}</Value>
                       </td>
                       <td className={cn(CELL, 'text-text-muted')}>
@@ -269,11 +267,11 @@ export const PackingLinesTable: React.FC<PackingLinesTableProps> = ({ groups, va
         </tbody>
         <tfoot>
           <tr className="border-t border-border bg-secondary-50 font-semibold">
-            <td className="bg-secondary-50" style={pinnedStyle(0, TOGGLE_WIDTH)} />
-            <td className={cn(FOOT_CELL, 'bg-secondary-50 text-left')} style={pinnedStyle(TOGGLE_WIDTH, skuColumn.width)}>
+            <td className="bg-secondary-50" style={frozen.cell(0).style} />
+            <td className={cn(FOOT_CELL, 'bg-secondary-50 text-left')} style={frozen.cell(1).style}>
               Total · {groups.length} {groups.length === 1 ? 'batch' : 'batches'} · {all.length} {all.length === 1 ? 'SKU' : 'SKUs'}
             </td>
-            <td className={cn(FOOT_CELL, 'border-r border-r-border bg-secondary-50')} style={pinnedStyle(batchQtyLeft, batchQtyColumn.width)}>{qty(total((row) => row.line.poQty))}</td>
+            <td className={cn(FOOT_CELL, 'border-r border-r-border bg-secondary-50')} style={frozen.cell(2).style}>{qty(total((row) => row.line.poQty))}</td>
             <td className={FOOT_CELL}>{qty(total((row) => row.line.allocated))}</td>
             <td className={FOOT_CELL}>{qty(total((row) => row.line.available))}</td>
             {draftedUnits && <td className={FOOT_CELL}>{qty(all.reduce((sum, row) => sum + (draftedUnits.get(row.key) ?? 0), 0))}</td>}
