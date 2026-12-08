@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { ColumnResizeHandle, frozenColumns } from '@/components/column-resize-handle/ColumnResizeHandle'
+import { useColumnResize } from '@/hooks/useColumnResize'
 import { RowActionsMenu } from '@/components/row-actions-menu/RowActionsMenu'
 import { Spinner } from '@/design-system/loaders'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/design-system/tables'
@@ -17,6 +19,9 @@ import { RequestPreview } from './RequestPreview'
 const HEAD = 'text-center align-middle'
 const CELL = 'text-center align-middle'
 const COLS = 13
+/** Payment #, partner and amount stay put while the rest scrolls sideways. */
+const FROZEN_WIDTHS = [110, 200, 120]
+const FROZEN_TOTAL = FROZEN_WIDTHS.reduce((sum, width) => sum + width, 0)
 
 const Paperclip = () => (
   <svg className="ml-1 inline h-3.5 w-3.5 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-label="Has documents">
@@ -41,6 +46,9 @@ interface RequestsTableProps {
 }
 
 export const RequestsTable: React.FC<RequestsTableProps> = ({ rows, isLoading, isError, canDecide, busyId, highlightId, onOpen, onEdit, onApprove, onReject, onDelete }) => {
+  // One handle on the frozen block's edge: the three columns share its width in their starting proportions
+  const frozenBlock = useColumnResize({ initial: FROZEN_TOTAL, min: 300, max: 800, storageKey: 'payment-requests-frozen-width' })
+  const frozen = frozenColumns(FROZEN_WIDTHS.map((width) => Math.round((width * frozenBlock.width) / FROZEN_TOTAL)))
   const [expandedId, setExpandedId] = useState<number | null>(null)
   const shown = rows.some((row) => row.id === highlightId)
   useEffect(() => {
@@ -59,9 +67,16 @@ export const RequestsTable: React.FC<RequestsTableProps> = ({ rows, isLoading, i
     <Table className="min-w-full">
       <TableHeader className="sticky top-0 z-10 bg-surface shadow-sm">
         <TableRow>
-          <TableHead className={HEAD}>Payment #</TableHead>
-          <TableHead className={cn(HEAD, 'min-w-[180px] text-left')}>Supplier / Partner name</TableHead>
-          <TableHead className={HEAD}>Amount</TableHead>
+          <TableHead {...frozen.head(0)} className={cn(HEAD, frozen.head(0).className)}>
+            Payment #
+          </TableHead>
+          <TableHead {...frozen.head(1)} className={cn(HEAD, 'text-left', frozen.head(1).className)}>
+            Supplier / Partner name
+          </TableHead>
+          <TableHead {...frozen.head(2)} className={cn(HEAD, frozen.head(2).className)}>
+            Amount
+            <ColumnResizeHandle resize={frozenBlock} column="frozen columns" prominent />
+          </TableHead>
           <TableHead className={HEAD}>Remaining</TableHead>
           <TableHead className={HEAD}>Curr.</TableHead>
           <TableHead className={HEAD}>Invoice / PO</TableHead>
@@ -98,11 +113,11 @@ export const RequestsTable: React.FC<RequestsTableProps> = ({ rows, isLoading, i
               <React.Fragment key={row.id}>
                 <TableRow
                   data-highlighted-request={row.id === highlightId || undefined}
-                  className={cn('cursor-pointer', row.id === highlightId && 'bg-warning-50 outline outline-2 -outline-offset-2 outline-warning-400 [&>td]:bg-warning-50')}
+                  className={cn('group/row cursor-pointer', row.id === highlightId && 'bg-warning-50 outline outline-2 -outline-offset-2 outline-warning-400 [&>td]:bg-warning-50')}
                   onClick={() => setExpandedId(expanded ? null : row.id)}
                   aria-expanded={expanded}
                 >
-                  <TableCell className={CELL}>
+                  <TableCell {...frozen.cell(0)} className={cn(CELL, frozen.cell(0).className)}>
                     <button
                       type="button"
                       className="font-medium text-primary-600 hover:underline"
@@ -114,8 +129,8 @@ export const RequestsTable: React.FC<RequestsTableProps> = ({ rows, isLoading, i
                       Payment#{row.id}
                     </button>
                   </TableCell>
-                  <TableCell className={cn(CELL, 'text-left font-medium text-text-primary')}>{toProperName(row.partner.name)}</TableCell>
-                  <TableCell className={CELL}>
+                  <TableCell {...frozen.cell(1)} className={cn(CELL, 'text-left font-medium text-text-primary', frozen.cell(1).className)}>{toProperName(row.partner.name)}</TableCell>
+                  <TableCell {...frozen.cell(2)} className={cn(CELL, frozen.cell(2).className)}>
                     <span title={row.gstType === 'NOT_APPLICABLE' ? undefined : `Before GST ${formatMoney(row.amount)} · GST ${formatMoney(row.gstAmount)}`}>{formatMoney(row.totalAmount)}</span>
                     {row.gstType !== 'NOT_APPLICABLE' && <span className="block text-xs text-text-muted">GST {row.gstType === 'INCLUSIVE' ? 'inclusive' : 'exclusive'}</span>}
                   </TableCell>

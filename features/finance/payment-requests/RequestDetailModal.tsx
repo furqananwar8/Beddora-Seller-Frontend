@@ -20,6 +20,7 @@ import { PURCHASE_INVOICES_URL } from '@/features/procurement/shared/poMeta'
 import { CONTAINER_ROUTES } from '@/features/procurement/containers/routes'
 import { ChangeExpenseDialog } from './ChangeExpenseDialog'
 import { RejectDialog } from './RejectDialog'
+import { PoPaymentHistory } from './PoPaymentHistory'
 import { useRequestActions } from './useRequestActions'
 
 const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
@@ -204,6 +205,14 @@ const DetailBody: React.FC<DetailBodyProps> = ({ detail, onClose }) => {
           <ApprovalTimeline events={detail.events} status={detail.status} />
         </section>
       </div>
+
+      {detail.linkedPurchaseOrder && (
+        <PoPaymentHistory
+          purchaseOrder={detail.linkedPurchaseOrder}
+          purchaseInvoice={detail.referenceType !== 'PURCHASE_ORDER' && detail.purchaseInvoiceId ? { id: detail.purchaseInvoiceId, invoiceRef: detail.invoiceNo ?? `Invoice #${detail.purchaseInvoiceId}` } : null}
+          excludeId={detail.id}
+        />
+      )}
 
       {can.decide && (
         <section className="mt-4 rounded-xl border border-border p-4">
