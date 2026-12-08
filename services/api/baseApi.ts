@@ -75,7 +75,6 @@ export const tagTypes = [
   'EbayProducts',
   'ReportSyncManagement',
   'FinancePartners',
-  'FinancePaymentTerms',
   'StockDispatches',
   'FinanceBankProfiles',
   'FinanceCostCenters',

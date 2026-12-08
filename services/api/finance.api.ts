@@ -749,13 +749,6 @@ export const financeApi = baseApi.injectEndpoints({
     /* partners and customers: the same records and screens, served from two paths */
     getPartners: partners.list,
     getPartnerOptions: partners.options,
-    /** Suggested plus user-added payment terms, in days. */
-    getPaymentTerms: b.query<number[], void>({ query: () => '/finance/partners/payment-terms', transformResponse: unwrap, providesTags: ['FinancePaymentTerms'] }),
-    addPaymentTerm: b.mutation<number[], number>({
-      query: (days) => ({ url: '/finance/partners/payment-terms', method: 'POST', body: { days } }),
-      transformResponse: unwrap,
-      invalidatesTags: ['FinancePaymentTerms'],
-    }),
     getPartner: partners.detail,
     checkPartnerName: partners.checkName,
     createPartner: partners.create,
@@ -1071,8 +1064,6 @@ export const financeApi = baseApi.injectEndpoints({
 export const {
   useGetPartnersQuery,
   useGetPartnerOptionsQuery,
-  useGetPaymentTermsQuery,
-  useAddPaymentTermMutation,
   useGetPartnerQuery,
   useLazyCheckPartnerNameQuery,
   useCreatePartnerMutation,
