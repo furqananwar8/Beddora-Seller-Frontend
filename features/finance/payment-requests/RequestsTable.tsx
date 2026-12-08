@@ -7,6 +7,7 @@ import { useFrozenColumns } from '@/hooks/useFrozenColumns'
 import { RowActionsMenu } from '@/components/row-actions-menu/RowActionsMenu'
 import { Spinner } from '@/design-system/loaders'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/design-system/tables'
+import { PLATFORM_META } from '@/features/procurement/shared/platformMeta'
 import { StatusBadge } from '@/components/status-badge/StatusBadge'
 import type { PaymentRequestListItem } from '@/services/api/finance.api'
 import { cn } from '@/utils/cn'
@@ -76,6 +77,7 @@ export const RequestsTable: React.FC<RequestsTableProps> = ({ rows, isLoading, i
           <TableHead className={HEAD}>Remaining</TableHead>
           <TableHead className={HEAD}>Curr.</TableHead>
           <TableHead className={HEAD}>Invoice / PO</TableHead>
+          <TableHead className={HEAD}>Brand</TableHead>
           <TableHead className={HEAD}>Container no</TableHead>
           <TableHead className={HEAD}>Batch</TableHead>
           <TableHead className={HEAD}>Date</TableHead>
@@ -138,6 +140,7 @@ export const RequestsTable: React.FC<RequestsTableProps> = ({ rows, isLoading, i
                     {requestReference(row)}
                     {row.documentCount > 0 && <Paperclip />}
                   </TableCell>
+                  <TableCell className={CELL}>{row.platform ? PLATFORM_META[row.platform].label : '-'}</TableCell>
                   <TableCell className={CELL}>{row.containerNo || '-'}</TableCell>
                   <TableCell className={CELL}>
                     {row.batchId ? (

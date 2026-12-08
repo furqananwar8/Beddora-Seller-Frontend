@@ -56,6 +56,7 @@ import { PoPaymentHistory } from './PoPaymentHistory'
 import { PoTermsBreakdown } from './PoTermsBreakdown'
 import { CarrierShipmentSelect } from './CarrierShipmentSelect'
 import { FxConversionNote } from '../shared/FxConversionNote'
+import { BrandField } from './BrandField'
 import { ContainerSelect, containerRefOf } from './ContainerSelect'
 import { RequestLinesSection } from './RequestLinesSection'
 import { BatchModeToggle } from './batch/BatchModeToggle'
@@ -97,6 +98,7 @@ const toFormValues = (detail: PaymentRequestDetail): PaymentRequestFormValues =>
   invoiceDate: toDateInputValue(detail.invoiceDate),
   dueDate: detail.dueDate ? toDateInputValue(detail.dueDate) : '',
   containerNo: detail.containerNo ?? '',
+  platform: detail.platform ?? '',
   marketplaceId: detail.marketplaceId ? String(detail.marketplaceId) : '',
   currency: detail.currency,
   gstType: detail.gstType,
@@ -190,6 +192,7 @@ export const PaymentRequestFormScreen: React.FC = () => {
   const referenceType = watch('referenceType')
   const purchaseOrder = watch('purchaseOrder')
   const containerNo = watch('containerNo')
+  const platform = watch('platform')
   const sampleIds = watch('sampleIds')
   const byPurchaseOrder = referenceType === 'PURCHASE_ORDER'
   const bySample = referenceType === 'SAMPLE'
@@ -374,6 +377,7 @@ export const PaymentRequestFormScreen: React.FC = () => {
   const pickPurchaseOrder = (po: PayablePurchaseOrder) => {
     setPickedPo(po)
     setValue('purchaseOrder', { id: po.id, poNo: po.poNo }, { shouldValidate: true, shouldDirty: true })
+    setValue('platform', po.platform, { shouldValidate: true, shouldDirty: true })
     setValue('currency', po.currency, { shouldValidate: true })
     applyDestination(po.destination)
   }
@@ -382,6 +386,7 @@ export const PaymentRequestFormScreen: React.FC = () => {
   useEffect(() => {
     if (!invoiceLocked || !purchaseInvoice) return
     setValue('currency', purchaseInvoice.currency, { shouldValidate: true })
+    if (purchaseInvoice.platform) setValue('platform', purchaseInvoice.platform, { shouldValidate: true })
     setValue('marketplaceId', purchaseInvoice.marketplaceId ? String(purchaseInvoice.marketplaceId) : '', { shouldDirty: true })
   }, [invoiceLocked, purchaseInvoice, setValue])
 
@@ -404,6 +409,11 @@ export const PaymentRequestFormScreen: React.FC = () => {
     setValue('purchaseInvoiceId', invoiceId, { shouldDirty: true })
     void runDuplicateCheck(getValues('partnerId'), next, invoiceId)
   }
+
+  // A PO prefilled from the link brings its brand too
+  useEffect(() => {
+    if (byPurchaseOrder && pickedPo) setValue('platform', pickedPo.platform, { shouldValidate: true })
+  }, [byPurchaseOrder, pickedPo, setValue])
 
   // The PO's destination once the destination options have loaded (a prefilled PO may arrive first)
   useEffect(() => {
@@ -633,6 +643,16 @@ export const PaymentRequestFormScreen: React.FC = () => {
               <FormField label="Container #" htmlFor="containerNo" error={errors.containerNo?.message}>
                 <ContainerSelect id="containerNo" value={containerNo} onChange={pickContainer} error={errors.containerNo?.message} />
               </FormField>
+            )}
+            {!bySample && (
+              <BrandField
+                id="platform"
+                value={platform}
+                onChange={(next) => setValue('platform', next as PaymentRequestFormValues['platform'], { shouldValidate: true, shouldDirty: true })}
+                lockedBy={byPurchaseOrder && purchaseOrder ? 'the purchase order' : invoiceLocked && purchaseInvoice?.platform ? 'the purchase invoice' : null}
+                required={byPurchaseOrder || (referenceType === 'INVOICE' && !containerNo)}
+                error={errors.platform?.message}
+              />
             )}
             <FormField
               label="Destination"
