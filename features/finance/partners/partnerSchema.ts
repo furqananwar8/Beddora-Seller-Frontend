@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { PartnerType } from '@/services/api/finance.api'
-import { PAYMENT_TERM_DAYS } from '../shared/paymentTerm'
+import { isValidPaymentTerm } from '../shared/paymentTerm'
 import { bankAccountShape, emptyBankAccountValues, normalizeBankId, validateBankAccount } from '../shared/bankAccountSchema'
 
 export const PARTNER_TYPE_OPTIONS: Array<{ value: PartnerType; label: string }> = [
@@ -31,7 +31,7 @@ export const partnerSchema = z.object({
   address: z.string().trim().max(500, 'Street address is too long'),
   currency: z.string().min(1, 'Currency is required'),
   /** Days as a select value; empty means no term. */
-  paymentTermDays: z.string().refine((value) => value === '' || (PAYMENT_TERM_DAYS as readonly number[]).includes(Number(value)), 'Pick a payment term'),
+  paymentTermDays: z.string().refine((value) => value === '' || isValidPaymentTerm(Number(value)), 'Pick a payment term'),
 })
 
 export type PartnerFormValues = z.infer<typeof partnerSchema>

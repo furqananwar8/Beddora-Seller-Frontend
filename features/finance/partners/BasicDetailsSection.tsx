@@ -10,7 +10,7 @@ import { FormField, fieldClass, selectClass } from '../shared/FormField'
 import { SelectShell } from '../shared/SelectShell'
 import { PARTNER_TYPE_OPTIONS, type PartnerFormValues } from './partnerSchema'
 import { CURRENCIES } from '../shared/currency'
-import { PAYMENT_TERM_OPTIONS } from '../shared/paymentTerm'
+import { PaymentTermPicker } from './PaymentTermPicker'
 
 interface BasicDetailsSectionProps {
   register: UseFormRegister<PartnerFormValues>
@@ -85,16 +85,7 @@ export const BasicDetailsSection: React.FC<BasicDetailsSectionProps> = ({ regist
       </FormField>
 
       <FormField label="Payment term" htmlFor="partner-payment-term" error={errors.paymentTermDays?.message} hint="Sets a payment request's due date from its invoice date">
-        <SelectShell>
-          <select id="partner-payment-term" className={selectClass(errors.paymentTermDays?.message)} {...register('paymentTermDays')}>
-            <option value="">No payment term</option>
-            {PAYMENT_TERM_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </SelectShell>
+        <Controller control={control} name="paymentTermDays" render={({ field }) => <PaymentTermPicker id="partner-payment-term" value={field.value} onChange={field.onChange} error={errors.paymentTermDays?.message} />} />
       </FormField>
     </CardContent>
   </Card>
