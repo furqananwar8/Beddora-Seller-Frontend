@@ -8,6 +8,7 @@ import type {
   ChannelPeriodSummary,
   ListingAmounts,
   ListingBuckets,
+  ListingCancelled,
   MasterProduct,
 } from '../channelReport.types'
 import { countsInProfit } from '../channelReport.types'
@@ -33,12 +34,22 @@ export interface ProductRow {
   /** Listing with no master product: COGS unknown, needs a match. */
   unlinked: boolean
   units: number
+  /** Cancelled sales, apart from `units` and `amounts`. */
+  cancelled: ListingCancelled
   refunds: number
   amounts: ListingAmounts
   netProfit: number
   margin: number | null
   children?: ProductRow[]
 }
+
+/** A row whose only sales were cancelled: shown, but marked, so it does not read as a missing product. */
+export const isCancelledOnly = (row: ProductRow) => row.units === 0 && row.cancelled.units > 0
+
+const sumCancelled = (rows: { cancelled: ListingCancelled }[]): ListingCancelled => ({
+  units: rows.reduce((total, row) => total + row.cancelled.units, 0),
+  amount: rows.reduce((total, row) => total + row.cancelled.amount, 0),
+})
 
 export interface ProductRowFilter {
   channels: ChannelId[]
@@ -85,6 +96,7 @@ const listingRow = (
     listings: [listing],
     unlinked: !listing.productId,
     units: listing.units,
+    cancelled: listing.cancelled ?? { units: 0, amount: 0 },
     refunds: listing.refunds,
     amounts,
     netProfit,
@@ -107,6 +119,7 @@ const groupRow = (product: MasterProduct, listings: ChannelListing[]): ProductRo
     channels: Array.from(new Set(listings.map((listing) => listing.channel))),
     listings,
     unlinked: false,
+    cancelled: sumCancelled(children),
     units: children.reduce((total, row) => total + row.units, 0),
     refunds: children.reduce((total, row) => total + row.refunds, 0),
     amounts,
@@ -147,6 +160,7 @@ const parentRow = (parent: string, parentAsin: string | null, children: ProductR
     channels: Array.from(new Set(children.flatMap((row) => row.channels))),
     listings: children.flatMap((row) => row.listings),
     unlinked: false,
+    cancelled: sumCancelled(children),
     units: children.reduce((total, row) => total + row.units, 0),
     refunds: children.reduce((total, row) => total + row.refunds, 0),
     amounts,

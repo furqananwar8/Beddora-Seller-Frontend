@@ -2,6 +2,7 @@
 
 import React from 'react'
 
+import { Tooltip } from '@/design-system/tooltips'
 import { ProductIdentityCell } from '@/features/profit/dashboard/ProductIdentityCell'
 import type { ProductTableColumn } from '@/features/profit/dashboard/SellerboardProductsTable'
 import { cn } from '@/utils/cn'
@@ -23,6 +24,8 @@ interface ColumnOptions {
   onShowDetails: (row: ProductRow) => void
   /** False leaves the Ads column out. */
   showAds: boolean
+  /** True adds the Cancelled column (a channel that reports cancelled sales) and says on Sales that they are not in it. */
+  showCancelled: boolean
 }
 
 /** The Settlement Report's product cell (flag, image, linked SKU / ASIN, title on hover), plus the unlinked badge. */
@@ -70,6 +73,17 @@ const Money: React.FC<{ amount: number | null; className?: string }> = ({ amount
   <span className={className}>{useMoney()(amount)}</span>
 )
 
+/** Cancelled units as a red badge; hovering says what they were worth and that they are not in Units or Sales. */
+const CancelledBadge: React.FC<{ row: ProductRow }> = ({ row }) => {
+  const money = useMoney()
+  if (row.cancelled.units === 0) return <span className="text-text-muted">–</span>
+  return (
+    <Tooltip content={`${money(row.cancelled.amount)} cancelled, not counted in Units or Sales`}>
+      <span className="px-2 py-0.5 text-xs font-medium rounded bg-danger-50 text-danger-700">{formatNumber(row.cancelled.units, 0)}</span>
+    </Tooltip>
+  )
+}
+
 const Cost: React.FC<{ amount: number | null }> = ({ amount }) => (
   <Money amount={amount} className={amount === 0 ? 'text-text-primary' : amountTone(amount)} />
 )
@@ -86,6 +100,7 @@ export const buildChannelProductColumns = ({
   onLinkProduct,
   onShowDetails,
   showAds,
+  showCancelled,
 }: ColumnOptions): ProductTableColumn<ProductRow>[] => [
   {
     id: 'name',
@@ -113,10 +128,27 @@ export const buildChannelProductColumns = ({
   {
     id: 'sales',
     align: 'center',
-    header: 'Sales',
+    header: showCancelled ? (
+      <Tooltip side="bottom" multiline content="Sales from sold orders only. Cancelled orders are not included; see the Cancelled column.">
+        <span className="cursor-help underline decoration-dotted">Sales</span>
+      </Tooltip>
+    ) : (
+      'Sales'
+    ),
     sortValue: (row) => row.amounts.sales ?? 0,
     render: (row) => <Money amount={row.amounts.sales} className="font-semibold" />,
   },
+  ...(showCancelled
+    ? [
+        {
+          id: 'cancelled',
+          align: 'center' as const,
+          header: 'Cancelled',
+          sortValue: (row: ProductRow) => row.cancelled.units,
+          render: (row: ProductRow) => <CancelledBadge row={row} />,
+        },
+      ]
+    : []),
   ...(showAds ? [costColumn('ads', 'Ads')] : []),
   costColumn('cogs', 'COGS'),
   {

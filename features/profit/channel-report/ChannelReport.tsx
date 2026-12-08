@@ -33,7 +33,7 @@ import { useChannelConnections, useChannelListings, useChannelReportSummary } fr
 import { combinePeriod, type CombinedPeriod } from './lib/aggregate'
 import { formatMoney, NOT_REPORTED } from './lib/format'
 import { ReportCurrencyContext } from './lib/money'
-import { buildProductRows, countUnlinked, rowBreakdown, type ProductRow } from './lib/productRows'
+import { buildProductRows, countUnlinked, isCancelledOnly, rowBreakdown, type ProductRow } from './lib/productRows'
 
 const STORAGE_KEY = 'profit-channel-report-preset'
 const DEFAULT_MARKETPLACES = ['Amazon.ca']
@@ -225,6 +225,8 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
 
   // A channel without ad spend (Walmart live data) shows no ads field on its tiles, table or breakdowns
   const showAds = channelHasAds(channel)
+  // Only channels that report cancelled sales (Wayfair) send any: the column appears when a listing has one
+  const showCancelled = Boolean(listings?.listings.some((listing) => listing.cancelled))
   const withoutAds = (sections: BucketDefinition[]) => (showAds ? sections : sections.filter((bucket) => bucket.id !== 'ads'))
   const tileMetrics = useMemo(() => (showAds ? HIDDEN_TILE_METRICS : [...HIDDEN_TILE_METRICS, 'advCost' as const]), [showAds])
 
@@ -247,8 +249,9 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
           toast.info(`Linking "${row.listing?.channelSku}" to a product arrives with the API phase.`),
         onShowDetails: openRowDetails,
         showAds,
+        showCancelled,
       }),
-    [openRowDetails, toast, showAds],
+    [openRowDetails, toast, showAds, showCancelled],
   )
 
   // Excel export of the products table, with the same filters the table shows
@@ -412,6 +415,7 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
                 isFetching={listingsFetching}
                 columns={columns}
                 getRowKey={(row: ProductRow) => row.key}
+                getRowClassName={(row: ProductRow) => (isCancelledOnly(row) ? 'bg-danger-50 text-text-secondary' : undefined)}
                 pageSize={PAGE_SIZE}
                 searchTerm={debouncedTableSearch || debouncedSearch}
                 emptyMessage="No listings match these filters."

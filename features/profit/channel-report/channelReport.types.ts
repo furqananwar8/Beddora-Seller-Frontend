@@ -95,8 +95,15 @@ export interface ChannelListing {
   imageUrl?: string | null
   orders: number
   units: number
+  /** Sales the channel cancelled (Wayfair): not in `units` or the buckets, shown apart so they are not read as sold. */
+  cancelled?: ListingCancelled
   refunds: number
   buckets: ListingBuckets
+}
+
+export interface ListingCancelled {
+  units: number
+  amount: number
 }
 
 export interface MasterProduct {
