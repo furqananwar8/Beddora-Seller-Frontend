@@ -19,6 +19,7 @@ import {
 } from '@/services/api/scanFlags.api'
 import { EVENT_LABEL, FLAG_TYPE_BADGE, FLAG_TYPE_LABEL, MAX_FILES, MAX_FILE_MB, fileSize, flagCode, flagWhen } from './flagMeta'
 import { FlagFilesModal } from './FlagFilesModal'
+import { FlagSessionSection } from './FlagSessionSection'
 import { UploadList } from './UploadList'
 import { useFlagUploads } from './useFlagUploads'
 
@@ -122,6 +123,8 @@ export const FlagDrawer: React.FC<{ id: number | null; onClose: () => void }> = 
               </div>
             )}
           </Section>
+
+          {flag.sessionId && <FlagSessionSection sessionId={flag.sessionId} />}
 
           <Section title="Activity">
             <ol className={`space-y-2 border-l-2 border-border pl-4 text-sm ${showAllEvents ? 'max-h-72 overflow-y-auto pr-2' : ''}`}>
