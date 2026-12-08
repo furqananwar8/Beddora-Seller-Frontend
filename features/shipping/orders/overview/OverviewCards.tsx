@@ -50,7 +50,7 @@ const PIPELINE: Array<{ state: Fulfillment; label: string; tone: 'neutral' | 'wa
   { state: 'NOT_READY', label: 'Not Ready', tone: 'neutral' },
   { state: 'TO_BOOK', label: 'To Book', tone: 'warning' },
   { state: 'BOOKED', label: 'Booked', tone: 'info' },
-  { state: 'SHIPPED_ON_CHANNEL', label: 'Shipped on channel', tone: 'success' },
+  { state: 'SHIPPED_ON_CHANNEL', label: 'Booked on channel', tone: 'success' },
 ]
 
 /** Orders by fulfillment state, each a link to the Orders tab; below, our parcels by carrier status. */

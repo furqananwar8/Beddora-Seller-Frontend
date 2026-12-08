@@ -14,8 +14,8 @@ import { ChannelBadge } from '../shared/ChannelBadge'
 import { SkuHistoryButton } from '../shared/SkuHistoryButton'
 import { canBulkBook, isSelectable, orderKey, saveBulkOrders, unitsLeft } from './bulk/bulkSelection'
 import { CarrierPageLink, TrackingNumber } from '../shared/TrackingNumber'
-import { bookingHref, BULK_BOOK_HREF, draftHref, FULFILLMENT_META, money, shortDateTime, STATUS_TONE } from '../shippingMeta'
-import type { OrderListItem as ChannelOrderListItem } from '../types'
+import { bookingHref, BULK_BOOK_HREF, draftHref, FULFILLMENT_META, money, shortDateTime, STATUS_LABEL, STATUS_TONE } from '../shippingMeta'
+import type { OrderListItem as ChannelOrderListItem, ParcelStatus } from '../types'
 
 interface OrdersTableProps {
   rows: ChannelOrderListItem[]
@@ -94,6 +94,9 @@ interface TrackingView {
   more: number
 }
 
+/** The parcel status behind a carrier status label ("Exception - Customs Hold" → EXCEPTION). */
+const carrierStatusCode = (label: string) => (Object.keys(STATUS_LABEL) as ParcelStatus[]).find((code) => STATUS_LABEL[code] === label.split(' - ')[0]) ?? 'IN_TRANSIT'
+
 function trackingOf(row: ChannelOrderListItem): TrackingView | null {
   const { booking } = row
   if (booking) {
@@ -115,8 +118,8 @@ function trackingOf(row: ChannelOrderListItem): TrackingView | null {
   if (!shipped) return null
   return {
     // the channel's own package status ("SHIPPED") only says the seller confirmed shipment, not where the parcel is:
-    // carrier scans for these are read in the drawer
-    status: null,
+    // the carrier's status comes from the server's tracking poll, the scans are read in the drawer
+    status: shipped.carrierStatus ? { label: shipped.carrierStatus, tone: STATUS_TONE[carrierStatusCode(shipped.carrierStatus)], detail: null } : null,
     carrier: shipped.service || shipped.carrier,
     number: shipped.trackingNumber,
     url: shipped.trackingUrl,
@@ -129,7 +132,6 @@ const ShipStatusCell: React.FC<{ row: ChannelOrderListItem; onHistory: (row: Cha
   const status = row.shipStatus
   if (!status?.label) return MUTED
   const tone: StatusTone = status.code === 'SHIPPED' ? 'success' : status.code === 'PARTIAL' ? 'warning' : 'neutral'
-  if (status.code === 'SHIPPED_THROUGH') return <StatusBadge label={status.label} tone={tone} />
   return (
     <button type="button" onClick={() => onHistory(row)} title="Order History" className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
       <StatusBadge label={status.label} tone={tone} />

@@ -390,6 +390,8 @@ export interface ChannelTracking {
   shippedAt: string | null
   /** The channel's package status, e.g. "SHIPPED"; on the order's own read, the carrier's latest status. */
   status?: string | null
+  /** The carrier's latest status ("In Transit"), kept current by the server's tracking poll. */
+  carrierStatus?: string | null
   /** Carrier scans, newest first: only on the order's own read (GET one channel order). */
   events?: TrackingEvent[]
   /** The provider that read the scans. */
@@ -451,11 +453,11 @@ export interface OrderScan {
   returns: Array<{ sessionId: number; scanned: number; expected: number; at: string | null }>
 }
 
-export type ShipStatusCode = 'NONE' | 'PARTIAL' | 'SHIPPED' | 'SHIPPED_THROUGH'
+export type ShipStatusCode = 'NONE' | 'PARTIAL' | 'SHIPPED'
 
 export interface ShipStatus {
   code: ShipStatusCode
-  /** "2 / 3 booked", "SHIPPED", "Shipped Through Walmart"; null when nothing has shipped. */
+  /** "2 / 3 booked", "SHIPPED" (scan-out complete); null when nothing has shipped. */
   label: string | null
 }
 

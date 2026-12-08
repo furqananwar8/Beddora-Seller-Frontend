@@ -61,7 +61,7 @@ export const FULFILLMENT_META: Record<Fulfillment, { label: string; tone: Status
   NOT_READY: { label: 'Not Ready', tone: 'neutral' },
   TO_BOOK: { label: 'To Book', tone: 'warning' },
   BOOKED: { label: 'Booked', tone: 'info' },
-  SHIPPED_ON_CHANNEL: { label: 'Shipped', tone: 'success' },
+  SHIPPED_ON_CHANNEL: { label: 'Booked', tone: 'info' },
   CANCELLED: { label: 'Cancelled', tone: 'neutral' },
   DRAFT: { label: 'Draft', tone: 'warning' },
 }
