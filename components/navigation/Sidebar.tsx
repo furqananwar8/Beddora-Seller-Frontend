@@ -103,11 +103,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ sections, user }) => {
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 px-0 py-6 overflow-y-auto">
+          <nav className="flex-1 px-3 py-6 overflow-y-auto lg:px-0">
             {sections.map((section, sectionIndex) => (
               <div key={`${section.title || 'section'}-${sectionIndex}`}>
                 {section.title && <div className="ds-sidebar-section">{section.title}</div>}
-                <div className="space-y-5">
+                <div className="space-y-1 lg:space-y-5">
                   {section.items.map((item) => {
                     const isDisabled = item.disabled === true
                     const itemKey = item.href || item.label

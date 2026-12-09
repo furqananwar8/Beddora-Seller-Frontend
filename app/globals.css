@@ -161,7 +161,7 @@
   }
 
   .ds-nav-item {
-    @apply flex items-center gap-3 pl-[3px] pr-0 py-2 transition-colors duration-150 text-sm;
+    @apply flex items-center gap-3 pl-2 lg:pl-[3px] pr-0 py-2 transition-colors duration-150 text-sm;
   }
 
   .ds-nav-item-active {
