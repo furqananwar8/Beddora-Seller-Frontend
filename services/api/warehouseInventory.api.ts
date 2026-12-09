@@ -55,6 +55,8 @@ export interface WarehouseInventoryParams {
   /** YYYY-MM-DD; today when left out. */
   asOf?: string
   stock: StockFilter
+  /** Brands to show; none means all. */
+  brands?: ProductPlatform[]
   search?: string
   page: number
   limit: number
@@ -63,7 +65,7 @@ export interface WarehouseInventoryParams {
 export const warehouseInventoryApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getWarehouseInventory: builder.query<WarehouseInventoryReport, WarehouseInventoryParams>({
-      query: ({ search, asOf, ...rest }) => ({ url: '/inventory/warehouse-inventory', params: { ...rest, asOf: asOf || undefined, search: search || undefined } }),
+      query: ({ search, asOf, brands, ...rest }) => ({ url: '/inventory/warehouse-inventory', params: { ...rest, asOf: asOf || undefined, search: search || undefined, brands: brands?.length ? brands.join(',') : undefined } }),
       providesTags: ['Inventory'],
     }),
     getWarehouseEntries: builder.query<WarehouseEntry[], { productId: number; kind: WarehouseEntryKind }>({

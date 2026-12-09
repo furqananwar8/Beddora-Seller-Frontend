@@ -1,5 +1,6 @@
 import { format } from 'date-fns'
 import type { SegmentedOption } from '@/components/segmented-toggle/SegmentedToggle'
+import type { ProductPlatform } from '@/services/api/procurement.api'
 import type { StockColumn, StockFilter, WarehouseEntryKind, WarehouseInventoryRow } from '@/services/api/warehouseInventory.api'
 import { earliestDay } from '../channel-invp/invpFilters'
 
@@ -18,9 +19,11 @@ export interface WarehouseInventoryFilters extends Record<string, unknown> {
   search: string
   asOf: string
   stock: StockFilter
+  /** Empty means every brand. */
+  brands: ProductPlatform[]
 }
 
-export const defaultFilters = (): WarehouseInventoryFilters => ({ search: '', asOf: todayDay(), stock: 'all' })
+export const defaultFilters = (): WarehouseInventoryFilters => ({ search: '', asOf: todayDay(), stock: 'all', brands: [] })
 
 /** One figure column of the table; the order here is the order on screen. */
 export interface FigureColumn {

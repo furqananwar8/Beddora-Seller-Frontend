@@ -11,6 +11,9 @@ import { SegmentedToggle } from '@/components/segmented-toggle/SegmentedToggle'
 import { SingleDatePicker } from '@/components/single-date-picker/SingleDatePicker'
 import { Button } from '@/design-system/buttons'
 import { useReportExport } from '@/hooks/useReportExport'
+import { MultiSelectInput } from '@/components/multi-select-input/MultiSelectInput'
+import { PLATFORMS, PLATFORM_META } from '@/features/procurement/shared/platformMeta'
+import type { ProductPlatform } from '@/services/api/procurement.api'
 import { useGetWarehouseInventoryQuery, type StockFilter, type WarehouseEntryKind, type WarehouseInventoryRow } from '@/services/api/warehouseInventory.api'
 import { cn } from '@/utils/cn'
 import { SampleHistoryModal } from '../samples/SampleHistoryModal'
@@ -38,7 +41,7 @@ export const WarehouseInventoryScreen: React.FC = () => {
   const filters = useStagedFilters(defaults, () => setPage(1))
   const { draft, setDraft, applied, changed } = filters
 
-  const query = { asOf: applied.asOf, stock: applied.stock, search: applied.search.trim() }
+  const query = { asOf: applied.asOf, stock: applied.stock, brands: applied.brands, search: applied.search.trim() }
   const { data, isLoading, isFetching, isError } = useGetWarehouseInventoryQuery({ ...query, page, limit: pageSize })
   // Built by the export worker; the file downloads by itself when the server announces it over SSE
   const { start: startExport, isExporting } = useReportExport('warehouse-inventory')
@@ -78,6 +81,20 @@ export const WarehouseInventoryScreen: React.FC = () => {
             <FormField label="As of" htmlFor="wi-as-of">
               <div className={cn('rounded-lg', changed.has('asOf') && 'ring-1 ring-primary-500')}>
                 <SingleDatePicker id="wi-as-of" value={draft.asOf} onChange={(value) => setDraft('asOf', value)} min={earliestAsOf()} max={todayDay()} />
+              </div>
+            </FormField>
+          </FilterItem>
+          <FilterItem>
+            <FormField label="Brand">
+              <div className={cn('rounded-lg', changed.has('brands') && 'ring-1 ring-primary-500')}>
+                <MultiSelectInput
+                  title="Brand"
+                  options={PLATFORMS.map((platform) => ({ id: platform, name: PLATFORM_META[platform].label }))}
+                  value={draft.brands}
+                  onChange={(brands) => setDraft('brands', brands as ProductPlatform[])}
+                  placeholder="All brands"
+                  allLabel="All brands"
+                />
               </div>
             </FormField>
           </FilterItem>
