@@ -90,7 +90,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ sections, user }) => {
         <div className="flex flex-col h-full">
           {/* In line with the top bar: the brand, and the close button on small screens */}
           <div className="ds-sidebar-header relative justify-center">
-            <BeddoraBrand align="center" />
+            <BeddoraBrand size="sm" align="center" className="py-2" />
             <button
               onClick={() => dispatch(setSidebarOpen(false))}
               aria-label="Close menu"
@@ -103,11 +103,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ sections, user }) => {
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 px-4 py-6 overflow-y-auto">
+          <nav className="flex-1 px-3 py-6 overflow-y-auto">
             {sections.map((section, sectionIndex) => (
               <div key={`${section.title || 'section'}-${sectionIndex}`}>
                 {section.title && <div className="ds-sidebar-section">{section.title}</div>}
-                <div className="space-y-5">
+                <div className="space-y-1 lg:space-y-5">
                   {section.items.map((item) => {
                     const isDisabled = item.disabled === true
                     const itemKey = item.href || item.label

@@ -3,7 +3,7 @@ import { apiErrorMessage, useApiFeedback } from '@/hooks/useApiFeedback'
 import { purchaseInvoicePdfPath, useDeletePurchaseInvoiceMutation, usePurchaseInvoiceActionMutation } from '@/services/api/procurement.api'
 import { downloadApiFile, isApiFileError } from '@/utils/downloadFile'
 
-export type InvoiceAction = 'submit' | 'withdraw' | 'approve' | 'reject' | 'hold'
+export type InvoiceAction = 'submit' | 'withdraw' | 'approve' | 'reject' | 'reject-approved' | 'hold'
 
 interface InvoiceRef {
   id: number
@@ -15,6 +15,7 @@ const DONE: Record<InvoiceAction, (ref: string) => string> = {
   withdraw: (ref) => `${ref} withdrawn back to draft`,
   approve: (ref) => `${ref} approved`,
   reject: (ref) => `${ref} rejected`,
+  'reject-approved': (ref) => `${ref} rejected and sent back to its creator`,
   hold: (ref) => `${ref} put on hold and moved back to draft`,
 }
 
@@ -72,6 +73,7 @@ export function usePurchaseInvoiceActions() {
     withdraw: (invoice: InvoiceRef) => run(invoice, 'withdraw'),
     approve: (invoice: InvoiceRef, note?: string) => run(invoice, 'approve', { note: note?.trim() || undefined }),
     reject: (invoice: InvoiceRef, reason: string) => run(invoice, 'reject', { reason }),
+    rejectApproved: (invoice: InvoiceRef, reason: string) => run(invoice, 'reject-approved', { reason }),
     hold: (invoice: InvoiceRef) => run(invoice, 'hold'),
     remove,
     downloadPdf,

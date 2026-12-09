@@ -60,6 +60,8 @@ export interface ApprovalRule {
   supportsPlatform: boolean
   /** The rule may name people who can still reject after it was approved. */
   supportsLateReject: boolean
+  /** When the action refuses a late rejection (a sentence), or null. */
+  lateRejectLimit: string | null
   lateRejecters: Array<{ id: number; name: string }>
   isActive: boolean
   steps: Array<{ completion: Completion; assignees: Array<RuleAssignee & { label: string; people: string[] }> }>

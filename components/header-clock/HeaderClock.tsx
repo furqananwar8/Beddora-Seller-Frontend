@@ -1,10 +1,20 @@
 'use client'
 
 import React from 'react'
+import { Clock } from 'lucide-react'
 import { formatInTimeZone } from 'date-fns-tz'
 
 const LA_TZ = 'America/Los_Angeles'
 
+/** Karachi has no short name in the browser's data (it prints GMT+5), so PKT is spelled out; Canada is Eastern time (Toronto), zzz gives EST or EDT. */
+const SECONDARY = [
+  { zone: 'Asia/Karachi', label: () => 'PKT' },
+  { zone: 'America/Toronto', label: (now: Date) => formatInTimeZone(now, 'America/Toronto', 'zzz') },
+] as const
+
+const Dot = () => <span aria-hidden className="mx-2 inline-block h-[3px] w-[3px] rounded-full bg-text-inverse/60" />
+
+/** One line: the main time (PST, with the date) in bold, then PKT and Canada time smaller. */
 export const HeaderClock: React.FC = () => {
   const [now, setNow] = React.useState<Date | null>(null)
 
@@ -14,28 +24,20 @@ export const HeaderClock: React.FC = () => {
     return () => clearInterval(interval)
   }, [])
 
-  if (!now) return null 
-
-  const formatted = formatInTimeZone(now, LA_TZ, 'EEE, MMM d, h:mm a zzz')
+  if (!now) return null
 
   return (
-    <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-secondary">
-      <svg
-        className="w-4 h-4 text-text-muted shrink-0"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-        />
-      </svg>
-      <span className="text-sm font-medium text-text-secondary whitespace-nowrap tabular-nums">
-        {formatted}
-      </span>
+    <div className="flex items-center rounded-lg border border-primary-600 bg-primary-600 px-3 py-1.5 tabular-nums">
+      <Clock size={16} strokeWidth={2} className="mr-2 shrink-0 text-text-inverse" aria-hidden />
+      <span className="whitespace-nowrap text-sm font-medium text-text-inverse">{formatInTimeZone(now, LA_TZ, 'EEE, MMM d, h:mm a zzz')}</span>
+      {SECONDARY.map(({ zone, label }) => (
+        <React.Fragment key={zone}>
+          <Dot />
+          <span className="whitespace-nowrap text-xs text-text-inverse/75">
+            {formatInTimeZone(now, zone, 'h:mm a')} {label(now)}
+          </span>
+        </React.Fragment>
+      ))}
     </div>
   )
 }

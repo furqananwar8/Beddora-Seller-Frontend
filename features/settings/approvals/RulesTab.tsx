@@ -270,7 +270,7 @@ const RuleEditor: React.FC<EditorProps> = ({ guard, rule, lookups, readOnly, slo
       {rule.supportsLateReject && (
         <div className="mt-4 rounded-lg border border-slate-200 bg-white p-4">
           <p className="text-[13px] font-semibold text-slate-700">Can still reject after approval</p>
-          <p className="mt-1 text-xs text-slate-500">These people keep a Reject button on {rule.where} even once every step approved it. It is refused when the PO&apos;s container has been delivered to the warehouse. They need the access this action asks for.</p>
+          <p className="mt-1 text-xs text-slate-500">These people keep a Reject button on {rule.where} even once every step approved it. {rule.lateRejectLimit} They need the access this action asks for.</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {!readOnly && (
               <AddPicker

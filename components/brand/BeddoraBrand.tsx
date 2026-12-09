@@ -4,12 +4,14 @@ import { cn } from '@/utils/cn'
 interface BeddoraBrandProps {
   /** `dark` for dark backgrounds: the logo and its caption turn white. */
   tone?: 'light' | 'dark'
-  size?: 'md' | 'lg' | 'xl'
+  size?: 'sm' | 'md' | 'lg' | 'xl'
   align?: 'start' | 'center'
   className?: string
 }
 
 const SIZES = {
+  /** Fits the 4rem top bar with room above and below. */
+  sm: { logo: 'h-9', caption: 'mt-0.5 text-[11px]' },
   md: { logo: 'h-12', caption: 'text-xs' },
   lg: { logo: 'h-12', caption: 'mt-1 text-sm' },
   xl: { logo: 'h-20', caption: 'mt-2 text-lg' },

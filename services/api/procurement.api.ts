@@ -487,6 +487,8 @@ export interface PurchaseInvoiceCan {
   submit: boolean
   withdraw: boolean
   decide: boolean
+  /** Named on the approval rule as able to reject after approval, and nothing is requested or paid on the invoice yet. */
+  rejectApproved: boolean
 }
 
 export interface PurchaseInvoiceListItem {
@@ -1655,7 +1657,7 @@ export const procurementApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       invalidatesTags: ['ProcurementPurchaseInvoices'],
     }),
-    purchaseInvoiceAction: b.mutation<PurchaseInvoiceDetail, { id: number; action: 'submit' | 'withdraw' | 'approve' | 'reject' | 'hold'; reason?: string; note?: string }>({
+    purchaseInvoiceAction: b.mutation<PurchaseInvoiceDetail, { id: number; action: 'submit' | 'withdraw' | 'approve' | 'reject' | 'reject-approved' | 'hold'; reason?: string; note?: string }>({
       query: ({ id, action, reason, note }) => ({ url: `/procurement/purchase-invoices/${id}/${action}`, method: 'POST', body: reason ? { reason } : note ? { note } : {} }),
       transformResponse: unwrap,
       invalidatesTags: ['ProcurementPurchaseInvoices'],
