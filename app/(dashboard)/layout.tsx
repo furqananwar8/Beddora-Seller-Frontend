@@ -49,6 +49,9 @@ const FIT_BELOW_HEADER_EXACT = [
   '/dashboard/procurement/purchase-invoices',
   '/dashboard/procurement/packaging-lists',
   '/dashboard/procurement/price-analysis',
+  '/dashboard/shipping/orders',
+  '/dashboard/shipping/custom-orders',
+  '/dashboard/shipping/stock-dispatch',
 ]
 
 export interface NavItem {

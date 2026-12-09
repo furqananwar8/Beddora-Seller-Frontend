@@ -9,7 +9,7 @@ import { FilterMultiSelect, type FilterOption } from '@/components/filter-bar/Fi
 import { ExportExcelButton } from '@/components/export-button/ExportExcelButton'
 import { useStagedFilters } from '@/components/filter-bar/useStagedFilters'
 import { FormField } from '@/components/form-field/FormField'
-import { useFitToViewport } from '@/hooks/useFitToViewport'
+import { PAGED_TABLE_RESERVE, useFitToViewport } from '@/hooks/useFitToViewport'
 import { PaginationFooter } from '@/components/pagination-footer/PaginationFooter'
 import { useApiFeedback } from '@/hooks/useApiFeedback'
 import { useAppAbility } from '@/hooks/useAppAbility'
@@ -116,7 +116,7 @@ const RETURNED_ONLY: ScanFilter[] = ['RETURNED']
 
 /** `returnsOnly` is the Return Orders tab: the same list, locked to orders with a return scanned in (no Scan status filter). */
 export const OrdersScreen: React.FC<{ returnsOnly?: boolean }> = ({ returnsOnly = false }) => {
-  const fit = useFitToViewport<HTMLDivElement>()
+  const fit = useFitToViewport<HTMLDivElement>(PAGED_TABLE_RESERVE)
   const ability = useAppAbility()
   const canWrite = ability.can('write', 'shipping:orders')
   const canScan = ability.can('write', 'barcode:scan-items')
@@ -292,7 +292,7 @@ export const OrdersScreen: React.FC<{ returnsOnly?: boolean }> = ({ returnsOnly 
 
       <div className={cn('overflow-hidden rounded-lg border border-border bg-surface shadow-sm', isFetching && 'opacity-70 transition-opacity')}>
         {/* Fitted to the window: the sideways scrollbar stays in view and the vertical one starts under the header */}
-        <div ref={fit.ref} style={fit.style} className="max-h-[calc(100vh-320px)] min-h-[240px] overflow-auto">
+        <div ref={fit.ref} style={fit.style} className="relative max-h-[calc(100vh-320px)] min-h-[240px] overflow-auto">
           <OrdersTable
             rows={data?.data ?? []}
             isLoading={isLoading}

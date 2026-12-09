@@ -13,7 +13,7 @@ import { Container } from '@/components/layout'
 import { PaginationFooter } from '@/components/pagination-footer/PaginationFooter'
 import { useApiFeedback } from '@/hooks/useApiFeedback'
 import { useAppAbility } from '@/hooks/useAppAbility'
-import { useFitToViewport } from '@/hooks/useFitToViewport'
+import { PAGED_TABLE_RESERVE, useFitToViewport } from '@/hooks/useFitToViewport'
 import { usePageSize } from '@/hooks/usePageSize'
 import { useGetPoWarehousesQuery } from '@/services/api/procurement.api'
 import { useGetCustomerOptionsQuery } from '@/services/api/finance.api'
@@ -52,7 +52,7 @@ const day = (value: string | null | undefined) => (value ? value.slice(0, 10) : 
 export const StockDispatchScreen: React.FC = () => {
   const router = useRouter()
   const canWrite = useAppAbility().can('write', 'shipping:stock-dispatch')
-  const fit = useFitToViewport<HTMLDivElement>()
+  const fit = useFitToViewport<HTMLDivElement>(PAGED_TABLE_RESERVE)
   const { success, failure } = useApiFeedback()
   const [deleting, setDeleting] = useState<DispatchListItem | null>(null)
   const [deleteDispatch, { isLoading: removing }] = useDeleteStockDispatchMutation()
@@ -165,7 +165,7 @@ export const StockDispatchScreen: React.FC = () => {
       </div>
 
       <div className={cn('overflow-hidden rounded-lg border border-border bg-surface shadow-sm', isFetching && 'opacity-70 transition-opacity')}>
-        <div ref={fit.ref} style={fit.style} className="max-h-[calc(100vh-420px)] overflow-auto">
+        <div ref={fit.ref} style={fit.style} className="relative max-h-[calc(100vh-420px)] overflow-auto">
           <DispatchTable
             rows={data?.data ?? []}
             isLoading={isLoading}
