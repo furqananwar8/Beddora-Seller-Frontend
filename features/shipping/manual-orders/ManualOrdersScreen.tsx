@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import React, { useState } from 'react'
 import { FileDropzone } from '@/components/file-dropzone/FileDropzone'
 import { Button } from '@/design-system/buttons'
@@ -48,6 +49,7 @@ const Files: React.FC<{ files: ManualOrderImport['files'] }> = ({ files }) => (
 
 /** Shipping > Custom Orders > Import: the import is kept on the server and pushed over realtime, so reopening shows the step it was left on. */
 export const ManualOrdersScreen: React.FC = () => {
+  const router = useRouter()
   const { failure, success } = useApiFeedback()
   const canWrite = useAppAbility().can('write', 'shipping:orders')
   const { data: channels = [] } = useGetManualOrderChannelsQuery()
@@ -81,20 +83,10 @@ export const ManualOrdersScreen: React.FC = () => {
     <div className="space-y-4">
       <DeleteImportDialog item={undoing && current ? { id: current.id, status: current.status, created: current.result?.created ?? null } : null} onClose={() => setUndoing(false)} />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link href={CUSTOM_ORDERS_HREF} className="text-sm text-text-muted hover:text-text-primary">
-            ← Custom Orders
-          </Link>
-          <h1 className="text-xl font-bold text-text-primary sm:text-2xl">Import orders</h1>
-        </div>
-        {/* One import per channel is open at a time, so the channel can only change while none is */}
-        <select aria-label="Channel" value={channel} disabled={status !== 'NONE'} onChange={(event) => setPicked(event.target.value)} className="rounded-lg border border-border bg-surface px-3 py-2 text-sm">
-          {channels.map((item) => (
-            <option key={item.channel} value={item.channel}>
-              {item.label}
-            </option>
-          ))}
-        </select>
+        <h1 className="text-xl font-bold text-text-primary sm:text-2xl">Import orders{current && info ? ` · ${info.label}` : ''}</h1>
+        <Button type="button" variant="outline" onClick={() => router.push(CUSTOM_ORDERS_HREF)}>
+          Back to Custom Orders
+        </Button>
       </div>
 
       <ImportSteps status={status} skipMapping={info ? !info.needsMappingFile : false} />
@@ -102,8 +94,18 @@ export const ManualOrdersScreen: React.FC = () => {
       {isLoading || !channel ? (
         <p className="text-sm text-text-muted">Loading…</p>
       ) : !current ? (
-        <Panel title={`Upload ${info?.label ?? ''} order documents`}>
-          <p>PDF packing slips. Nothing is created yet: the orders are read and shown for review first.</p>
+        <Panel title="Upload order documents">
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-text-muted">Channel the orders are for</span>
+            <select value={channel} onChange={(event) => setPicked(event.target.value)} className="w-full max-w-xs rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary">
+              {channels.map((item) => (
+                <option key={item.channel} value={item.channel}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p>PDF packing slips of that channel. Nothing is created yet: the orders are read and shown for review first. A file from another channel is rejected and tells you which channel it looks like.</p>
           <FileDropzone files={documents} onChange={setDocuments} accept={PDF} multiple maxSizeMB={10} title="Drag the PDFs here or browse" disabled={!canWrite} />
           <div className="flex justify-end">
             <Button type="button" disabled={!canWrite || !documents.length} isLoading={starting} onClick={() => run(async () => { await start({ channel, files: documents }).unwrap(); setDocuments([]) }, 'Could not read the documents')}>

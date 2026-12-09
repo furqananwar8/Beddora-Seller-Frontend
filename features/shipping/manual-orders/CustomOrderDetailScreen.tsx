@@ -24,15 +24,15 @@ export const CustomOrderDetailScreen: React.FC<{ id: number }> = ({ id }) => {
   const status = IMPORT_STATUS[data.status]
   return (
     <div className="space-y-4">
-      <Link href={CUSTOM_ORDERS_HREF} className="text-sm text-text-muted hover:text-text-primary">
-        ← Custom Orders
-      </Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <h1 className="text-xl font-bold text-text-primary sm:text-2xl">Import #{data.id}</h1>
           <StatusBadge label={status.label} tone={status.tone} />
         </div>
         <div className="flex gap-2">
+          <Button type="button" variant="outline" onClick={() => router.push(CUSTOM_ORDERS_HREF)}>
+            Back to Custom Orders
+          </Button>
           {(data.status === 'NEEDS_MAPPING' || data.status === 'REVIEW' || data.status === 'PARSING' || data.status === 'CREATING') && (
             <Link href={`${CUSTOM_ORDERS_HREF}/new`} className="inline-flex h-9 items-center rounded-lg bg-primary-600 px-4 text-sm font-medium text-text-inverse">
               Continue import
