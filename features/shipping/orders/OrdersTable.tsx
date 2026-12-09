@@ -14,6 +14,7 @@ import { Tooltip } from '@/design-system/tooltips'
 import { ChannelBadge } from '../shared/ChannelBadge'
 import { SkuHistoryButton } from '../shared/SkuHistoryButton'
 import { canBulkBook, isSelectable, orderKey, saveBulkOrders, unitsLeft } from './bulk/bulkSelection'
+import { MappingSnapshotDialog } from './MappingSnapshotDialog'
 import { CarrierPageLink, TrackingNumber } from '../shared/TrackingNumber'
 import { BOOKED_BY_META, bookedByOf, bookingHref, BULK_BOOK_HREF, draftHref, FULFILLMENT_META, money, shortDateTime, skuQty, STATUS_LABEL, STATUS_TONE } from '../shippingMeta'
 import type { OrderListItem as ChannelOrderListItem, ParcelStatus, SkuQuantity } from '../types'
@@ -59,24 +60,15 @@ const INLINE_MORE_MAX = 2
 const warehouseHref = (sku: string) => `/dashboard/inventory/warehouse-inventory?${new URLSearchParams({ search: sku })}`
 
 /** The mapped internal SKUs as one "N SKUs · view" link: the modal lists them all, so a long mapping never makes the row taller. */
-const MappedSkus: React.FC<{ skus: SkuQuantity[]; title: string }> = ({ skus, title }) => {
+const MappedSkus: React.FC<{ line: ChannelOrderListItem['lines'][number] }> = ({ line }) => {
   const [listOpen, setListOpen] = React.useState(false)
+  const skus = line.mappedSkus ?? []
   return (
     <>
       <button type="button" className="text-xs text-blue-600 hover:underline" onClick={() => setListOpen(true)}>
         {`${skus.length} ${skus.length === 1 ? 'SKU' : 'SKUs'} · view`}
       </button>
-      <Modal isOpen={listOpen} onClose={() => setListOpen(false)} title="Mapped SKUs" size="sm" closeOnBackdropClick closeOnEscape>
-        <ul className="space-y-1 text-left">
-          {skus.map((item) => (
-            <li key={item.sku}>
-              <a href={warehouseHref(item.sku)} target="_blank" rel="noopener noreferrer" className={cn(SKU_LINK, 'text-text-muted')} title={title}>
-                {skuQty(item)}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </Modal>
+      <MappingSnapshotDialog isOpen={listOpen} onClose={() => setListOpen(false)} line={line} />
     </>
   )
 }
@@ -113,7 +105,7 @@ const LineSkus: React.FC<{ line: ChannelOrderListItem['lines'][number]; channel:
 /** The mapping of a line (for a scanned one, as it was when scanning closed), in its own column. */
 const LineMapping: React.FC<{ line: ChannelOrderListItem['lines'][number] }> = ({ line }) => {
   const mapped = line.mappedSkus ?? []
-  return mapped.length ? <MappedSkus skus={mapped} title="Open in warehouse inventory" /> : <span className="block text-[11px] italic text-text-muted">No mapped SKU</span>
+  return mapped.length ? <MappedSkus line={line} /> : <span className="block text-[11px] italic text-text-muted">No mapped SKU</span>
 }
 
 const SkuMappings: React.FC<{ lines: ChannelOrderListItem['lines']; manual: boolean }> = ({ lines, manual }) =>
