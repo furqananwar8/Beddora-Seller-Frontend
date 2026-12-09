@@ -139,6 +139,10 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({
           if (!disabled) setDragging(true)
         }}
         onDragLeave={() => setDragging(false)}
+        // The whole box opens the picker; the label, the file chips' buttons and the input handle their own clicks
+        onClick={(event) => {
+          if (!disabled && !(event.target as HTMLElement).closest('label, button, input')) inputRef.current?.click()
+        }}
         onDrop={(event) => {
           event.preventDefault()
           setDragging(false)
@@ -146,6 +150,7 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({
         }}
         className={cn(
           'flex flex-col gap-3 rounded-xl border-2 border-dashed p-4 sm:flex-row sm:items-center sm:justify-between',
+          !disabled && 'cursor-pointer',
           dragging ? 'border-secondary-500 bg-secondary-50' : 'border-secondary-300 bg-secondary-50/40',
           shownError && 'border-danger-400',
           disabled && 'opacity-60'
