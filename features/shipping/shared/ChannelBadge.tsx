@@ -19,8 +19,12 @@ const INITIALS: Record<Exclude<PlatformId, ChannelId> | 'manual', string> = { ma
 /** A sales channel's logo; platforms without one keep the initials badge. */
 export const ChannelBadge: React.FC<{ channel: PlatformId | 'manual'; className?: string }> = ({ channel, className }) =>
   channel in LOGO ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={LOGO[channel as PlatformId]!.src} alt="" aria-hidden width={24} height={24} className={cn('h-6 w-6 shrink-0', className)} />
+    <span className="relative inline-flex shrink-0" title={LOGO[channel as PlatformId]!.label}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={LOGO[channel as PlatformId]!.src} alt="" aria-hidden width={24} height={24} className={cn('h-6 w-6 shrink-0', className)} />
+      {/* Walmart Retail shares Walmart's logo: the corner mark tells the two apart */}
+      {channel === 'walmart_retail' && <span aria-hidden className="absolute -bottom-1 -right-1.5 rounded bg-secondary-800 px-0.5 text-[8px] font-bold leading-3 text-text-inverse">RT</span>}
+    </span>
   ) : (
     <span aria-hidden className={cn('inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-secondary-200 text-[10px] font-bold text-secondary-700', className)}>
       {INITIALS[channel as keyof typeof INITIALS]}
