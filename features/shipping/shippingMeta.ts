@@ -128,3 +128,6 @@ export function breakdownLines(price: PriceBreakdown, incoterm?: Incoterm): { la
   if (price.taxes !== null) lines.push({ label: 'Taxes', amount: price.taxes })
   return lines
 }
+
+/** An internal SKU with the units one channel unit uses, e.g. "BDR-HANGER-20PACKCAN ×3". */
+export const skuQty = ({ sku, quantity }: { sku: string; quantity: number }) => `${sku} ×${quantity}`

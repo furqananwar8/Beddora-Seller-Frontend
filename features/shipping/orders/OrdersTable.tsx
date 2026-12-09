@@ -15,8 +15,8 @@ import { ChannelBadge } from '../shared/ChannelBadge'
 import { SkuHistoryButton } from '../shared/SkuHistoryButton'
 import { canBulkBook, isSelectable, orderKey, saveBulkOrders, unitsLeft } from './bulk/bulkSelection'
 import { CarrierPageLink, TrackingNumber } from '../shared/TrackingNumber'
-import { BOOKED_BY_META, bookedByOf, bookingHref, BULK_BOOK_HREF, draftHref, FULFILLMENT_META, money, shortDateTime, STATUS_LABEL, STATUS_TONE } from '../shippingMeta'
-import type { OrderListItem as ChannelOrderListItem, ParcelStatus } from '../types'
+import { BOOKED_BY_META, bookedByOf, bookingHref, BULK_BOOK_HREF, draftHref, FULFILLMENT_META, money, shortDateTime, skuQty, STATUS_LABEL, STATUS_TONE } from '../shippingMeta'
+import type { OrderListItem as ChannelOrderListItem, ParcelStatus, SkuQuantity } from '../types'
 
 interface OrdersTableProps {
   rows: ChannelOrderListItem[]
@@ -53,7 +53,7 @@ const HEAD = 'px-4 py-3 text-center align-middle text-xs font-medium uppercase t
 const CELL = 'px-4 py-3 text-center align-middle text-sm'
 const MUTED = <span className="text-text-muted">—</span>
 
-const SKU_LINK = 'block truncate font-mono text-xs hover:text-primary-600 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500'
+const SKU_LINK = 'block break-words font-mono text-xs hover:text-primary-600 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500'
 
 /** Up to this many hidden SKUs expand in place; more open a modal listing every one. */
 const INLINE_MORE_MAX = 2
@@ -61,14 +61,14 @@ const INLINE_MORE_MAX = 2
 const warehouseHref = (sku: string) => `/dashboard/inventory/warehouse-inventory?${new URLSearchParams({ search: sku })}`
 
 /** The first internal SKU with a "+N more" button: expands the cell for a few, opens a modal for many. */
-const MappedSkus: React.FC<{ skus: string[]; scanned: boolean; title: string }> = ({ skus, scanned, title }) => {
+const MappedSkus: React.FC<{ skus: SkuQuantity[]; title: string }> = ({ skus, title }) => {
   const [expanded, setExpanded] = React.useState(false)
   const [listOpen, setListOpen] = React.useState(false)
   const hidden = skus.length - 1
   const inline = hidden <= INLINE_MORE_MAX
-  const link = (sku: string) => (
-    <a key={sku} href={warehouseHref(sku)} target="_blank" rel="noopener noreferrer" className={cn(SKU_LINK, scanned ? 'text-success-700' : 'text-text-muted')} title={title}>
-      {sku}
+  const link = (item: SkuQuantity) => (
+    <a key={item.sku} href={warehouseHref(item.sku)} target="_blank" rel="noopener noreferrer" className={cn(SKU_LINK, 'text-text-muted')} title={title}>
+      {skuQty(item)}
     </a>
   )
   return (
@@ -81,41 +81,55 @@ const MappedSkus: React.FC<{ skus: string[]; scanned: boolean; title: string }> 
         </button>
       )}
       <Modal isOpen={listOpen} onClose={() => setListOpen(false)} title="Mapped SKUs" size="sm" closeOnBackdropClick closeOnEscape>
-        <ul className="space-y-1 text-left">{skus.map((sku) => <li key={sku}>{link(sku)}</li>)}</ul>
+        <ul className="space-y-1 text-left">{skus.map((item) => <li key={item.sku}>{link(item)}</li>)}</ul>
       </Modal>
     </>
   )
 }
 
-/** The first SKU (opens Channel Inventory on it) with the internal SKU it maps to below (opens Warehouse Inventory); "…" when there are more lines: the drawer lists them all. */
-const Skus: React.FC<{ lines: ChannelOrderListItem['lines']; channel: string; manual: boolean }> = ({ lines, channel, manual }) => {
-  if (!lines.length) return MUTED
-  const [first] = lines
-  const mapped = first.mappedSkus ?? []
-  // Scanned over a channel SKU mapped to several internal SKUs: the one scanned shows, the mapping is in its tooltip
-  const scanned = first.scannedSkus ?? []
-  const shown = scanned.length ? scanned : mapped
-  const channelHref = `/dashboard/inventory/channel-inventory?${new URLSearchParams({ ...(['amazon', 'walmart', 'temu', 'tiktok'].includes(channel) ? { channel } : {}), search: first.sku })}`
+/** One channel SKU (opens Channel Inventory) and, below it, its internal SKUs (open Warehouse Inventory). Once scanning is closed: what was scanned out, and the mapping it was scanned out of as it was then. */
+const LineSkus: React.FC<{ line: ChannelOrderListItem['lines'][number]; channel: string; manual: boolean }> = ({ line, channel, manual }) => {
+  const mapped = line.mappedSkus ?? []
+  const scanned = line.scannedSkus ?? []
+  const channelHref = `/dashboard/inventory/channel-inventory?${new URLSearchParams({ ...(['amazon', 'walmart', 'temu', 'tiktok'].includes(channel) ? { channel } : {}), search: line.sku })}`
   return (
-    <span className="mx-auto block max-w-[16rem]" title={lines.map((line) => line.sku).join(', ')}>
+    <span className="block">
       {manual ? (
-        <span className="block truncate font-mono text-xs">{first.sku}</span>
+        <span className="block break-words font-mono text-xs">{line.sku}</span>
       ) : (
         <a href={channelHref} target="_blank" rel="noopener noreferrer" className={SKU_LINK}>
-          {first.sku}
-          {lines.length > 1 && <span className="text-text-muted"> …</span>}
+          {line.sku}
         </a>
       )}
-      {lines.map((line) => <SkuHistoryButton key={line.lineNumber} sku={line.sku} history={line.skuHistory} />)}
+      <SkuHistoryButton sku={line.sku} history={line.skuHistory} />
       {!manual &&
-        (shown.length ? (
-          <MappedSkus skus={shown} scanned={scanned.length > 0} title={scanned.length ? `Scanned: ${scanned.join(', ')}. Mapping: ${mapped.join(', ')}` : 'Open in warehouse inventory'} />
+        (scanned.length ? (
+          <>
+            <span className="block text-[10px] font-semibold uppercase tracking-wide text-success-700">Scanned out</span>
+            {scanned.map((item) => (
+              <a key={item.sku} href={warehouseHref(item.sku)} target="_blank" rel="noopener noreferrer" className={cn(SKU_LINK, 'text-success-700')}>
+                {skuQty(item)}
+              </a>
+            ))}
+            <span className="block text-[11px] text-text-muted">Mapping was {mapped.map(skuQty).join(' · ')}</span>
+          </>
+        ) : mapped.length ? (
+          <MappedSkus skus={mapped} title="Open in warehouse inventory" />
         ) : (
           <span className="block text-[11px] italic text-text-muted">No mapped SKU</span>
         ))}
     </span>
   )
 }
+
+const Skus: React.FC<{ lines: ChannelOrderListItem['lines']; channel: string; manual: boolean }> = ({ lines, channel, manual }) =>
+  lines.length ? (
+    <span className="mx-auto block min-w-[12rem] max-w-[16rem] space-y-2">
+      {lines.map((line) => <LineSkus key={line.lineNumber} line={line} channel={channel} manual={manual} />)}
+    </span>
+  ) : (
+    MUTED
+  )
 
 /** What the order's tracking columns show: our booking's, else the channel's first package. */
 interface TrackingView {

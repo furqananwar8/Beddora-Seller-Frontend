@@ -44,7 +44,7 @@ export function SkuChoiceDialog({ open, groups, busy, onConfirm }: Props) {
       </div>
       <div className="mt-5 flex justify-end">
         <Button disabled={!ready || busy} onClick={() => onConfirm(groups.map((g) => g.lines.find((l) => l.id === pickOf(g))!))}>
-          Start scanning
+          Continue scanning
         </Button>
       </div>
     </Modal>

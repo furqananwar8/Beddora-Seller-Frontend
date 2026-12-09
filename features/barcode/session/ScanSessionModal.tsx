@@ -33,7 +33,7 @@ import { useAppAbility } from '@/hooks/useAppAbility'
 import { FlagIssueDialog, type FlagTarget } from '../flags/FlagIssueDialog'
 import { useGetScanFlagCountsQuery } from '@/services/api/scanFlags.api'
 import { SkuChoiceDialog } from './SkuChoiceDialog'
-import { choiceGroups } from './scanSession'
+import { choiceGroups, shownLines as pickShown } from './scanSession'
 import { CODE_FIELDS, DIRECTION_META, channelName, conditionName, conditionsFor, isReceipt, poolName, sessionCode } from './scanSession'
 
 /** The server's lock lapses after 90 s; this keeps it alive for as long as the modal is open. */
@@ -237,13 +237,12 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
     setChoiceDone(true)
   }
   const receipt = isReceipt(session.scenario)
-  const overLines = session.lines.filter((l) => l.state === 'OVER')
-  // An alternative isn't missing once the SKU picked for its channel SKU was scanned
-  const countsAsShort = (l: ScanSessionLine) => !(l.choiceGroup && !l.selected && session.lines.some((o) => o.choiceGroup === l.choiceGroup && o.selected && o.scanned > 0))
-  const stillToScan = session.lines.filter((l) => l.scanned < l.expected && countsAsShort(l)).length
-  const short = session.lines.reduce((sum, l) => sum + (countsAsShort(l) ? Math.max(0, l.expected - l.scanned) : 0), 0)
-  const totalExpected = session.lines.reduce((sum, l) => sum + l.expected, 0)
-  const matchedUnits = session.lines.reduce((sum, l) => sum + (receipt && isReturn ? l.scanned : Math.min(l.scanned, l.expected)), 0)
+  const shownLines = pickShown(session.lines)
+  const overLines = shownLines.filter((l) => l.state === 'OVER')
+  const stillToScan = shownLines.filter((l) => l.scanned < l.expected).length
+  const short = shownLines.reduce((sum, l) => sum + Math.max(0, l.expected - l.scanned), 0)
+  const totalExpected = shownLines.reduce((sum, l) => sum + l.expected, 0)
+  const matchedUnits = shownLines.reduce((sum, l) => sum + (receipt && isReturn ? l.scanned : Math.min(l.scanned, l.expected)), 0)
   const requestClose = () => (open ? setConfirming(true) : onClose(false))
 
   return (
@@ -258,7 +257,7 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
             <div>
               <h2 className="text-xl font-bold text-text-primary">Scan items · {session.ref}</h2>
               <p className="mt-1 text-sm text-text-muted">
-                {channelName(session.channel)} · {session.lines.length} SKU{session.lines.length === 1 ? '' : 's'}, {totalExpected} unit{totalExpected === 1 ? '' : 's'} expected
+                {channelName(session.channel)} · {shownLines.length} SKU{shownLines.length === 1 ? '' : 's'}, {totalExpected} unit{totalExpected === 1 ? '' : 's'} expected
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -311,16 +310,17 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
                   </tr>
                 </thead>
                 <tbody>
-                  {session.lines.map((line) => (
+                  {shownLines.map((line) => (
                     <Fragment key={line.id}>
                       <tr className={`border-t border-border ${line.state === 'OVER' ? 'bg-warning-50' : ''} ${line.blocked ? 'bg-secondary-50 opacity-70' : ''}`} title={line.blocked ?? undefined}>
                         <td className="px-3 py-2.5 text-center align-middle">
-                          <div className="font-mono text-xs text-text-primary">{line.sku}</div>
+                          {/* Channel SKU on top, the internal SKU picked for it below */}
                           {line.channelSku && <div className="text-xs text-text-muted">{line.channelSku}</div>}
-                          {line.choiceGroup && (
-                            <div className={`text-xs font-semibold ${line.selected ? 'text-success-700' : 'text-text-muted'}`}>
-                              {line.selected ? 'Scanning this SKU' : 'Alternative'}
-                              {open && !line.selected && (
+                          <div className="font-mono text-xs text-text-primary">{line.sku}</div>
+                          {line.choiceGroup && line.selected && (
+                            <div className="text-xs font-semibold text-success-700">
+                              Scanning this SKU
+                              {open && (
                                 <button type="button" className="ml-1 text-primary-600 underline" onClick={() => setChoiceDone(false)}>
                                   Change
                                 </button>
@@ -568,7 +568,7 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
 
 /** The last question: inventory is updated either way; the record is left open for another round, or closed for good. */
 function EndChoice({ session, flagged, open, error, busy, onBack, onEnd, onPause }: { session: ScanSession; flagged: boolean; open: boolean; error: string | null; busy: boolean; onBack: () => void; onEnd: (closeScanning: boolean) => void; onPause: () => void }) {
-  const missing = session.lines.reduce((sum, l) => sum + Math.max(0, l.expected - l.scanned), 0)
+  const missing = pickShown(session.lines).reduce((sum, l) => sum + Math.max(0, l.expected - l.scanned), 0)
   const noun = session.scenario === 'FBM_ORDER' ? 'order' : session.scenario === 'CONTAINER' ? 'receiving' : 'shipment'
   const settles = session.scenario === 'FBA_WFS' && session.direction === 'OUT'
   // Shipments and orders move stock once, when scanning is closed; receiving moves it as each session ends
@@ -620,8 +620,8 @@ type Line = ScanSession['lines'][number]
 
 function EndConfirm({ session, open, busy, matchedUnits, split, onSplit, receipt, onKeep, onConfirm }: { session: ScanSession; open: boolean; busy: boolean; matchedUnits: number; split: ConditionCounts; onSplit: (next: ConditionCounts) => void; receipt: boolean; onKeep: () => void; onConfirm: () => void }) {
   const isIn = session.direction === 'IN'
-  const unscanned = session.lines.reduce((sum, l) => sum + Math.max(0, l.expected - l.scanned), 0)
-  const unscannedSkus = session.lines.filter((l) => l.scanned === 0).length
+  const unscanned = pickShown(session.lines).reduce((sum, l) => sum + Math.max(0, l.expected - l.scanned), 0)
+  const unscannedSkus = pickShown(session.lines).filter((l) => l.scanned === 0).length
   const nothing = session.scanned === 0
   const countOnly = session.appliesOn === 'RECEIPT'
   // Units that go into inventory per line: receiving counts every scan, the rest stop at what the record holds

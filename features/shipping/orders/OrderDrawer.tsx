@@ -11,8 +11,8 @@ import { ProviderLogo } from '../shared/ProviderLogo'
 import { DrawerDetail as Detail, DrawerDetails, DrawerSection as Section, SideDrawer } from '../shared/SideDrawer'
 import { TrackingNumber } from '../shared/TrackingNumber'
 import { TrackingTimeline } from '../shared/TrackingTimeline'
-import { bookingHref, bookOrderHref, FULFILLMENT_META, money, shortDateTime, STATUS_TONE, titleCase } from '../shippingMeta'
-import type { ChannelOrderListItem, ChannelOrderRef, ChannelTracking, ShipAddress } from '../types'
+import { bookingHref, bookOrderHref, FULFILLMENT_META, money, shortDateTime, skuQty, STATUS_TONE, titleCase } from '../shippingMeta'
+import type { ChannelOrderListItem, ChannelOrderRef, ChannelTracking, ShipAddress, SkuQuantity } from '../types'
 
 interface OrderDrawerProps {
   /** The order shown; null keeps the drawer closed. */
@@ -131,10 +131,10 @@ const Customer: React.FC<{ customer: ShipAddress | null; note: string | null; ch
   )
 }
 
-const SkuList: React.FC<{ skus?: string[]; tone?: string }> = ({ skus, tone }) =>
-  skus?.length ? <>{skus.map((sku) => <span key={sku} className={`block whitespace-nowrap font-mono text-xs ${tone ?? ''}`}>{sku}</span>)}</> : <span className="text-text-muted">-</span>
+const SkuList: React.FC<{ skus?: SkuQuantity[]; tone?: string }> = ({ skus, tone }) =>
+  skus?.length ? <>{skus.map((item) => <span key={item.sku} className={`block whitespace-nowrap font-mono text-xs ${tone ?? ''}`}>{skuQty(item)}</span>)}</> : <span className="text-text-muted">-</span>
 
-/** Each SKU with its quantity, unit price and tax; once scanned over a SKU mapped to several, also the mapping and the SKU scanned out of it. */
+/** Each SKU with its quantity, unit price and tax; once scanning is closed, also the mapping as it was then and the SKUs scanned out of it, with units. */
 const OrderItems: React.FC<{ order: ChannelOrderListItem }> = ({ order }) => {
   const scanned = order.lines.some((line) => line.scannedSkus?.length)
   return (
@@ -144,8 +144,8 @@ const OrderItems: React.FC<{ order: ChannelOrderListItem }> = ({ order }) => {
       <thead>
         <tr>
           <th className={`${HEAD} pr-6`}>SKU</th>
-          {scanned && <th className={`${HEAD} pr-6`}>Mapping</th>}
-          {scanned && <th className={`${HEAD} pr-6`}>Scanned out of this mapping</th>}
+          {scanned && <th className={`${HEAD} pr-6`}>Mapping at scan time</th>}
+          {scanned && <th className={`${HEAD} pr-6`}>Scanned out</th>}
           <th className={`${HEAD} pl-3 text-right`}>Qty</th>
           <th className={`${HEAD} pl-6 text-right`}>Unit price</th>
           <th className={`${HEAD} pl-6 text-right`}>Tax</th>

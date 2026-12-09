@@ -83,6 +83,12 @@ export interface ChoiceGroup {
 }
 export function choiceGroups(lines: ScanSessionLine[]): ChoiceGroup[] {
   const groups = new Map<string, ScanSessionLine[]>()
-  for (const line of lines) if (line.choiceGroup) groups.set(line.choiceGroup, [...(groups.get(line.choiceGroup) ?? []), line])
+  for (const line of byId(lines)) if (line.choiceGroup) groups.set(line.choiceGroup, [...(groups.get(line.choiceGroup) ?? []), line])
   return [...groups].map(([channelSku, grouped]) => ({ channelSku, lines: grouped }))
 }
+
+/** Once a SKU is picked for a channel SKU, only that one shows and counts: the other mapped SKUs are not part of this scan. */
+export const shownLines = (lines: ScanSessionLine[]) => byId(lines).filter((l) => !l.choiceGroup || l.selected || !lines.some((o) => o.choiceGroup === l.choiceGroup && o.selected))
+
+/** The API returns lines in whatever order the database gives after an update; creation order keeps screens steady. */
+const byId = (lines: ScanSessionLine[]) => [...lines].sort((a, b) => a.id - b.id)

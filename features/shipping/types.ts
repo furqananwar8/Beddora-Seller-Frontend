@@ -347,6 +347,12 @@ export interface ChannelInfo {
   markets: { id: string; label: string; country: string }[]
 }
 
+/** An internal SKU with the units one channel unit uses. */
+export interface SkuQuantity {
+  sku: string
+  quantity: number
+}
+
 export interface ChannelOrderLine {
   lineNumber: string
   sku: string
@@ -360,9 +366,9 @@ export interface ChannelOrderLine {
   /** The channel's wording. */
   status: string
   /** Internal SKUs this channel SKU is mapped to; empty when it isn't mapped. Absent on manual shipments. */
-  mappedSkus?: string[]
+  mappedSkus?: SkuQuantity[]
   /** The internal SKUs scanned out of that mapping for this order (the scanner picked one of several); empty otherwise. */
-  scannedSkus?: string[]
+  scannedSkus?: SkuQuantity[]
   /** Earlier SKUs of this line, oldest first: the seller changed the SKU on the channel while the order was still to book. */
   skuHistory?: LineSkuChange[]
 }

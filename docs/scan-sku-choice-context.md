@@ -35,7 +35,7 @@ Shared internal SKU across two channel SKUs on one order: one scan line per (cha
 
 ## Frontend (`fbeddora`)
 
-- `features/barcode/session/SkuChoiceDialog.tsx`: per channel SKU radio list, "Start scanning".
+- `features/barcode/session/SkuChoiceDialog.tsx`: per channel SKU radio list, "Continue scanning".
 - `ScanSessionModal.tsx`, `scanSession.ts`, `MatchedScans.tsx`: lines keyed by `line.id`, Change link, counts by line.
 - `services/api/barcode.api.ts`: `selectScanLine`, `setScanLineCount` and `getScanLineScans` by line id.
 - `features/shipping/OrdersTable.tsx`, `OrderDrawer.tsx`, `types.ts`: Mapping and "Scanned out of this mapping" columns.
