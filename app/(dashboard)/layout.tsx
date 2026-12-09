@@ -44,6 +44,11 @@ const FIT_BELOW_HEADER_EXACT = [
   '/dashboard/inventory/inventory-aging',
   '/dashboard/inventory/planner',
   '/dashboard/containers',
+  '/dashboard/procurement/products',
+  '/dashboard/procurement/purchase-orders',
+  '/dashboard/procurement/purchase-invoices',
+  '/dashboard/procurement/packaging-lists',
+  '/dashboard/procurement/price-analysis',
 ]
 
 export interface NavItem {

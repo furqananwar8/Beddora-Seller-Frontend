@@ -3,9 +3,14 @@ import { PoStatusBadge } from '../shared/poMeta'
 
 const Arrow: React.FC<{ label: string }> = ({ label }) => <span className="font-mono text-xs text-text-muted">— {label} →</span>
 
-/** How a PO moves and when ETD reminders go out, under the list. */
+/** Height of the closed legend bar plus the gap above it: what the list leaves under its table. */
+export const PO_LEGEND_CLOSED_HEIGHT = 62
+
+/** How a PO moves and when ETD reminders go out, under the list. Closed until opened, so the list can fit the window. */
 export const PoLegend: React.FC = () => (
-  <div className="mt-4 grid gap-4 rounded-lg border border-border bg-surface p-4 shadow-sm lg:grid-cols-2">
+  <details className="group mt-4 rounded-lg border border-border bg-surface shadow-sm">
+    <summary className="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-text-primary">PO lifecycle and ERD email reminders</summary>
+    <div className="grid gap-4 p-4 pt-0 lg:grid-cols-2">
     <section>
       <h2 className="mb-2 text-sm font-semibold text-text-primary">PO lifecycle</h2>
       <div className="flex flex-wrap items-center gap-2">
@@ -50,5 +55,6 @@ export const PoLegend: React.FC = () => (
       </div>
       <p className="mt-2 text-xs text-text-muted">Stops once every unit is in a shipped container, or the PO is closed.</p>
     </section>
-  </div>
+    </div>
+  </details>
 )

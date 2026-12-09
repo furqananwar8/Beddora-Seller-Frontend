@@ -15,7 +15,7 @@ import { PaginationFooter } from '@/components/pagination-footer/PaginationFoote
 import { SegmentedToggle } from '@/components/segmented-toggle/SegmentedToggle'
 import { useApiFeedback } from '@/hooks/useApiFeedback'
 import { useAppAbility } from '@/hooks/useAppAbility'
-import { useFitToViewport } from '@/hooks/useFitToViewport'
+import { PAGED_TABLE_RESERVE, useFitToViewport } from '@/hooks/useFitToViewport'
 import { useReportExport } from '@/hooks/useReportExport'
 import { Button } from '@/design-system/buttons'
 import { PoImportButton } from './import/PoImportButton'
@@ -35,7 +35,7 @@ import { DESTINATION_LABEL, PAYMENT_META, PO_STATUS_META, newPaymentRequestHref,
 import { PoPackagingListsModal } from '../shared/PoPackagingLists'
 import { PoPaymentRequestsModal } from '../shared/PoPaymentRequests'
 import { usePoPdfDownload } from '../shared/usePoPdfDownload'
-import { PoLegend } from './PoLegend'
+import { PO_LEGEND_CLOSED_HEIGHT, PoLegend } from './PoLegend'
 import { poListFromAddress } from './dashboard/poListLink'
 import { PurchaseOrdersTable } from './PurchaseOrdersTable'
 import { usePoActions } from './usePoActions'
@@ -98,7 +98,7 @@ export const PoListScreen: React.FC = () => {
   const canInvoice = ability.can('write', 'procurement:purchase-invoices')
   const canRequestPayments = ability.can('write', 'finance:payment-request')
   const pdf = usePoPdfDownload()
-  const fit = useFitToViewport<HTMLDivElement>()
+  const fit = useFitToViewport<HTMLDivElement>(PAGED_TABLE_RESERVE + PO_LEGEND_CLOSED_HEIGHT)
   const { start: startExport, isExporting } = useReportExport('purchase-orders')
   const decisions = usePoActions()
   const [approving, setApproving] = useState<PurchaseOrderListItem | null>(null)
@@ -261,7 +261,7 @@ export const PoListScreen: React.FC = () => {
 
       <div className={cn('overflow-hidden rounded-lg border border-border bg-surface shadow-sm', isFetching && 'opacity-70 transition-opacity')}>
         {/* Fitted to the window, so the sideways scrollbar is in view without scrolling the page down to it */}
-        <div ref={fit.ref} style={fit.style} className="max-h-[calc(100vh-420px)] overflow-auto">
+        <div ref={fit.ref} style={fit.style} className="relative max-h-[calc(100vh-420px)] overflow-auto">
           <PurchaseOrdersTable
             rows={data?.data ?? []}
             isLoading={isLoading}
