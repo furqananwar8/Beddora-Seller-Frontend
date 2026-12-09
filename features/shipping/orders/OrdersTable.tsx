@@ -14,6 +14,8 @@ import { Tooltip } from '@/design-system/tooltips'
 import { ChannelBadge } from '../shared/ChannelBadge'
 import { SkuHistoryButton } from '../shared/SkuHistoryButton'
 import { canBulkBook, isSelectable, orderKey, saveBulkOrders, unitsLeft } from './bulk/bulkSelection'
+import { useFrozenColumns } from '@/hooks/useFrozenColumns'
+import { ColumnResizeHandle } from '@/components/column-resize-handle/ColumnResizeHandle'
 import { CopyButton } from '@/components/copy-button/CopyButton'
 import { MappingSnapshotDialog } from './MappingSnapshotDialog'
 import { CarrierPageLink, TrackingNumber } from '../shared/TrackingNumber'
@@ -54,20 +56,8 @@ interface OrdersTableProps {
 const HEAD = 'px-4 py-3 text-center align-middle text-xs font-medium uppercase tracking-wide text-text-muted'
 const CELL = 'px-4 py-3 text-center align-middle text-sm'
 
-/** Widths (px) of the three columns kept in view while the rest scrolls sideways: [checkbox, origin, channel] with a selection, [origin, channel, market] without. */
+/** Widths (px) of the three frozen columns: [checkbox, origin, channel] with a selection, [origin, channel, market] without. */
 const FROZEN_WIDTHS = { selectable: [48, 104, 88], plain: [104, 88, 72] } as const
-
-/** Inline sticky (not the global `.sticky` rules, which pin everything at left 0): each frozen cell sits after the ones before it. */
-const pinned = (widths: readonly number[], index: number, header: boolean): React.CSSProperties => ({
-  position: 'sticky',
-  left: widths.slice(0, index).reduce((sum, width) => sum + width, 0),
-  width: widths[index],
-  minWidth: widths[index],
-  maxWidth: widths[index],
-  zIndex: header ? 30 : 5,
-  background: 'var(--surface-2, #fff)',
-  ...(index === widths.length - 1 ? { borderRight: '1px solid var(--border)', boxShadow: '2px 0 4px rgba(0,0,0,0.04)' } : {}),
-})
 const MUTED = <span className="text-text-muted">—</span>
 
 const SKU_LINK = 'block break-words font-mono text-xs hover:text-primary-600 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500'
@@ -204,8 +194,9 @@ const ShipStatusCell: React.FC<{ row: ChannelOrderListItem; onHistory: (row: Cha
 /** Channel orders: book the seller-fulfilled ones, follow the ones shipped on the channel. */
 export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isError, filtered, canWrite, retrying, onRetrySync, onOpen, onPrintLabel, onHistory, onPickLabel, onDeleteDraft, onDownloadInvoice, onScanItems, scanLockedBy, invoiceBusy, selection }) => {
   const router = useRouter()
+  // The same frozen block (one drag handle, width remembered) as the Purchase Orders table
+  const { frozen, resize: frozenBlock } = useFrozenColumns(selection ? FROZEN_WIDTHS.selectable : FROZEN_WIDTHS.plain, 'orders-frozen-width', selection ? 1 : 0)
   const pageSelectable = rows.filter(isSelectable)
-  const frozen = selection ? FROZEN_WIDTHS.selectable : FROZEN_WIDTHS.plain
   if (isLoading)
     return (
       <div className="flex justify-center p-12">
@@ -278,7 +269,7 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
       <thead className="sticky top-0 z-10 bg-surface">
         <tr className="border-b border-border">
           {selection && (
-            <th className={HEAD} style={pinned(frozen, 0, true)}>
+            <th {...frozen.head(0)} className={cn(HEAD, frozen.head(0).className)}>
               <SelectionCheckbox
                 label="Select all orders on this page"
                 checked={pageSelectable.length > 0 && pageSelectable.every((row) => selection.keys.has(orderKey(row)))}
@@ -287,14 +278,16 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
               />
             </th>
           )}
-          <th className={HEAD} style={pinned(frozen, selection ? 1 : 0, true)}>
+          <th {...frozen.head(selection ? 1 : 0)} className={cn(HEAD, frozen.head(selection ? 1 : 0).className)}>
             Origin
           </th>
-          <th className={HEAD} style={pinned(frozen, selection ? 2 : 1, true)}>
+          <th {...frozen.head(selection ? 2 : 1)} className={cn(HEAD, frozen.head(selection ? 2 : 1).className)}>
             Channel
+            {selection && <ColumnResizeHandle resize={frozenBlock} column="frozen columns" prominent />}
           </th>
-          <th className={HEAD} style={selection ? undefined : pinned(frozen, 2, true)}>
+          <th {...(selection ? {} : frozen.head(2))} className={cn(HEAD, !selection && frozen.head(2).className)}>
             Market
+            {!selection && <ColumnResizeHandle resize={frozenBlock} column="frozen columns" prominent />}
           </th>
           <th className={HEAD}>Order</th>
           <th className={HEAD}>Order date</th>
@@ -319,9 +312,9 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
         {rows.map((row) => {
           const tracking = trackingOf(row)
           return (
-            <tr key={`${row.channel}:${row.market}:${row.orderId}`} className="border-b border-border last:border-0 hover:bg-secondary-50">
+            <tr key={`${row.channel}:${row.market}:${row.orderId}`} className="group/row border-b border-border last:border-0 hover:bg-secondary-50">
               {selection && (
-                <td className={CELL} style={pinned(frozen, 0, false)}>
+                <td {...frozen.cell(0)} className={cn(CELL, frozen.cell(0).className)}>
                   {isSelectable(row) ? (
                     <SelectionCheckbox label={`Select order ${row.orderId}`} checked={selection.keys.has(orderKey(row))} onChange={() => selection.onToggle(row)} />
                   ) : (
@@ -329,15 +322,15 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
                   )}
                 </td>
               )}
-              <td className={CELL} style={pinned(frozen, selection ? 1 : 0, false)}>
+              <td {...frozen.cell(selection ? 1 : 0)} className={cn(CELL, frozen.cell(selection ? 1 : 0).className)}>
                 <StatusBadge label={row.origin === 'MANUAL' ? 'Manual' : 'Channel'} tone={row.origin === 'MANUAL' ? 'warning' : 'info'} />
               </td>
-              <td className={CELL} style={pinned(frozen, selection ? 2 : 1, false)}>
+              <td {...frozen.cell(selection ? 2 : 1)} className={cn(CELL, frozen.cell(selection ? 2 : 1).className)}>
                 <span className="flex justify-center" title={row.channelLabel}>
                   <ChannelBadge channel={row.channel} />
                 </span>
               </td>
-              <td className={CELL} style={selection ? undefined : pinned(frozen, 2, false)}>
+              <td {...(selection ? {} : frozen.cell(2))} className={cn(CELL, !selection && frozen.cell(2).className)}>
                 <span className="inline-flex" title={row.marketLabel}>
                   {row.marketCountry ? <MarketplaceFlag marketplace={row.marketCountry} /> : <span className="text-xs text-text-muted">{row.marketLabel}</span>}
                 </span>
