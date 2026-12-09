@@ -7,6 +7,7 @@ import type { WarehouseEntryKind, WarehouseInventoryReport, WarehouseInventoryRo
 import { cn } from '@/utils/cn'
 import { useColumnResize } from '@/hooks/useColumnResize'
 import { ColumnResizeHandle, columnWidthStyle, fillRemainingWidth } from '@/components/column-resize-handle/ColumnResizeHandle'
+import { PlatformBadge } from '@/features/procurement/shared/platformMeta'
 import { CopyButton } from '@/components/copy-button/CopyButton'
 import { FIGURE_COLUMNS, FigureColumn, headerGroups, PLACE_TONE, TONE_CLASSES } from './warehouseInventoryFilters'
 
@@ -18,7 +19,7 @@ const CELL = 'text-center align-middle'
 const NUM = cn(CELL, 'whitespace-nowrap tabular-nums')
 /** The SKU column stays in view while the figures scroll sideways (globals.css layers sticky cells). */
 const STICKY = 'sticky left-0 bg-surface'
-const IDENTITY_COLUMNS = 3
+const IDENTITY_COLUMNS = 4
 
 /** Header cells of the first row over the figure columns: a group's heading, or an ungrouped column's own header over both rows. */
 const TOP_HEADERS = (() => {
@@ -85,6 +86,7 @@ export const WarehouseInventoryTable: React.FC<WarehouseInventoryTableProps> = (
               </TableHead>
               <TableHead className="min-w-[8rem] text-center">ASIN</TableHead>
               <TableHead className="min-w-[8rem] text-center">UPC</TableHead>
+              <TableHead className="min-w-[7rem] text-center">Brand</TableHead>
               {GROUPED_COLUMNS.map((column) => (
                 <TableHead key={column.key} className={cn('min-w-[6.5rem] whitespace-nowrap text-center', toneOf(column.group)?.header)} style={column.key === LAST_COLUMN_KEY ? fillRemainingWidth : undefined} title={untracked(column) ? 'Not tracked yet' : undefined}>
                   {column.label}
@@ -114,6 +116,9 @@ export const WarehouseInventoryTable: React.FC<WarehouseInventoryTableProps> = (
                   </TableCell>
                   <TableCell className={CELL}>{row.asins.length ? row.asins.map((asin) => <div key={asin}>{asin}</div>) : <span className="text-text-muted">—</span>}</TableCell>
                   <TableCell className={cn(CELL, 'whitespace-nowrap')}>{row.product.upc ?? <span className="text-text-muted">—</span>}</TableCell>
+                  <TableCell className={CELL}>
+                    <PlatformBadge platform={row.product.platform} />
+                  </TableCell>
                   {FIGURE_COLUMNS.map((column) => (
                     <TableCell key={column.key} className={cn(NUM, column.strong && 'font-semibold', toneOf(column.group)?.cell)}>
                       {column.opensSamples && onOpenSamples && row.samples > 0 ? (

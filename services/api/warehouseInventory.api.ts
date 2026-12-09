@@ -1,4 +1,5 @@
 import { baseApi } from './baseApi'
+import type { ProductPlatform } from './procurement.api'
 import { Page } from './finance.api'
 
 /** Available-stock columns, in screen order; together they make the total available units. */
@@ -6,7 +7,7 @@ export type StockColumn = 'canada' | 'usa' | 'thirdParty' | 'own' | 'returns' | 
 export type StockFilter = 'all' | 'in-stock' | 'out-of-stock'
 
 export interface WarehouseInventoryRow {
-  product: { id: number; sku: string; name: string; upc: string | null }
+  product: { id: number; sku: string; name: string; upc: string | null; platform: ProductPlatform }
   asins: string[]
   /** Units per column; null while that stock is not kept yet. */
   stock: Record<StockColumn, number | null>
