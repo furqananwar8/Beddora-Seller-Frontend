@@ -59,7 +59,9 @@ export const ManualOrdersScreen: React.FC = () => {
   const info = channels.find((item) => item.channel === channel)
   // A reopened screen always reads the server first; realtime keeps it current after that
   const { data, isLoading } = useGetCurrentManualOrderImportQuery(channel, { skip: !channel, refetchOnMountOrArgChange: true })
-  const current = data?.import ?? null
+  // A finished import stays in history; "New import" only stops showing it here
+  const [finishedSeen, setFinishedSeen] = useState<number | null>(null)
+  const current = data?.import && !(data.import.status === 'DONE' && data.import.id === finishedSeen) ? data.import : null
 
   const [start, { isLoading: starting }] = useStartManualOrderImportMutation()
   const [uploadMapping, { isLoading: mapping }] = useUploadManualOrderMappingMutation()
@@ -193,6 +195,9 @@ export const ManualOrdersScreen: React.FC = () => {
                 <Link href={CUSTOM_ORDERS_HREF} className="inline-flex h-9 items-center rounded-lg border border-border px-4 text-sm">
                   Back to Custom Orders
                 </Link>
+                <Button type="button" variant="outline" onClick={() => setFinishedSeen(current.id)}>
+                  New import
+                </Button>
                 {canWrite && (
                   <Button type="button" variant="danger" onClick={() => setUndoing(true)}>
                     Undo import
