@@ -13,6 +13,7 @@ import { formatMoney } from '../shared/format'
 import { distributeGst } from '../shared/gst'
 import { GstRateField, GstTypeField, useGstRates } from '../shared/GstFields'
 import { LineColumnHeaders } from '../shared/LineColumnHeaders'
+import { LineNoteField } from '../shared/LineNoteField'
 import { GstTotals } from '../shared/GstTotals'
 import { ChoiceSelect } from '@/components/choice-select/ChoiceSelect'
 import { DueDateField } from './DueDateField'
@@ -44,9 +45,9 @@ interface RequestLinesSectionProps {
  * One grid for every row of this section: Currency sits over Amount, GST over GST %, and Due date runs over GST amount
  * and Expense. The second and third columns are a little wider so GST fits "Not applicable".
  */
-const ROW_GRID = 'grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,2fr)_auto]'
+const ROW_GRID = 'grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.7fr)_auto]'
 /** A purchase-order request has a percentage box beside each amount, so the first column is wider (written out whole so Tailwind sees it). */
-const ROW_GRID_WITH_PERCENT = 'grid items-start gap-3 sm:grid-cols-[minmax(0,1.9fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,2fr)_auto]'
+const ROW_GRID_WITH_PERCENT = 'grid items-start gap-3 sm:grid-cols-[minmax(0,1.9fr)_minmax(0,1.5fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.7fr)_auto]'
 /** The width of the remove button, kept free on rows that have none. */
 const REMOVE_SLOT = <span className="hidden w-8 sm:block" />
 
@@ -130,7 +131,7 @@ export const RequestLinesSection: React.FC<RequestLinesSectionProps> = ({
         {REMOVE_SLOT}
       </div>
 
-      <LineColumnHeaders gridClassName={rowGrid} gstApplies={gstApplies} showGstAmount showPercent={byPurchaseOrder} />
+      <LineColumnHeaders gridClassName={rowGrid} gstApplies={gstApplies} showGstAmount showPercent={byPurchaseOrder} showNote />
       <div className="space-y-3">
         {fields.map((field, index) => {
           const rowErrors = errors.lines?.[index]
@@ -167,6 +168,7 @@ export const RequestLinesSection: React.FC<RequestLinesSectionProps> = ({
                   }}
                 />
               </FormField>
+              <LineNoteField id={`lines.${index}.note`} value={lines[index]?.note ?? ''} error={rowErrors?.note?.message} onChange={(note) => setValue(`lines.${index}.note`, note, { shouldDirty: true, shouldValidate: true })} />
               <GstRateField
                 id={`lines.${index}.gstRateId`}
                 labelClassName="sm:sr-only"

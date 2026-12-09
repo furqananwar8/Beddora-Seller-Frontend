@@ -10,6 +10,8 @@ interface LineColumnHeadersProps {
   showGstAmount?: boolean
   /** Whether each amount has a percentage box beside it (purchase-order requests), which gets its own label over it. */
   showPercent?: boolean
+  /** Whether each row has an optional note, which adds a column after the amount. */
+  showNote?: boolean
 }
 
 const Required = () => <span className="text-danger-600"> *</span>
@@ -18,7 +20,7 @@ const Required = () => <span className="text-danger-600"> *</span>
  * The labels of the amount rows, shown once above them instead of on every row (the rows then hold only inputs).
  * From the `sm` breakpoint up; below it the columns stack, so each row keeps its own labels there.
  */
-export const LineColumnHeaders: React.FC<LineColumnHeadersProps> = ({ gridClassName, gstApplies, showGstAmount = false, showPercent = false }) => (
+export const LineColumnHeaders: React.FC<LineColumnHeadersProps> = ({ gridClassName, gstApplies, showGstAmount = false, showPercent = false, showNote = false }) => (
   <div className={cn('mb-1 hidden', gridClassName, 'sm:grid')} aria-hidden>
     {/* The percentage box is as wide as in the rows (PoPercentAmountInput), so its label sits over it */}
     <span className="flex gap-2">
@@ -28,6 +30,7 @@ export const LineColumnHeaders: React.FC<LineColumnHeadersProps> = ({ gridClassN
       </span>
       {showPercent && <span className="ds-input-label w-[5.5rem] shrink-0">Percentage</span>}
     </span>
+    {showNote && <span className="ds-input-label">Note</span>}
     <span className="ds-input-label">
       GST %{gstApplies && <Required />}
     </span>

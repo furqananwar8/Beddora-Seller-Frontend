@@ -560,6 +560,8 @@ export interface PaymentRequestLine {
   gstRate: number | null
   /** The % of the PO's total the amount was entered as; null when it was typed in (a manual amount). */
   percentOfPo: number | null
+  /** Optional note on this amount. */
+  note: string | null
   costCenter: CostCenterOption | null
 }
 
@@ -603,6 +605,8 @@ export interface PaymentDocumentListItem {
   reference: PaymentReference
   containerNo: string | null
   remarks: string | null
+  requestedBy: UserRef
+  requestedAt: string
   currency: string
   amount: number
   paidAmount: number

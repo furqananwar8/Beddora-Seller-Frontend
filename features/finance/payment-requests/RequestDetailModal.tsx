@@ -83,12 +83,14 @@ const Summary: React.FC<{ detail: PaymentRequestDetail }> = ({ detail }) => (
           {line.costCenter?.name ?? '-'} · {formatCurrencyAmount(detail.currency, line.amount)}
           {line.gstRate != null && <span className="font-normal text-text-muted"> · GST {line.gstRate}%</span>}
           {line.percentOfPo != null && <span className="font-normal text-text-muted"> · {percentOfPoText(line.percentOfPo)}</span>}
+          {line.note && <span className="block font-normal text-text-muted">{line.note}</span>}
         </Row>
       ))
     ) : (
       <Row label="Expense">
         {detail.expenseType.name}
         {detail.lines[0]?.percentOfPo != null && <span className="font-normal text-text-muted"> · {percentOfPoText(detail.lines[0].percentOfPo)}</span>}
+        {detail.lines[0]?.note && <span className="block font-normal text-text-muted">{detail.lines[0].note}</span>}
       </Row>
     )}
     {detail.gstType !== 'NOT_APPLICABLE' && (

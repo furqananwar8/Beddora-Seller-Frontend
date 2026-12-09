@@ -14,6 +14,7 @@ import { formatMoney } from '../../shared/format'
 import { GstRateField, GstTypeField, useGstRates } from '../../shared/GstFields'
 import { LineColumnHeaders } from '../../shared/LineColumnHeaders'
 import { GstTotals } from '../../shared/GstTotals'
+import { LineNoteField } from '../../shared/LineNoteField'
 import { SelectShell } from '../../shared/SelectShell'
 import { CarrierShipmentSelect } from '../CarrierShipmentSelect'
 import { BrandField } from '../BrandField'
@@ -24,7 +25,7 @@ import { BATCH_REFERENCE_OPTIONS, MAX_REQUEST_LINES, emptyLine, gstInputsOf, par
 import type { BatchFormValues } from './batchSchema'
 
 /** The column grid of an amount row (and of the labels above the rows). */
-const LINE_GRID = 'grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)_auto]'
+const LINE_GRID = 'grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.7fr)_auto]'
 
 const COST_CENTER_ADD_HREF = `/dashboard/finance/cost-center/new?returnTo=${encodeURIComponent('/dashboard/finance/payment-request/new')}`
 
@@ -175,7 +176,7 @@ export const BatchEntryCard: React.FC<BatchEntryCardProps> = ({ form, index, par
       </div>
 
       <div className="mt-4">
-        <LineColumnHeaders gridClassName={LINE_GRID} gstApplies={gstApplies} />
+        <LineColumnHeaders gridClassName={LINE_GRID} gstApplies={gstApplies} showNote />
       </div>
       <div className="space-y-3">
         {fields.map((field, lineIndex) => {
@@ -204,6 +205,7 @@ export const BatchEntryCard: React.FC<BatchEntryCardProps> = ({ form, index, par
                   )}
                 />
               </FormField>
+              <LineNoteField id={`${prefix}.lines.${lineIndex}.note`} value={entry?.lines?.[lineIndex]?.note ?? ''} error={lineErrors?.note?.message} onChange={(note) => setValue(`${prefix}.lines.${lineIndex}.note`, note, { shouldDirty: true, shouldValidate: true })} />
               <GstRateField
                 id={`${prefix}.lines.${lineIndex}.gstRateId`}
                 labelClassName="sm:sr-only"

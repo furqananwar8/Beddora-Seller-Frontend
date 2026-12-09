@@ -36,6 +36,8 @@ export const lineSchema = z.object({
     .refine((value) => Number.isFinite(parseAmount(value)), 'Enter a valid amount')
     .refine((value) => parseAmount(value) > 0, 'Amount must be greater than zero'),
   costCenterId: z.string().min(1, 'Choose an expense'),
+  /** Optional note on this amount. */
+  note: z.string().max(500, 'Note is too long (500 characters max)'),
   /** The GST % (id of a rate in Settings > GST) this amount is worked out at; needed unless GST does not apply. */
   gstRateId: z.string(),
   /** The GST on this amount: worked out from the percentage, or typed in (`gstManual`). Empty when GST does not apply. */
@@ -48,7 +50,7 @@ export const lineSchema = z.object({
 
 export type RequestLineValues = z.infer<typeof lineSchema>
 
-export const emptyLine: RequestLineValues = { amount: '', costCenterId: '', gstRateId: '', gstAmount: '', gstManual: false, percent: '' }
+export const emptyLine: RequestLineValues = { amount: '', note: '', costCenterId: '', gstRateId: '', gstAmount: '', gstManual: false, percent: '' }
 
 export const baseSchema = z.object({
   partnerId: z.string().min(1, 'Choose a partner'),
@@ -172,7 +174,7 @@ export const linesFromDetail = (detail: PaymentRequestDetail): RequestLineValues
         // A stored GST that differs from what its percentage gives was typed in, and stays as it was
         const auto = autoGstText(amount, line.gstRate, detail.gstType)
         const stored = detail.gstType === 'NOT_APPLICABLE' ? '' : formatMoney(line.gstAmount)
-        return { amount, costCenterId: line.costCenter ? String(line.costCenter.id) : '', gstRateId: line.gstRateId ? String(line.gstRateId) : '', gstAmount: stored, gstManual: stored !== auto, percent: line.percentOfPo === null ? '' : formatMoney(line.percentOfPo) }
+        return { amount, note: line.note ?? '', costCenterId: line.costCenter ? String(line.costCenter.id) : '', gstRateId: line.gstRateId ? String(line.gstRateId) : '', gstAmount: stored, gstManual: stored !== auto, percent: line.percentOfPo === null ? '' : formatMoney(line.percentOfPo) }
       })
     : [emptyLine]
 
@@ -189,6 +191,7 @@ const linesBody = (values: PaymentRequestFormValues) =>
   values.lines.map((line) => ({
     costCenterId: Number(line.costCenterId),
     amount: parseAmount(line.amount),
+    note: line.note.trim() || null,
     gstRateId: values.gstType === 'NOT_APPLICABLE' || !line.gstRateId ? null : Number(line.gstRateId),
     // Only a GST that was typed in is sent; otherwise the server works it out from the percentage
     ...(values.gstType !== 'NOT_APPLICABLE' && line.gstManual ? { gstAmount: parseAmount(line.gstAmount) || 0 } : {}),
