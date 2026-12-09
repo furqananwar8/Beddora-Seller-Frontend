@@ -156,6 +156,7 @@ const DetailBody: React.FC<{ detail: PurchaseInvoiceDetail; onClose: () => void 
   const actions = usePurchaseInvoiceActions()
   const [note, setNote] = useState('')
   const [rejecting, setRejecting] = useState(false)
+  const [rejectingApproved, setRejectingApproved] = useState(false)
   const meta = PURCHASE_INVOICE_STATUS_META[detail.status]
   const pdf = PDF_STATUS_META[detail.pdfStatus]
   const { can } = detail
@@ -206,6 +207,11 @@ const DetailBody: React.FC<{ detail: PurchaseInvoiceDetail; onClose: () => void 
             {can.withdraw && (
               <Button size="sm" variant="outline" isLoading={actions.busy?.action === 'withdraw'} disabled={busy} onClick={() => void decide(() => actions.withdraw(detail))}>
                 Withdraw to draft
+              </Button>
+            )}
+            {can.rejectApproved && (
+              <Button size="sm" variant="outline" className="text-danger-600" isLoading={actions.busy?.action === 'reject-approved'} disabled={busy} onClick={() => setRejectingApproved(true)}>
+                Reject
               </Button>
             )}
           </div>
@@ -262,6 +268,22 @@ const DetailBody: React.FC<{ detail: PurchaseInvoiceDetail; onClose: () => void 
           return done
         }}
         onClose={() => setRejecting(false)}
+      />
+
+      <ReasonDialog
+        isOpen={rejectingApproved}
+        title={`Reject approved ${detail.invoiceRef}?`}
+        description="It was already approved, so this is only possible while nothing has been requested or paid on it. Whoever raised it is notified with your reason and can update it and send it for approval again."
+        confirmLabel="Reject invoice"
+        placeholder="e.g. Amount does not match the supplier's invoice"
+        minLength={3}
+        submitting={actions.busy?.action === 'reject-approved'}
+        onConfirm={async (reason) => {
+          const done = await actions.rejectApproved(detail, reason)
+          if (done) onClose()
+          return done
+        }}
+        onClose={() => setRejectingApproved(false)}
       />
     </div>
   )
