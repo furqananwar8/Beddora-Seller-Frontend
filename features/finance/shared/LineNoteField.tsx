@@ -40,7 +40,7 @@ export const LineNoteField: React.FC<LineNoteFieldProps> = ({ id, value, error, 
 
   return (
     <FormField label="Description" labelClassName="sm:sr-only" htmlFor={id} error={error}>
-      <Button id={id} type="button" variant="outline" className="h-10 w-full justify-start rounded-lg" onClick={openDialog}>
+      <Button id={id} type="button" variant="outline" className="h-auto min-h-[var(--ds-control-height)] w-full justify-start rounded-lg text-base" onClick={openDialog}>
         <span className={note ? undefined : 'text-text-muted'}>{note ? 'Show description' : '+ Add'}</span>
       </Button>
       <Modal isOpen={open} onClose={() => setOpen(false)} title={note ? 'Description' : 'Add description'} size="md">
