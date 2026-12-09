@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import React, { useState } from 'react'
+import { ChoiceSelect } from '@/components/choice-select/ChoiceSelect'
 import { FileDropzone } from '@/components/file-dropzone/FileDropzone'
 import { Button } from '@/design-system/buttons'
 import { useApiFeedback } from '@/hooks/useApiFeedback'
@@ -95,16 +96,9 @@ export const ManualOrdersScreen: React.FC = () => {
         <p className="text-sm text-text-muted">Loading…</p>
       ) : !current ? (
         <Panel title="Upload order documents">
-          <label className="block">
-            <span className="mb-1 block text-xs font-medium text-text-muted">Channel the orders are for</span>
-            <select value={channel} onChange={(event) => setPicked(event.target.value)} className="w-full max-w-xs rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary">
-              {channels.map((item) => (
-                <option key={item.channel} value={item.channel}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="max-w-xs">
+            <ChoiceSelect title="Channel the orders are for" value={channel} onChange={setPicked} options={channels.map((item) => ({ value: item.channel, label: item.label }))} />
+          </div>
           <p>PDF packing slips of that channel. Nothing is created yet: the orders are read and shown for review first. A file from another channel is rejected and tells you which channel it looks like.</p>
           <FileDropzone files={documents} onChange={setDocuments} accept={PDF} multiple maxSizeMB={10} title="Drag the PDFs here or browse" disabled={!canWrite} />
           <div className="flex justify-end">
