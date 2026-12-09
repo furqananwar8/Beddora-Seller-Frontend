@@ -28,6 +28,7 @@ import type { Incoterm, Rate, RateTag, ShipFromOption } from '../../types'
 import { BulkPrintDialog } from './BulkPrintDialog'
 import { CustomsFixModal } from './CustomsFixModal'
 import { PackageFixModal } from './PackageFixModal'
+import { ShipFromCard } from '../../create/AddressStep'
 import { ShipFromFixModal } from '../../shared/ShipFromFixModal'
 import { ShipToFixModal } from './ShipToFixModal'
 import { PackageWithCarton } from './SizeInputs'
@@ -400,6 +401,7 @@ const ReviewStep: React.FC<{ bulk: BulkBook; onNext: () => void }> = ({ bulk, on
               placeholder="Pick where parcels ship from"
             />
           </FormField>
+          {shipFrom && <ShipFromCard address={shipFrom} />}
           {shipFrom?.missing.length ? (
             <p className="mt-2 text-xs text-danger-600">
               Can&apos;t ship from here yet. Add: {shipFrom.missing.join(', ')}.{' '}
