@@ -273,9 +273,25 @@ export interface PurchaseInvoiceForPayment {
   leftToRequest: number
   /** Why a payment request cannot pay it now; null when it can. */
   blockedReason: string | null
-  /** Files on the invoice (its own and those carried from its PO's requests). */
-  documents: FinanceDocument[]
 }
+
+/** The files behind a request, grouped by what they belong to. */
+export interface RequestSourceDocuments {
+  purchaseOrder: { id: number; poNo: string; documents: FinanceDocument[] } | null
+  purchaseInvoice: { id: number; invoiceRef: string; documents: FinanceDocument[] } | null
+  /** Our own PDF of the document being paid (the purchase order's or the purchase invoice's). */
+  pdf: { type: 'PURCHASE_ORDER' | 'PURCHASE_INVOICE'; id: number; label: string } | null
+}
+
+export interface RequestSourceQuery {
+  purchaseOrderId?: number
+  purchaseInvoiceId?: number
+  /** True when the request pays the PO itself (so the PO's PDF is offered). */
+  forPurchaseOrder?: boolean
+  excludeId?: number
+}
+
+export const requestSourcePdfPath = ({ type, id }: { type: string; id: number }): string => `/finance/payment-requests/source-pdf?type=${type}&id=${id}`
 
 /** An earlier request paying a purchase order, directly or through one of its invoices. */
 export interface PurchaseOrderPayment {
@@ -486,8 +502,6 @@ export interface PaymentRequestDetail {
   invoiceNo: string | null
   /** Set when the invoice number matched one of our purchase invoices. */
   purchaseInvoiceId: number | null
-  /** Files on that purchase invoice. */
-  purchaseInvoiceDocuments: FinanceDocument[]
   purchaseOrder: PoRef | null
   /** The PO this request pays: its own, or the one its purchase invoice belongs to. */
   linkedPurchaseOrder: PoRef | null
@@ -924,6 +938,12 @@ export const financeApi = baseApi.injectEndpoints({
       providesTags: ['ProcurementPurchaseOrders', 'FinanceRequests'],
     }),
     /** What has already been requested and paid against a PO (its own requests and its invoices'). */
+    /** Files of the PO and purchase invoice a request pays, plus our PDF of it. */
+    getRequestSourceDocuments: b.query<RequestSourceDocuments, RequestSourceQuery>({
+      query: (params) => ({ url: '/finance/payment-requests/source-documents', params }),
+      transformResponse: unwrap,
+      providesTags: ['FinanceRequests'],
+    }),
     getPurchaseOrderPayments: b.query<PurchaseOrderPayment[], { purchaseOrderId: number; purchaseInvoiceId?: number; excludeId?: number }>({
       query: (params) => ({ url: '/finance/payment-requests/purchase-order-payments', params }),
       transformResponse: unwrap,
@@ -1133,6 +1153,7 @@ export const {
   useGetCarrierShipmentsQuery,
   useGetShipmentOptionQuery,
   useGetPurchaseOrderPaymentsQuery,
+  useGetRequestSourceDocumentsQuery,
   useGetLeafCostCentersQuery,
   useGetPayablePurchaseOrdersQuery,
   useGetPayableSamplesQuery,
