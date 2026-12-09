@@ -103,7 +103,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ sections, user }) => {
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 px-3 py-6 overflow-y-auto lg:px-0">
+          <nav className="flex-1 px-3 py-6 overflow-y-auto">
             {sections.map((section, sectionIndex) => (
               <div key={`${section.title || 'section'}-${sectionIndex}`}>
                 {section.title && <div className="ds-sidebar-section">{section.title}</div>}
