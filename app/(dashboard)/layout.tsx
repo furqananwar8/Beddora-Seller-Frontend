@@ -44,6 +44,8 @@ const FIT_BELOW_HEADER_EXACT = [
   '/dashboard/inventory/inventory-aging',
   '/dashboard/inventory/planner',
   '/dashboard/containers',
+  '/dashboard/containers/cost-analysis',
+  '/dashboard/containers/sku-landed',
   '/dashboard/procurement/products',
   '/dashboard/procurement/purchase-orders',
   '/dashboard/procurement/purchase-invoices',
