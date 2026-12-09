@@ -47,6 +47,8 @@ const STATUS_OPTIONS: { id: BreakEvenStatus; name: string }[] = [
   { id: "No sales", name: "No sales" },
 ];
 const PAGE_SIZE = 20;
+/** Under the table: its two-line footer, the card's 24px padding and border, and the page's bottom padding. */
+const PERIOD_TABLE_RESERVE = 132;
 
 interface DateRangeValue {
   startDate: string | null;
@@ -382,6 +384,7 @@ export default function PeriodAnalysis() {
             getRowClassName={breakEvenRowClassName}
             searchTerm={debouncedSearch}
             pageSize={PAGE_SIZE}
+            fitWindowReserve={PERIOD_TABLE_RESERVE}
             emptyMessage={
               error
                 ? "Failed to load break-even data. Please try again."

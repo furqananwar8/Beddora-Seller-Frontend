@@ -46,6 +46,8 @@ const FIT_BELOW_HEADER_EXACT = [
   '/dashboard/containers',
   '/dashboard/containers/cost-analysis',
   '/dashboard/containers/sku-landed',
+  '/breakeven-analysis/period-analysis',
+  '/breakeven-analysis/amazon',
   '/dashboard/procurement/products',
   '/dashboard/procurement/purchase-orders',
   '/dashboard/procurement/purchase-invoices',

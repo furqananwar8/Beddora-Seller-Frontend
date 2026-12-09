@@ -12,6 +12,7 @@ import type { PricingCountry } from '@/services/api/amazonPricing.api'
 import { useDebounce } from '@/utils/debounce'
 import { cn } from '@/utils/cn'
 import { useColumnResize } from '@/hooks/useColumnResize'
+import { PAGED_TABLE_RESERVE, useFitToViewport } from '@/hooks/useFitToViewport'
 import { ColumnResizeHandle } from '@/components/column-resize-handle/ColumnResizeHandle'
 import { columnsFor, FROZEN_WIDTHS, type ColumnContext, type PricingColumn } from './amazonPricingColumns'
 import type { Fulfillment, SessionMode } from './amazonPricing.calc'
@@ -61,6 +62,7 @@ export const AmazonPricingScreen: React.FC = () => {
 }
 
 const AmazonPricingBoard: React.FC<{ country: PricingCountry; onCountryChange: (country: PricingCountry) => void }> = ({ country, onCountryChange }) => {
+  const fit = useFitToViewport<HTMLDivElement>(PAGED_TABLE_RESERVE)
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebounce(search.trim(), 300)
   const [page, setPage] = useState(1)
@@ -183,7 +185,7 @@ const AmazonPricingBoard: React.FC<{ country: PricingCountry; onCountryChange: (
       </div>
 
       <div className="rounded-xl border border-border bg-surface">
-        <div className={cn('max-h-[calc(100vh-330px)] min-h-[320px] overflow-auto rounded-t-xl', isFetching && !isLoading && 'opacity-70 transition-opacity')}>
+        <div ref={fit.ref} style={fit.style} className={cn('relative max-h-[calc(100vh-330px)] min-h-[320px] overflow-auto rounded-t-xl', isFetching && !isLoading && 'opacity-70 transition-opacity')}>
           <table className="border-separate border-spacing-0 text-sm" style={{ tableLayout: 'fixed', width: layout.tableWidth }}>
             <colgroup>
               {columns.map((column) => (

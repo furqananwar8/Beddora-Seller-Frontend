@@ -34,6 +34,7 @@ import { useGetFbaStockQuery, type FbaStockSummary } from '@/services/api/invent
 import { cn } from '@/utils/cn'
 import { useColumnResize } from '@/hooks/useColumnResize'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { useFitToViewport } from '@/hooks/useFitToViewport'
 import { ColumnResizeHandle, columnWidthStyle } from '@/components/column-resize-handle/ColumnResizeHandle'
 import { lossTone, profitTone } from '@/utils/profitTone'
 
@@ -84,6 +85,8 @@ export interface SellerboardProductsTableProps {
   footerContent?: React.ReactNode | ((range: { from: number; to: number; total: number }) => React.ReactNode)
   /** Message when no rows match. */
   emptyMessage?: string
+  /** Size the table's box to the window, leaving this many pixels under it (its footer and the page padding), instead of the fixed 500px box. */
+  fitWindowReserve?: number
   /** What the rows cover; when set, a refund count opens that product's refunds by reason. */
   refundReasonsScope?: RefundReasonsScope
   /** When set, each product shows "FBA stock: N" opening its stock details; `marketplace` (CA, US...) narrows it to one marketplace. */
@@ -541,11 +544,13 @@ export const SellerboardProductsTable: React.FC<
     pageSize = 20,
     footerContent,
     emptyMessage = 'No products found matching your search criteria.',
+    fitWindowReserve,
     refundReasonsScope,
     fbaStockScope,
     currency,
     managersOfSku,
   }) => {
+    const fit = useFitToViewport<HTMLDivElement>(fitWindowReserve ?? 0, 200)
     const [sortColumn, setSortColumn] = useState<SortColumn>(defaultSortColumn)
     const [sortDirection, setSortDirection] = useState<SortDirection>('desc')
     const [currentPage, setCurrentPage] = useState(1)
@@ -1096,7 +1101,7 @@ export const SellerboardProductsTable: React.FC<
         {/* Scroll Container: the only scroller (the table's own wrapper does not scroll), so its scrollbars sit on its edges.
             The vertical track starts under the sticky header row (h-12), so the bar never runs beside the header. */}
         <div className="relative">
-        <div className="w-full h-[500px] max-h-[calc(100vh-280px)] min-h-[400px] overflow-y-auto overflow-x-auto border border-border rounded-lg shadow-sm flex flex-col [&::-webkit-scrollbar-track:vertical]:mt-12">
+        <div ref={fitWindowReserve === undefined ? undefined : fit.ref} style={fitWindowReserve === undefined ? undefined : fit.style} className={cn('w-full overflow-y-auto overflow-x-auto border border-border rounded-lg shadow-sm flex flex-col [&::-webkit-scrollbar-track:vertical]:mt-12', fitWindowReserve === undefined ? 'h-[500px] max-h-[calc(100vh-280px)] min-h-[400px]' : 'relative min-h-[200px]')}>
           <Table wrapperClassName="overflow-visible" className="min-w-full border-separate border-spacing-0">
             <TableHeader className="sticky top-0 z-20 bg-surface shadow-sm">
               {columns ? (
