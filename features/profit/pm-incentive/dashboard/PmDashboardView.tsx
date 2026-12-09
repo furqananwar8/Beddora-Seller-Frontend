@@ -11,7 +11,7 @@ import { DEFAULT_INPUTS, INCENTIVE_INPUTS_KEY, MonthSelect, NO_METRICS, type Mon
 import { calculateIncentives, type ManagerMonth } from '../plan/incentiveCalculator'
 import { NetProfitByMonthChart, SalesByMonthChart, SalesShareChart, TacosByPmChart } from './PmDashboardCharts'
 import { PmProductsTable, PmScorecardTable, type ScorecardRow } from './PmDashboardTables'
-import { ACOS_LIMIT_PCT, ALL_COUNTRIES, ALL_MANAGERS, COUNTRY_OPTIONS, TACOS_LIMIT_PCT, usePmDashboard } from './usePmDashboard'
+import { ACOS_LIMIT_PCT, COUNTRY_OPTIONS, TACOS_LIMIT_PCT, usePmDashboard } from './usePmDashboard'
 
 interface Option {
   id: string
@@ -32,13 +32,13 @@ const FilterField: React.FC<{ label: string; children: React.ReactNode }> = ({ l
 /** Profit > PM Dashboard: every product manager's month at a glance, from the Amazon SKUs they manage. */
 export const PmDashboardView: React.FC = () => {
   const [month, setMonth] = useState<MonthValue>(currentMonth)
-  const [countryId, setCountryId] = useState(ALL_COUNTRIES)
-  const [managerId, setManagerId] = useState(ALL_MANAGERS)
+  const [countries, setCountries] = useState<Option[]>([])
+  const [pickedManagers, setPickedManagers] = useState<Option[]>([])
   const [inputsByMonth] = useLocalStorage<Record<MonthValue, MonthInputs>>(INCENTIVE_INPUTS_KEY, {})
-  const data = usePmDashboard(month, countryId, managerId)
+  const data = usePmDashboard(month, countries.map((o) => o.id), pickedManagers.map((o) => o.id))
   const inputs = inputsByMonth[month] ?? DEFAULT_INPUTS
 
-  const managerOptions: Option[] = useMemo(() => [{ id: ALL_MANAGERS, name: 'All PM Managers' }, ...data.managers.map((m) => ({ id: m.id, name: m.name }))], [data.managers])
+  const managerOptions: Option[] = useMemo(() => data.managers.map((m) => ({ id: m.id, name: m.name })), [data.managers])
 
   // The incentive is worked out across all managers (the team bonus depends on everyone), then shown for the picked one.
   const scorecard = useMemo<ScorecardRow[]>(() => {
@@ -46,7 +46,7 @@ export const PmDashboardView: React.FC = () => {
     const result = calculateIncentives(months, inputs.company, inputs.picks)
     return data.pmRows.map((r) => ({ ...r, incentivePkr: result.payouts.find((p) => p.manager.id === r.manager.id)?.total ?? 0 }))
   }, [data.pmRows, inputs])
-  const shown = managerId ? scorecard.filter((r) => r.manager.id === managerId) : scorecard
+  const shown = pickedManagers.length ? scorecard.filter((r) => pickedManagers.some((o) => o.id === r.manager.id)) : scorecard
 
   const { tiles } = data
   const settledUnits = data.productRows.reduce((sum, r) => sum + r.row.unitsSold, 0)
@@ -58,25 +58,26 @@ export const PmDashboardView: React.FC = () => {
       </div>
 
       <div className="mb-4 flex flex-wrap items-end gap-3">
-        <FilterField label="Month">
-          <MonthSelect value={month} onChange={setMonth} />
-        </FilterField>
         <FilterField label="Channel">
           <SearchableSelect options={CHANNELS} value={CHANNELS[0]} onChange={() => undefined} getKey={(o) => o.id} getLabel={(o) => o.name} ariaLabel="Channel" />
         </FilterField>
         <FilterField label="Country">
-          <SearchableSelect options={COUNTRY_OPTIONS} value={COUNTRY_OPTIONS.find((o) => o.id === countryId) ?? COUNTRY_OPTIONS[0]} onChange={(o) => setCountryId(o.id)} getKey={(o) => o.id} getLabel={(o) => o.name} ariaLabel="Country" />
+          <SearchableSelect<Option> multiple options={COUNTRY_OPTIONS} value={countries} onChange={(next) => setCountries(next)} getKey={(o) => o.id} getLabel={(o) => o.name} placeholder="All countries" ariaLabel="Country" />
         </FilterField>
         <FilterField label="PM Manager">
-          <SearchableSelect options={managerOptions} value={managerOptions.find((o) => o.id === managerId) ?? managerOptions[0]} onChange={(o) => setManagerId(o.id)} getKey={(o) => o.id} getLabel={(o) => o.name} ariaLabel="PM Manager" />
+          <SearchableSelect<Option> multiple options={managerOptions} value={pickedManagers} onChange={(next) => setPickedManagers(next)} getKey={(o) => o.id} getLabel={(o) => o.name} placeholder="All PM Managers" ariaLabel="PM Manager" />
         </FilterField>
+        <div className="ml-auto">
+          <span className="mb-1 block text-xs text-text-muted">Month</span>
+          <MonthSelect value={month} onChange={setMonth} />
+        </div>
       </div>
 
       {data.error && <div className="mb-4 rounded-xl border border-danger-200 bg-danger-50 p-4 text-sm text-danger-700">Could not load the figures. Refresh to try again.</div>}
 
       <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6">
         <KpiCard title="Live Sales (MTD)" value={formatUsd(tiles.liveSales.salesUsd)} subtitle={`Live Report • ${tiles.liveUnits.toLocaleString('en-US')} units`} />
-        <KpiCard title="Settlement Sales (MTD)" value={formatUsd(managerId ? tiles.settled.salesUsd : data.settlementSalesUsd)} subtitle={`Settlement Report • ${settledUnits.toLocaleString('en-US')} units`} />
+        <KpiCard title="Settlement Sales (MTD)" value={formatUsd(pickedManagers.length ? tiles.settled.salesUsd : data.settlementSalesUsd)} subtitle={`Settlement Report • ${settledUnits.toLocaleString('en-US')} units`} />
         <KpiCard title="Net Profit (MTD)" value={<span className={cn(tiles.netProfit < 0 && 'text-danger-600')}>{`${tiles.netProfit < 0 ? '-' : ''}${formatUsd(Math.abs(tiles.netProfit))}`}</span>} subtitle={`Before est. storage ${formatUsd(tiles.storage)}`} />
         <KpiCard title="TACOS" value={`${tiles.liveSales.tacosPct.toFixed(2)}%`} subtitle={`Full payout limit: ${TACOS_LIMIT_PCT}%`} />
         <KpiCard title="ACOS" value={`${tiles.liveSales.acosPct.toFixed(2)}%`} subtitle={`Full payout limit: ${ACOS_LIMIT_PCT}%`} />

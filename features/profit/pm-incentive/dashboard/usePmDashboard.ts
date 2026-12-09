@@ -10,11 +10,8 @@ import { MARKETPLACES } from '@/utils/marketplaces'
 import { INCENTIVE_PLAN } from '../plan/incentivePlan'
 import { monthRange, salesOf, useAmazonProducts, type ManagerSales } from '../useManagerProducts'
 
-export const ALL_MANAGERS = ''
-export const ALL_COUNTRIES = ''
-
-/** The Country filter: every marketplace, or one of them. */
-export const COUNTRY_OPTIONS = [{ id: ALL_COUNTRIES, name: 'All countries' }, ...MARKETPLACES.map(({ id, name }) => ({ id, name }))]
+/** The Country filter's options; none picked means every marketplace. */
+export const COUNTRY_OPTIONS = MARKETPLACES.map(({ id, name }) => ({ id, name }))
 
 /** The payout limits the mockup's bars are drawn against: the plan's best (target achieved) tier. */
 export const TACOS_LIMIT_PCT = INCENTIVE_PLAN.tacosTierMaxPct[INCENTIVE_PLAN.tacosTierMaxPct.length - 1]
@@ -49,9 +46,12 @@ const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / who
 const storageOf = (row: ProductProfitBreakdown) => (row.estimatedStorageFee ?? 0) + (row.longTermStorageFee ?? 0)
 
 /** The numbers of Profit > PM Dashboard for one month, country and (optionally) one manager. */
-export function usePmDashboard(month: MonthValue, countryId: string, managerId: string) {
+/** The settlement report lists parent listings with their SKUs inside; the dashboard works on the SKUs. */
+const skuRows = (rows: ProductProfitBreakdown[]): ProductProfitBreakdown[] => rows.flatMap((row) => (row.children?.length ? row.children : [row]))
+
+export function usePmDashboard(month: MonthValue, countryIds: string[], managerIds: string[]) {
   const range = useMemo(() => monthRange(month), [month])
-  const marketplaces = countryId ? [countryId] : ALL_MARKETPLACES
+  const marketplaces = countryIds.length ? countryIds : ALL_MARKETPLACES
   const accountFilter = useAppSelector((state) => state.profit.filters.accountId)
   const { data: accounts } = useGetAccountsQuery()
   const accountId = accountFilter || accounts?.[0]?.id
@@ -69,15 +69,15 @@ export function usePmDashboard(month: MonthValue, countryId: string, managerId: 
     useGetProfitSummaryQuery({ accountId, marketplaces, currency: 'CAD', preset: 'custom', ...monthRange(key) }, { skip: !accountId }),
   )
 
-  const settlementRows = settlement.data ?? []
-  const manager = managers.find((m) => m.id === managerId)
+  const settlementRows = useMemo(() => skuRows(settlement.data ?? []), [settlement.data])
+  const picked = managerIds.join(',')
   const managerOfSku = useMemo(() => {
     const map = new Map<string, ProductManager>()
     for (const m of managers) for (const sku of skusOn(m, 'amazon')) map.set(sku, m)
     return map
   }, [managers])
 
-  const scoped = (rows: ProductProfitBreakdown[]) => (manager ? rows.filter((row) => managerOfSku.get(row.sku)?.id === manager.id) : rows)
+  const scoped = (rows: ProductProfitBreakdown[]) => (managerIds.length ? rows.filter((row) => managerIds.includes(managerOfSku.get(row.sku)?.id ?? '')) : rows)
 
   const pmRows = useMemo<PmRow[]>(() => {
     const bySku = new Map(settlementRows.map((row) => [row.sku, row]))
@@ -101,7 +101,7 @@ export function usePmDashboard(month: MonthValue, countryId: string, managerId: 
         }))
         .sort((a, b) => b.row.salesRevenue - a.row.salesRevenue),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [settlementRows, managerOfSku, manager],
+    [settlementRows, managerOfSku, picked],
   )
 
   const tiles = useMemo(() => {
@@ -117,7 +117,7 @@ export function usePmDashboard(month: MonthValue, countryId: string, managerId: 
     const forecast = (liveSales.salesUsd / Math.max(elapsed, 1)) * getDaysInMonth(start)
     return { liveSales, liveUnits, settled, netProfit, storage, forecast, elapsed, monthEnd: endOfMonth(start) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [live.rows, settlementRows, managerOfSku, manager, month])
+  }, [live.rows, settlementRows, managerOfSku, picked, month])
 
   const months: MonthPoint[] = monthKeys.map((key, i) => ({
     label: monthLabel(key).split(' ')[0].slice(0, 3),
@@ -127,7 +127,6 @@ export function usePmDashboard(month: MonthValue, countryId: string, managerId: 
 
   return {
     managers,
-    manager,
     pmRows,
     productRows,
     tiles,

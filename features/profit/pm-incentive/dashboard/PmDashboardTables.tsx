@@ -4,10 +4,11 @@ import React from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/design-system/cards'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow, TableStatusRow, TABLE_STATUS_VIEWPORT } from '@/design-system/tables'
 import { cn } from '@/utils/cn'
+import { ProductIdentityCell } from '../../dashboard/ProductIdentityCell'
 import { formatAmount, formatUsd } from '../format'
 import { ACOS_LIMIT_PCT, TACOS_LIMIT_PCT, type PmRow, type ProductRow } from './usePmDashboard'
 
-const num = 'text-right tabular-nums'
+const num = 'text-center tabular-nums'
 const money = (value: number) => `${value < 0 ? '-' : ''}$${Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const percent = (value: number, digits = 2) => `${value.toFixed(digits)}%`
 const negative = (value: number) => (value < 0 ? 'text-danger-600' : undefined)
@@ -19,8 +20,8 @@ const TONE_BAR: Record<Tone, string> = { good: 'bg-success-500', near: 'bg-warni
 
 /** The figure over a bar that fills as far as the value reaches the limit twice over (the limit is the middle). */
 const LimitBar: React.FC<{ value: number; limit: number; digits?: number }> = ({ value, limit, digits = 1 }) => (
-  <div className="ml-auto w-28">
-    <div className="text-right tabular-nums">{percent(value, digits)}</div>
+  <div className="mx-auto w-28">
+    <div className="text-center tabular-nums">{percent(value, digits)}</div>
     <div className="mt-1 h-1.5 rounded-full bg-secondary-100">
       <div className={cn('h-full rounded-full', TONE_BAR[toneOf(value, limit)])} style={{ width: `${Math.min(100, (value / (limit * 2)) * 100)}%` }} />
     </div>
@@ -56,20 +57,20 @@ export const PmScorecardTable: React.FC<{ rows: ScorecardRow[]; loading: boolean
       <Table wrapperClassName={TABLE_STATUS_VIEWPORT}>
         <TableHeader>
           <TableRow>
-            <TableHead>Product manager</TableHead>
-            <TableHead className="text-right">SKUs managed</TableHead>
-            <TableHead className="text-right">Sales (USD)</TableHead>
-            <TableHead className="text-right">Share of sales</TableHead>
-            <TableHead className="text-right">TACOS</TableHead>
-            <TableHead className="text-right">ACOS</TableHead>
-            <TableHead className="text-right">Incentive (PKR)</TableHead>
+            <TableHead className="text-left">Product manager</TableHead>
+            <TableHead className="text-center">SKUs managed</TableHead>
+            <TableHead className="text-center">Sales (USD)</TableHead>
+            <TableHead className="text-center">Share of sales</TableHead>
+            <TableHead className="text-center">TACOS</TableHead>
+            <TableHead className="text-center">ACOS</TableHead>
+            <TableHead className="text-center">Incentive (PKR)</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {(loading || rows.length === 0) && <TableStatusRow colSpan={7} loading={loading}>No product managers yet.</TableStatusRow>}
           {rows.map((r) => (
             <TableRow key={r.manager.id}>
-              <TableCell className="font-semibold">{r.manager.name}</TableCell>
+              <TableCell className="text-left font-semibold">{r.manager.name}</TableCell>
               <TableCell className={num}>{formatAmount(r.skus)}</TableCell>
               <TableCell className={num}>{formatUsd(r.sales.salesUsd)}</TableCell>
               <TableCell className={num}>{percent(r.shareOfSales, 1)}</TableCell>
@@ -82,7 +83,7 @@ export const PmScorecardTable: React.FC<{ rows: ScorecardRow[]; loading: boolean
         {rows.length > 0 && (
           <TableFooter>
             <TableRow>
-              <TableCell>Total</TableCell>
+              <TableCell className="text-left">Total</TableCell>
               <TableCell className={num}>{formatAmount(rows.reduce((sum, r) => sum + r.skus, 0))}</TableCell>
               <TableCell className={num}>{formatUsd(totalSales)}</TableCell>
               <TableCell className={num}>100%</TableCell>
@@ -102,24 +103,24 @@ export const PmProductsTable: React.FC<{ rows: ProductRow[]; loading: boolean }>
     <Table wrapperClassName={TABLE_STATUS_VIEWPORT}>
       <TableHeader>
         <TableRow>
-          <TableHead>Product</TableHead>
-          <TableHead>PM manager</TableHead>
-          <TableHead className="text-right">Sales</TableHead>
-          <TableHead className="text-right">Units</TableHead>
-          <TableHead className="text-right">Margin</TableHead>
-          <TableHead className="text-right">Net profit after storage</TableHead>
-          <TableHead className="text-right">TACOS</TableHead>
-          <TableHead className="text-right">ACOS</TableHead>
+          <TableHead className="text-left">Product</TableHead>
+          <TableHead className="text-center">PM manager</TableHead>
+          <TableHead className="text-center">Sales</TableHead>
+          <TableHead className="text-center">Units</TableHead>
+          <TableHead className="text-center">Margin</TableHead>
+          <TableHead className="text-center">Net profit after storage</TableHead>
+          <TableHead className="text-center">TACOS</TableHead>
+          <TableHead className="text-center">ACOS</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {(loading || rows.length === 0) && <TableStatusRow colSpan={8} loading={loading}>No products sold this month.</TableStatusRow>}
         {rows.map(({ row, manager, tacosPct, acosPct, netProfitAfterStorage }) => (
           <TableRow key={`${row.sku}-${row.marketplace ?? ''}`}>
-            <TableCell>
-              <span className="font-medium">{row.asin ?? row.sku}</span> <span className="ml-1">{row.productTitle}</span>
+            <TableCell className="min-w-[280px] max-w-[360px] text-left">
+              <ProductIdentityCell product={row} currency="USD" fullSku showUnitStats={false} />
             </TableCell>
-            <TableCell>{manager?.name ?? '—'}</TableCell>
+            <TableCell className="text-center">{manager?.name ?? '—'}</TableCell>
             <TableCell className={num}>{formatUsd(row.salesRevenue)}</TableCell>
             <TableCell className={num}>{formatAmount(row.unitsSold)}</TableCell>
             <TableCell className={cn(num, negative(row.margin))}>{percent(row.margin)}</TableCell>

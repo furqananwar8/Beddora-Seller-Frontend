@@ -52,23 +52,40 @@ export const NetProfitByMonthChart: React.FC<{ months: MonthPoint[] }> = ({ mont
           {months.map((point, i) => (
             <Cell key={point.label + i} fill={point.netProfit < 0 ? COLORS.loss : COLORS.profit} />
           ))}
-          <LabelList dataKey="netProfit" position="outside" formatter={(value: number) => compact(value)} style={{ fontSize: 11, fontWeight: 600 }} />
+          <LabelList dataKey="netProfit" content={ProfitLabel} />
         </Bar>
       </BarChart>
     </ResponsiveContainer>
   </ChartCard>
 )
 
+/** The amount above a bar that is up, below one that is down (a bar's own label position cannot flip with its sign). */
+const ProfitLabel = ({ x, y, width, height, value }: { x?: string | number; y?: string | number; width?: string | number; height?: string | number; value?: string | number }) => {
+  const amount = Number(value ?? 0)
+  const top = Number(y ?? 0)
+  const tall = Number(height ?? 0)
+  // Recharts gives a negative height to bars that go below zero, anchored at y.
+  const above = amount >= 0
+  const edge = above ? Math.min(top, top + tall) : Math.max(top, top + tall)
+  return (
+    <text x={Number(x ?? 0) + Number(width ?? 0) / 2} y={edge + (above ? -6 : 14)} textAnchor="middle" fontSize={11} fontWeight={600} fill={above ? COLORS.profit : COLORS.loss}>
+      {compact(amount)}
+    </text>
+  )
+}
+
 const firstName = (name: string) => name.split(' ')[0]
 
 export const SalesShareChart: React.FC<{ rows: PmRow[]; totalUsd: number }> = ({ rows, totalUsd }) => {
   const slices = rows.map((row, i) => ({ name: firstName(row.manager.name), value: row.sales.salesUsd, share: row.shareOfSales, color: PM_COLORS[i % PM_COLORS.length] }))
+  // With no sales every slice is zero and the donut would be blank: draw a grey ring instead.
+  const ring = totalUsd > 0 ? slices : [{ name: 'No sales', value: 1, share: 0, color: '#e2e8f0' }]
   return (
     <ChartCard title="Sales share by PM">
       <div className="flex items-center gap-4">
         <div className="w-1/2 min-w-[140px]">
           <PieChart
-            data={slices}
+            data={ring}
             height={CHART_HEIGHT}
             innerRadius={48}
             outerRadius={72}
@@ -101,17 +118,20 @@ export const SalesShareChart: React.FC<{ rows: PmRow[]; totalUsd: number }> = ({
 const tacosColor = (pct: number) => (pct <= TACOS_LIMIT_PCT ? COLORS.profit : pct <= TACOS_LIMIT_PCT * 1.1 ? COLORS.amber : COLORS.loss)
 
 export const TacosByPmChart: React.FC<{ rows: PmRow[] }> = ({ rows }) => {
-  const data = rows.map((row) => ({ name: firstName(row.manager.name), tacos: row.sales.tacosPct }))
+  // Keyed by manager id: two managers can share a first name.
+  const data = rows.map((row) => ({ id: row.manager.id, name: firstName(row.manager.name), tacos: row.sales.tacosPct }))
+  const nameOf = (id: string) => data.find((point) => point.id === id)?.name ?? id
   return (
     <ChartCard title="TACOS by PM vs limit">
       <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
-        <BarChart data={data} layout="vertical" margin={{ top: 8, right: 36, left: 8, bottom: 16 }} barCategoryGap="30%">
-          <XAxis type="number" hide domain={[0, (max: number) => Math.max(max, TACOS_LIMIT_PCT * 1.4)]} />
-          <YAxis type="category" dataKey="name" axisLine={false} tickLine={false} width={64} tick={{ fontSize: 12 }} />
-          <ReferenceLine x={TACOS_LIMIT_PCT} stroke="#334155" strokeDasharray="4 3" label={{ value: `Limit ${TACOS_LIMIT_PCT}%`, position: 'bottom', fontSize: 11 }} />
-          <Bar dataKey="tacos" radius={[2, 2, 2, 2]}>
+        <BarChart data={data} layout="vertical" margin={{ top: 8, right: 40, left: 8, bottom: 24 }} barCategoryGap="30%">
+          <XAxis type="number" hide domain={[0, (max: number) => Math.max(max * 1.15, TACOS_LIMIT_PCT * 1.5)]} />
+          <YAxis type="category" dataKey="id" tickFormatter={nameOf} axisLine={false} tickLine={false} width={72} tick={{ fontSize: 12 }} />
+          <ReferenceLine x={TACOS_LIMIT_PCT} stroke="#334155" strokeDasharray="4 3" label={{ value: `Limit ${TACOS_LIMIT_PCT}%`, position: 'insideBottom', dy: 18, fontSize: 11, fill: '#334155' }} />
+          {/* minPointSize keeps a 0% manager visible as a sliver instead of an empty row */}
+          <Bar dataKey="tacos" radius={[2, 2, 2, 2]} minPointSize={3}>
             {data.map((point) => (
-              <Cell key={point.name} fill={tacosColor(point.tacos)} />
+              <Cell key={point.id} fill={tacosColor(point.tacos)} />
             ))}
             <LabelList dataKey="tacos" position="right" formatter={(value: number) => `${value.toFixed(1)}%`} style={{ fontSize: 11, fontWeight: 600 }} />
           </Bar>
