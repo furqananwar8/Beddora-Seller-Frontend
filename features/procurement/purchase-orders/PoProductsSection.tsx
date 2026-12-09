@@ -6,7 +6,8 @@ import { NumericInput } from '@/components/form-field/NumericInput'
 import { fieldClass } from '@/components/form-field/FormField'
 import { CellField } from '@/components/form-field/CellField'
 import { Card, CardContent, CardHeader, CardTitle } from '@/design-system/cards/Card'
-import { useGetPurchaseOrderLastPurchasesQuery, type PoProduct } from '@/services/api/procurement.api'
+import { useGetPurchaseOrderLastPurchasesQuery, type PoLastPurchase, type PoProduct } from '@/services/api/procurement.api'
+import { LastPurchaseModal } from './LastPurchaseModal'
 import { cn } from '@/utils/cn'
 import { formatCurrency, formatDate } from '@/utils/format'
 import { MarketplaceTags } from '../shared/MarketplaceTags'
@@ -77,6 +78,7 @@ const PoBatchCard: React.FC<PoBatchCardProps> = ({ form, readOnly, fixedProducts
   const columns = readOnly ? 15 : 16
   const productIds = lines.map((line) => line.product.id)
   const { data: lastPurchases } = useGetPurchaseOrderLastPurchasesQuery({ productIds, excludeId: purchaseOrderId }, { skip: productIds.length === 0 })
+  const [lastPurchase, setLastPurchase] = React.useState<{ purchase: PoLastPurchase; label: string } | null>(null)
   const lastOf = (productId: number) => lastPurchases?.find((entry) => entry.productId === productId)
 
   // Ticking a product in the picker adds a line; unticking it drops the line
@@ -160,8 +162,14 @@ const PoBatchCard: React.FC<PoBatchCardProps> = ({ form, readOnly, fixedProducts
                           </span>
                         </td>
                         <td className={cn(CELL, '!pl-8')}>{productLabel(product)}</td>
-                        <td className={cn(CELL, 'whitespace-nowrap tabular-nums')} title={lastOf(product.id)?.poNo}>
-                          {lastOf(product.id)?.unitPrice != null ? formatCurrency(lastOf(product.id)!.unitPrice!, lastOf(product.id)!.currency) : '—'}
+                        <td className={cn(CELL, 'whitespace-nowrap tabular-nums')}>
+                          {lastOf(product.id) ? (
+                            <button type="button" title={`From ${lastOf(product.id)!.poNo} · ${lastOf(product.id)!.supplier.name}`} onClick={() => setLastPurchase({ purchase: lastOf(product.id)!, label: productLabel(product) })} className="text-primary-600 hover:underline">
+                              {lastOf(product.id)!.unitPrice != null ? formatCurrency(lastOf(product.id)!.unitPrice!, lastOf(product.id)!.currency) : '—'}
+                            </button>
+                          ) : (
+                            '—'
+                          )}
                         </td>
                         <td className={cn(CELL, 'whitespace-nowrap')}>{lastOf(product.id) ? formatDate(lastOf(product.id)!.purchaseDate) : '—'}</td>
                         <td className={CELL}>
@@ -259,6 +267,7 @@ const PoBatchCard: React.FC<PoBatchCardProps> = ({ form, readOnly, fixedProducts
           </div>
         )}
       </CardContent>
+      <LastPurchaseModal purchase={lastPurchase?.purchase ?? null} productLabel={lastPurchase?.label} onClose={() => setLastPurchase(null)} />
     </Card>
   )
 }

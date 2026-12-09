@@ -459,6 +459,10 @@ export interface PoLastPurchase {
   purchaseDate: string
   purchaseOrderId: number
   poNo: string
+  status: PoStatus
+  /** The supplier of that PO (not matched against the one on the PO being edited). */
+  supplier: { id: number; name: string }
+  unitsOrdered: number
 }
 
 /** Product and SKU have no box of their own: the search covers them. */
