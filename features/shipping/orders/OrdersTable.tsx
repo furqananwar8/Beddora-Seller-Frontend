@@ -14,7 +14,7 @@ import { ChannelBadge } from '../shared/ChannelBadge'
 import { SkuHistoryButton } from '../shared/SkuHistoryButton'
 import { canBulkBook, isSelectable, orderKey, saveBulkOrders, unitsLeft } from './bulk/bulkSelection'
 import { CarrierPageLink, TrackingNumber } from '../shared/TrackingNumber'
-import { bookingHref, BULK_BOOK_HREF, draftHref, FULFILLMENT_META, money, shortDateTime, STATUS_LABEL, STATUS_TONE } from '../shippingMeta'
+import { BOOKED_BY_META, bookedByOf, bookingHref, BULK_BOOK_HREF, draftHref, FULFILLMENT_META, money, shortDateTime, STATUS_LABEL, STATUS_TONE } from '../shippingMeta'
 import type { OrderListItem as ChannelOrderListItem, ParcelStatus } from '../types'
 
 interface OrdersTableProps {
@@ -235,6 +235,7 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
           <th className={HEAD}>SKU</th>
           <th className={HEAD}>Qty</th>
           <th className={HEAD}>Fulfillment</th>
+          <th className={HEAD}>Booked by</th>
           <th className={HEAD}>Status</th>
           <th className={HEAD}>Scan status</th>
           <th className={HEAD}>Tracking status</th>
@@ -291,6 +292,12 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
                     <StatusBadge label="Not marked shipped" tone="warning" className="mt-1" />
                   </Tooltip>
                 )}
+              </td>
+              <td className={CELL}>
+                {(() => {
+                  const bookedBy = bookedByOf(row)
+                  return bookedBy ? <StatusBadge label={BOOKED_BY_META[bookedBy].label} tone={BOOKED_BY_META[bookedBy].tone} /> : MUTED
+                })()}
               </td>
               <td className={CELL}>
                 <ShipStatusCell row={row} onHistory={onHistory} />

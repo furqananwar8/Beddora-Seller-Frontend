@@ -66,6 +66,18 @@ export const FULFILLMENT_META: Record<Fulfillment, { label: string; tone: Status
   DRAFT: { label: 'Draft', tone: 'warning' },
 }
 
+export type BookedBy = 'SOFTWARE' | 'PLATFORM'
+
+/** Who booked the parcel: us (software) or the sales platform itself; `states` is the Fulfillment each one means. */
+export const BOOKED_BY_META: Record<BookedBy, { label: string; tone: StatusTone; states: Fulfillment[] }> = {
+  SOFTWARE: { label: 'Software', tone: 'info', states: ['BOOKED'] },
+  PLATFORM: { label: 'Platform', tone: 'neutral', states: ['SHIPPED_ON_CHANNEL'] },
+}
+
+/** Null while nothing is booked. */
+export const bookedByOf = (order: { fulfillment: Fulfillment }): BookedBy | null =>
+  (Object.keys(BOOKED_BY_META) as BookedBy[]).find((key) => BOOKED_BY_META[key].states.includes(order.fulfillment)) ?? null
+
 /** "ACKNOWLEDGED" / "in transit" → "Acknowledged" / "In Transit". */
 export const titleCase = (value: string) => value.toLowerCase().replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
 

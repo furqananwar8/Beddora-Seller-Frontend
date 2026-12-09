@@ -20,7 +20,7 @@ import { useRealtime } from '@/components/realtime/RealtimeProvider'
 import { useAppDispatch } from '@/store/hooks'
 import { cn } from '@/utils/cn'
 import { MARKETPLACES } from '@/utils/marketplaces'
-import { FULFILLMENT_META } from '../shippingMeta'
+import { BOOKED_BY_META, FULFILLMENT_META, type BookedBy } from '../shippingMeta'
 import { CHANNEL_IDS, type ChannelId, type ChannelOrderRef, type Fulfillment, type OrderListItem, type OrderOrigin, type ScanFilter } from '../types'
 import { PrintDialog } from '../print/PrintDialog'
 import { BookingDrawer } from './BookingDrawer'
@@ -41,16 +41,19 @@ interface Filters extends Record<string, unknown> {
   /** Marketplace countries: "CA", "US", "MX". */
   countries: string[]
   states: Fulfillment[]
+  bookedBy: BookedBy[]
   scan: ScanFilter[]
   /** Channel orders and/or shipments created by hand; none or both means all. */
   origins: OrderOrigin[]
   ordered: DateRangeValue
 }
 
-const DEFAULT_FILTERS: Filters = { search: '', channels: [], countries: [], states: [], scan: [], origins: [], ordered: { startDate: null, endDate: null } }
+const DEFAULT_FILTERS: Filters = { search: '', channels: [], countries: [], states: [], bookedBy: [], scan: [], origins: [], ordered: { startDate: null, endDate: null } }
 /** Canada, USA, Mexico: the marketplaces the profit screens offer, by country. */
 const MARKETPLACE_OPTIONS: FilterOption<string>[] = MARKETPLACES.map((marketplace) => ({ value: marketplace.code, label: marketplace.name }))
 const FULFILLMENT_OPTIONS: FilterOption<Fulfillment>[] = (Object.keys(FULFILLMENT_META) as Fulfillment[]).map((value) => ({ value, label: FULFILLMENT_META[value].label }))
+
+const BOOKED_BY_OPTIONS: FilterOption<BookedBy>[] = (Object.keys(BOOKED_BY_META) as BookedBy[]).map((value) => ({ value, label: BOOKED_BY_META[value].label }))
 
 const SCAN_OPTIONS: FilterOption<ScanFilter>[] = [
   { value: 'NOT_SCANNED', label: 'Not scanned' },
@@ -75,6 +78,7 @@ function filtersFromAddress(params: URLSearchParams | ReturnType<typeof useSearc
     ...DEFAULT_FILTERS,
     search: params.get('search') ?? '',
     states: csvParam(params.get('states'), Object.keys(FULFILLMENT_META) as Fulfillment[]),
+    bookedBy: csvParam(params.get('bookedBy'), Object.keys(BOOKED_BY_META) as BookedBy[]),
     scan: csvParam(params.get('scan'), SCAN_OPTIONS.map((option) => option.value)),
     channels: csvParam(params.get('channels'), CHANNEL_IDS),
     countries: csvParam(params.get('countries'), MARKETPLACES.map((marketplace) => marketplace.code)),
@@ -142,6 +146,11 @@ export const OrdersScreen: React.FC<{ returnsOnly?: boolean }> = ({ returnsOnly 
   const [deletingDraft, setDeletingDraft] = useState<OrderListItem | null>(null)
   const [deleteDraft, { isLoading: deleting }] = useDeleteShipmentDraftMutation()
 
+  // Booked by narrows Fulfillment: software = Booked, platform = shipped on the channel. Nothing in common = nothing to list.
+  const bookedByStates = applied.bookedBy.flatMap((key) => BOOKED_BY_META[key].states)
+  const states = bookedByStates.length && applied.states.length ? applied.states.filter((state) => bookedByStates.includes(state)) : bookedByStates.length ? bookedByStates : applied.states
+  const noMatch = states.length === 0 && (applied.bookedBy.length > 0)
+
   const { data: channels = [], isLoading: loadingChannels } = useGetOrderChannelsQuery()
   const channelOptions: FilterOption<ChannelId>[] = channels.map((channel) => ({ value: channel.id, label: channel.label, disabledReason: channel.connected ? undefined : 'Not connected' }))
 
@@ -151,12 +160,12 @@ export const OrdersScreen: React.FC<{ returnsOnly?: boolean }> = ({ returnsOnly 
     search: applied.search.trim(),
     channels: applied.channels,
     countries: applied.countries,
-    states: applied.states,
+    states,
     scan,
     origin: applied.origins.length === 1 ? applied.origins[0] : 'ALL',
     from: day(applied.ordered.startDate),
     to: day(applied.ordered.endDate),
-  })
+  }, { skip: noMatch })
 
   // A booking started, finished or failed (here or in another tab): the rows' Status and counts change without a reload
   // The Scan status column follows its session, including a status changed by hand
@@ -202,20 +211,20 @@ export const OrdersScreen: React.FC<{ returnsOnly?: boolean }> = ({ returnsOnly 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-end gap-3">
-        <ExportExcelButton
+        {!noMatch && <ExportExcelButton
           report="shipping-orders"
           noun="orders export"
           filters={{
             search: applied.search.trim() || undefined,
             channels: applied.channels,
             countries: applied.countries,
-            states: applied.states,
+            states,
             scan,
             origin: applied.origins.length === 1 ? applied.origins[0] : 'ALL',
             from: day(applied.ordered.startDate),
             to: day(applied.ordered.endDate),
           }}
-        />
+        />}
       </div>
 
       <div className="rounded-lg border border-border bg-surface p-3 shadow-sm sm:p-4">
@@ -255,6 +264,11 @@ export const OrdersScreen: React.FC<{ returnsOnly?: boolean }> = ({ returnsOnly 
           <FilterItem>
             <FormField label="Fulfillment" htmlFor="order-fulfillment">
               <FilterMultiSelect id="order-fulfillment" options={FULFILLMENT_OPTIONS} value={draft.states} onChange={(value) => setDraft('states', value)} anyLabel="Any fulfillment" highlighted={changed.has('states')} />
+            </FormField>
+          </FilterItem>
+          <FilterItem>
+            <FormField label="Booked by" htmlFor="order-booked-by">
+              <FilterMultiSelect id="order-booked-by" options={BOOKED_BY_OPTIONS} value={draft.bookedBy} onChange={(value) => setDraft('bookedBy', value)} anyLabel="Software and platform" highlighted={changed.has('bookedBy')} />
             </FormField>
           </FilterItem>
           {!returnsOnly && (
