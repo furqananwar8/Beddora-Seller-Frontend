@@ -7,7 +7,7 @@ import { RowActionsMenu } from '@/components/row-actions-menu/RowActionsMenu'
 import { TreeTable, type TreeColumn } from '@/components/tree-table/TreeTable'
 import { Button } from '@/design-system/buttons'
 import { useAppAbility } from '@/hooks/useAppAbility'
-import { useFitToViewport } from '@/hooks/useFitToViewport'
+import { PAGED_TABLE_RESERVE, useFitToViewport } from '@/hooks/useFitToViewport'
 import { useReportExport } from '@/hooks/useReportExport'
 import { SortHeader } from '@/components/sort-header/SortHeader'
 import { useGetContainersQuery, useGetContainerSummaryQuery, type ContainerItem, type ContainerSortColumn } from '@/services/api/procurement.api'
@@ -41,7 +41,7 @@ export const ContainersScreen: React.FC = () => {
   const canMap = useAppAbility().can('write', 'containers:cost-analysis.mapping')
   const [mapping, setMapping] = useState(false)
   // The table's box fits the window, so its sideways scrollbar is in view without scrolling the page
-  const fit = useFitToViewport<HTMLDivElement>()
+  const fit = useFitToViewport<HTMLDivElement>(PAGED_TABLE_RESERVE)
 
   const list = useContainerListState()
   const { data, isLoading, isFetching, isError } = useGetContainersQuery(list.params)
@@ -63,7 +63,7 @@ export const ContainersScreen: React.FC = () => {
     },
     { key: 'brand', header: 'Brand', className: 'min-w-[170px]', render: (container) => <BrandCell platforms={container.platforms} /> },
     { key: 'cbm', header: 'Total CBM', className: 'min-w-[100px]', render: (container) => (
-        <div className="flex flex-col items-start gap-1">
+        <div className="flex flex-col items-center gap-1">
           <span className="font-mono text-xs">{container.totals.cbm.toFixed(2)}</span>
           <ContainerFillBadge fill={container.fill} />
         </div>
@@ -117,7 +117,7 @@ export const ContainersScreen: React.FC = () => {
       render: (container) => (
         <Stack
           top={
-            <span className="inline-flex flex-wrap items-center gap-1">
+            <span className="inline-flex flex-wrap items-center justify-center gap-1">
               <ContainerStatusBadge status={container.status} />
               {container.needsDetails && <NeedsDetailsBadge />}
             </span>
@@ -184,7 +184,7 @@ export const ContainersScreen: React.FC = () => {
       <ContainerFilterBar state={list} idPrefix="ct" />
 
       <div className={cn('overflow-hidden rounded-lg border border-border bg-surface shadow-sm', isFetching && 'opacity-70 transition-opacity')}>
-        <div ref={fit.ref} style={fit.style} className="max-h-[calc(100vh-380px)] overflow-auto">
+        <div ref={fit.ref} style={fit.style} className="relative max-h-[calc(100vh-380px)] overflow-auto">
           {/* The arrow opens the container's panels (POs and payments, payment requests, documents, packed products) */}
           {/* The box around it is the one scroller (both ways), so the sideways scrollbar sits at the bottom of the visible
               area and not below the last row; the table's own wrapper must not scroll */}

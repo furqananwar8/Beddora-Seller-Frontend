@@ -37,7 +37,7 @@ export const lineSchema = z.object({
     .refine((value) => parseAmount(value) > 0, 'Amount must be greater than zero'),
   costCenterId: z.string().min(1, 'Choose an expense'),
   /** Optional note on this amount. */
-  note: z.string().max(500, 'Note is too long (500 characters max)'),
+  note: z.string().max(500, 'Description is too long (500 characters max)'),
   /** The GST % (id of a rate in Settings > GST) this amount is worked out at; needed unless GST does not apply. */
   gstRateId: z.string(),
   /** The GST on this amount: worked out from the percentage, or typed in (`gstManual`). Empty when GST does not apply. */

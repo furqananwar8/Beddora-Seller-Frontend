@@ -30,7 +30,7 @@ export const LineColumnHeaders: React.FC<LineColumnHeadersProps> = ({ gridClassN
       </span>
       {showPercent && <span className="ds-input-label w-[5.5rem] shrink-0">Percentage</span>}
     </span>
-    {showNote && <span className="ds-input-label">Note</span>}
+    {showNote && <span className="ds-input-label">Description</span>}
     <span className="ds-input-label">
       GST %{gstApplies && <Required />}
     </span>

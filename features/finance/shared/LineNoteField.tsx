@@ -23,7 +23,7 @@ interface LineNoteFieldProps {
   onChange: (note: string) => void
 }
 
-/** The optional note on one amount row: a button that opens a dialog to write it ("+ Add note"), and to read or change it once written ("Show note"). Shared by the request form and the batch form. */
+/** The optional description on one amount row: a button that opens a dialog to write it ("+ Add"), and to read or change it once written ("Show description"). Shared by the request form and the batch form. */
 export const LineNoteField: React.FC<LineNoteFieldProps> = ({ id, value, error, onChange }) => {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState('')
@@ -39,18 +39,18 @@ export const LineNoteField: React.FC<LineNoteFieldProps> = ({ id, value, error, 
   }
 
   return (
-    <FormField label="Note" labelClassName="sm:sr-only" htmlFor={id} error={error}>
+    <FormField label="Description" labelClassName="sm:sr-only" htmlFor={id} error={error}>
       <Button id={id} type="button" variant="outline" className="h-10 w-full justify-start rounded-lg" onClick={openDialog}>
-        <span className={note ? undefined : 'text-text-muted'}>{note ? 'Show note' : '+ Add note'}</span>
+        <span className={note ? undefined : 'text-text-muted'}>{note ? 'Show description' : '+ Add'}</span>
       </Button>
-      <Modal isOpen={open} onClose={() => setOpen(false)} title={note ? 'Note' : 'Add note'} size="md">
+      <Modal isOpen={open} onClose={() => setOpen(false)} title={note ? 'Description' : 'Add description'} size="md">
         <Textarea ref={caretAtEnd} rows={4} maxLength={MAX_NOTE_LENGTH} className="rounded-lg" placeholder="What this amount is for (optional)" value={draft} onChange={(event) => setDraft(event.target.value)} />
         <div className="mt-4 flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={() => setOpen(false)}>
             Cancel
           </Button>
           <Button type="button" onClick={save}>
-            Save note
+            Save description
           </Button>
         </div>
       </Modal>
