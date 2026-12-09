@@ -1,0 +1,115 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Custom Orders import design v2 (Shipping > Custom Orders)</title>
+<style>
+@page{size:A4 landscape;margin:10mm}
+:root{--text:#111827;--muted:#6b7280;--faint:#94a3b8;--border:#e5e7eb;--soft:#f8fafc;--ink:#111827;--ok:#16a34a;--ok-bg:#dcfce7;--warn:#b45309;--warn-bg:#fef3c7;--bad:#dc2626;--bad-bg:#fee2e2;--info:#1d4ed8;--info-bg:#dbeafe}
+*{box-sizing:border-box}body{margin:0;font:11.5px/1.4 system-ui,"Segoe UI",sans-serif;color:var(--text);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{page-break-after:always;height:187mm;overflow:hidden}.page:last-child{page-break-after:auto}
+.doc{font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;display:flex;justify-content:space-between}
+.note{font-size:10.5px;color:var(--muted);border-left:3px solid var(--ink);padding:1px 0 1px 8px;margin:0 0 8px}
+.app{display:grid;grid-template-columns:150px 1fr;border:1px solid var(--border);border-radius:10px;overflow:hidden;height:calc(100% - 52px)}
+.side{border-right:1px solid var(--border);padding:10px;font-size:11px}.brand{font-weight:800;font-size:14px;text-align:center;padding:4px 0 12px}
+.nav{padding:6px 8px;border-radius:6px;color:#475569;margin-bottom:3px}.nav.on{background:var(--ink);color:#fff}.sub{padding:4px 8px 4px 22px;color:var(--muted)}.sub.on{color:var(--ink);font-weight:700}
+.main{background:var(--soft);padding:12px 14px;overflow:hidden}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}h1{font-size:18px;margin:0}
+.btn{height:28px;padding:0 11px;border-radius:6px;border:1px solid var(--border);background:#fff;display:inline-flex;align-items:center;font-size:10.5px;font-weight:500}.btn.p{background:var(--ink);color:#fff;border-color:var(--ink)}
+.card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px}
+.steps{display:flex;gap:6px;margin-bottom:8px}.step{flex:1;padding:6px 8px;border-radius:6px;background:#fff;border:1px solid var(--border);color:var(--muted);font-size:10.5px}.step.on{background:var(--ink);color:#fff}
+.drop{border:2px dashed #cbd5e1;border-radius:8px;padding:18px;text-align:center;color:var(--muted);background:#fff}
+.sel{border:1px solid var(--border);background:#fff;border-radius:6px;padding:6px 10px;display:inline-block;min-width:190px}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:10px;font-weight:600}
+.ok{background:var(--ok-bg);color:var(--ok)}.warn{background:var(--warn-bg);color:var(--warn)}.bad{background:var(--bad-bg);color:var(--bad)}.info{background:var(--info-bg);color:var(--info)}
+table{width:100%;border-collapse:collapse;font-size:10.5px}th{text-align:left;color:var(--muted);font-weight:600;padding:5px 7px;border-bottom:1px solid var(--border);background:var(--soft)}td{padding:5px 7px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+tr.x td{background:#fff7f7}
+.ord{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;background:var(--soft);border-radius:6px;margin-bottom:4px;font-weight:600}
+.arrow{color:var(--faint)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.m{color:var(--muted)}
+.stat{display:flex;gap:8px;margin-bottom:8px}.stat div{flex:1;background:#fff;border:1px solid var(--border);border-radius:8px;padding:8px}.stat b{font-size:16px;display:block}
+</style></head><body>
+
+<div class="page"><div class="doc"><span>Design preview v4</span><span>1 of 6 · Upload orders</span></div>
+<p class="note">Shipping &gt; Custom Orders. Pick the channel, drop the order PDFs (or Excel). Nothing is created yet: files are parsed and reviewed first. Data below comes from your sample files; customer names are left out.</p>
+<div class="app"><div class="side"><div class="brand">Beddora</div><div class="nav">Dashboard</div><div class="nav on">Shipping</div><div class="sub">Orders</div><div class="sub">Create</div><div class="sub on">Custom Orders</div><div class="sub">Stock dispatch</div></div>
+<div class="main"><div class="head"><h1>Custom Orders</h1><span class="btn">Import history</span></div>
+<div class="steps"><div class="step on">1 Upload orders</div><div class="step">2 SKU mapping</div><div class="step">3 Review</div><div class="step">4 Create</div></div>
+<div class="card"><div class="m" style="margin-bottom:4px">Channel (orders are created against this)</div><span class="sel">Best Buy ▾</span>
+<span class="m" style="margin-left:10px">Walmart Retail · Best Buy · TikTok · Faire · …</span></div>
+<div class="drop"><b style="font-size:13px;color:var(--text)">Drop PDF or Excel files here</b><br>or <u>browse</u> · .pdf .xlsx .csv</div>
+<div class="card" style="margin-top:8px"><table><tr><th>File</th><th>Layout parser</th><th>Orders</th><th>SKU source</th><th>Status</th></tr>
+<tr><td>Walmart CHUB Orders December.pdf</td><td>Walmart Retail packing slip</td><td>20 (pages)</td><td>Vendor SKU on the slip (e.g. VH-50PC)</td><td><span class="pill ok">Parsed</span></td></tr>
+<tr><td>Best Buy Orders December.pdf</td><td>Best Buy picking slip (EN + FR)</td><td>7 (pages)</td><td><b>None, UPC only</b> → mapping file needed</td><td><span class="pill warn">Needs SKU mapping</span></td></tr>
+<tr><td>scan-0412.pdf</td><td>none</td><td>0</td><td>—</td><td><span class="pill bad">Scanned image: no text found</span></td></tr></table></div>
+<div style="text-align:right"><span class="btn p">Continue →</span></div></div></div></div>
+
+<div class="page"><div class="doc"><span>Design preview v4</span><span>2 of 6 · SKU mapping file (Best Buy)</span></div>
+<p class="note">Best Buy slips carry no SKU. After the orders are compiled, the user downloads a template pre-filled with the order numbers, fills in Platform SKU, Internal SKU and Qty, and uploads it. Orders are bound by order number; each row is checked.</p>
+<div class="app"><div class="side"><div class="brand">Beddora</div><div class="nav on">Shipping</div><div class="sub">Orders</div><div class="sub on">Custom Orders</div></div>
+<div class="main"><div class="head"><h1>Best Buy · SKU mapping</h1><span class="btn">← Back</span></div>
+<div class="steps"><div class="step">1 Upload orders</div><div class="step on">2 SKU mapping</div><div class="step">3 Review</div><div class="step">4 Create</div></div>
+<div class="card" style="display:flex;justify-content:space-between;align-items:center"><div><b>1 · Download template</b><br><span class="m">7 orders listed with order PO and the UPC / product name from the slip, so SKUs are easy to fill in.</span></div><span class="btn">⬇ Template.xlsx</span></div>
+<div class="card" style="display:flex;justify-content:space-between;align-items:center"><div><b>2 · Upload the filled file</b><br><span class="m">Columns: Order PO · Platform SKU · Internal SKU · QTY (same as your sample). Re-upload any time to correct.</span></div><span class="btn p">Upload mapping</span></div>
+<div class="stat"><div><b style="color:var(--ok)">5</b>matched</div><div><b style="color:var(--bad)">1</b>missing in file</div><div><b style="color:var(--warn)">1</b>needs fixing</div><div><b>0</b>extra rows (ignored)</div></div>
+<div class="card"><table><tr><th>Order PO</th><th>UPC (from slip)</th><th>Qty slip</th><th>Platform SKU</th><th>Internal SKU</th><th>Qty file</th><th>Result</th></tr>
+<tr><td>269493897-A</td><td>702367737451</td><td>5</td><td>VH-Ivory50Pk</td><td>BDR-VELVETHANGERIVORY50PACKCAN</td><td>5</td><td><span class="pill ok">Matched</span></td></tr>
+<tr><td>269525472-A</td><td>727073728555</td><td>1</td><td>BDPAWS-DOGBEDMEDIUM-GREY-CA</td><td>BDPAWS-DOGBEDMEDIUM-GREY-CA</td><td>1</td><td><span class="pill ok">Matched</span></td></tr>
+<tr><td>269459903-A</td><td>747015997351</td><td>1</td><td>PP-K-4PK</td><td>BEDDORA-PP-KING4PK-WHT</td><td>1</td><td><span class="pill ok">Matched</span></td></tr>
+<tr><td>269453322-A</td><td>…</td><td>5</td><td>WH-100PK</td><td>BDR-WOODENHANGER-20PACKCAN</td><td>5</td><td><span class="pill ok">Matched</span></td></tr>
+<tr class="x"><td>269394765-A</td><td>…</td><td>3</td><td>VH-150</td><td>Hangers-50Pack</td><td>3</td><td><span class="pill warn">Internal SKU not in our catalogue</span></td></tr>
+<tr><td>269399103-A</td><td>…</td><td>1</td><td>BDR-NECKPILLOWGRAY-CAN</td><td>BDR-NECKPILLOWGRAY-CAN</td><td>1</td><td><span class="pill ok">Matched</span></td></tr>
+<tr class="x"><td>269187495-A</td><td>…</td><td>1</td><td colspan="3" class="m">no row in the uploaded file</td><td><span class="pill bad">Missing</span></td></tr></table></div>
+<p class="m" style="margin:0 0 6px">Illustration: your real file covers all 7 orders; one row is shown missing and one unrecognised only to show the states. Checks per row: order PO found · internal SKU exists in our catalogue · qty equals the slip.</p>
+<div style="text-align:right"><span class="btn">Re-upload corrected file</span> <span class="btn p">Continue with 5 correct orders →</span></div></div></div></div>
+
+<div class="page"><div class="doc"><span>Design preview v4</span><span>3 of 6 · Review before creating</span></div>
+<p class="note">Same review for every channel. Only fully correct orders can be created; problem orders stay on the list with the reason, and can be fixed by re-uploading the mapping file.</p>
+<div class="app"><div class="side"><div class="brand">Beddora</div><div class="nav on">Shipping</div><div class="sub">Orders</div><div class="sub on">Custom Orders</div></div>
+<div class="main"><div class="head"><h1>Review import</h1><span class="btn">← Back</span></div>
+<div class="stat"><div><b>27</b>orders parsed</div><div><b style="color:var(--ok)">25</b>ready to create</div><div><b style="color:var(--bad)">2</b>blocked</div><div><b>0</b>duplicates</div></div>
+<div class="card"><div class="ord"><span>Walmart Retail · Order 600000159218785 · PO 309134315139231.001</span><span class="pill ok">Ready</span></div>
+<div class="grid"><div><span class="m">Ship to (from slip)</span><br>Name, 35 Mountainberry Rd<br>Brampton ON L6R 1J3 · phone</div><div><span class="m">Will be created as</span><br>Status <b>To book</b> · Channel Walmart Retail · Origin: manual import<br>Order date 2026-12-08 · Method: Purolator Express</div></div>
+<table style="margin-top:6px"><tr><th>Qty</th><th>Channel SKU</th><th>Source</th><th></th><th>Our product</th><th>Stock</th></tr>
+<tr><td>2</td><td>VH-50PC</td><td>Vendor SKU on slip</td><td class="arrow">→</td><td><b>looked up via SKU mapping</b></td><td><span class="pill ok">Mapped</span></td></tr></table></div>
+<div class="card"><div class="ord"><span>Best Buy · Order 269493897-A</span><span class="pill ok">Ready</span></div>
+<table><tr><th>Qty</th><th>Platform SKU</th><th>Source</th><th></th><th>Internal SKU</th><th>Stock</th></tr>
+<tr><td>5</td><td>VH-Ivory50Pk</td><td>Mapping file</td><td class="arrow">→</td><td><b>BDR-VELVETHANGERIVORY50PACKCAN</b></td><td><span class="pill ok">Mapped</span></td></tr></table></div>
+<div class="card"><div class="ord"><span>Best Buy · Order 269187495-A</span><span class="pill bad">Blocked: SKU missing in mapping file</span></div></div>
+<div style="text-align:right"><span class="btn">Download problem list</span> <span class="btn p">Create 25 orders</span></div></div></div></div>
+
+<div class="page"><div class="doc"><span>Design preview v4</span><span>4 of 6 · Result</span></div>
+<p class="note">Created orders appear in Shipping &gt; Orders under their channel, ready to book. The import (files, mapping file, outcome per order) is kept in history.</p>
+<div class="app"><div class="side"><div class="brand">Beddora</div><div class="nav on">Shipping</div><div class="sub on">Orders</div><div class="sub">Custom Orders</div></div>
+<div class="main"><div class="head"><h1>Orders</h1><span class="btn p">Book selected</span></div>
+<div class="card" style="border-color:var(--ok)"><b>Import complete:</b> 25 created · 2 blocked (kept for fixing). <u>Download report</u></div>
+<div class="card"><table><tr><th>Order</th><th>Channel</th><th>Items</th><th>Status</th><th>Origin</th></tr>
+<tr><td>600000159218785</td><td>Walmart Retail</td><td>1 line · 2 units</td><td><span class="pill info">To book</span></td><td><span class="pill warn">Manual import</span></td></tr>
+<tr><td>269493897-A</td><td>Best Buy</td><td>1 line · 5 units</td><td><span class="pill info">To book</span></td><td><span class="pill warn">Manual import</span></td></tr></table></div>
+<div class="grid"><div class="card"><b>Flow</b><br><span class="m">Upload → parser registry picks layout → one normalised order shape → SKU resolver (slip SKU, or mapping file) → validate → preview → create via existing manual-shipment path.</span></div>
+<div class="card"><b>Safety</b><br><span class="m">Duplicate check on channel + order number. Only fully mapped orders are created. Nothing is written before confirming. Scanned PDFs rejected clearly.</span></div></div>
+</div></div></div>
+
+<div class="page"><div class="doc"><span>Design preview v4</span><span>5 of 6 · Live progress and resume</span></div>
+<p class="note">Every import is saved on the server and each step is pushed live. Leave the screen, close the tab or switch device: reopening Custom Orders shows the same step with the same data. A failure is saved too, with its reason.</p>
+<div class="app"><div class="side"><div class="brand">Beddora</div><div class="nav on">Shipping</div><div class="sub">Orders</div><div class="sub on">Custom Orders</div></div>
+<div class="main"><div class="head"><h1>Custom Orders</h1><span class="sel">Best Buy</span></div>
+<div class="steps"><div class="step" style="background:#dcfce7;color:#16a34a">&#10003; Upload orders</div><div class="step on">2 SKU mapping</div><div class="step">3 Review</div><div class="step">4 Create orders</div></div>
+<div class="card" style="border-color:#bfdbfe;background:#eff6ff;color:#1d4ed8">Returned after leaving: you are back on <b>SKU mapping</b> with the 7 orders from earlier. Nothing was lost.</div>
+<div class="grid"><div class="card"><b>Each step, what the user sees</b><table style="margin-top:6px"><tr><th>Step</th><th>Shown</th><th>If it goes wrong</th></tr>
+<tr><td>Reading documents</td><td>"Reading the documents…" (live)</td><td>Per-file error: scanned PDF, wrong layout</td></tr>
+<tr><td>SKU mapping</td><td>Template + upload, row results</td><td>Missing, unknown SKU, qty differs: per order</td></tr>
+<tr><td>Review</td><td>Ready / blocked / duplicate counts</td><td>Blocked orders keep their reason</td></tr>
+<tr><td>Creating</td><td>"Creating the orders…" (live)</td><td>Back to Review with the error; retry</td></tr>
+<tr><td>Done</td><td>Created / left out / newly mapped</td><td>Stays until "Start a new import"</td></tr></table></div>
+<div class="card"><b>How it stays in step</b><br><span class="m">The import is a saved record with a status. The screen draws from that status only. Each change is announced on the realtime channel, so any open tab updates by itself; a screen opened later reads the record first. One import is open per channel at a time, a second tab cannot start another or create the same orders twice.</span></div></div>
+</div></div></div>
+
+<div class="page"><div class="doc"><span>Design preview v4</span><span>6 of 6 · History, view detail and undo</span></div>
+<p class="note">Shipping &gt; Custom Orders opens on the history of imports. Each row keeps the orders it created. Delete on a finished import undoes it: its orders are removed from Shipping &gt; Orders (blocked for any order that already has a shipping label).</p>
+<div class="app"><div class="side"><div class="brand">Beddora</div><div class="nav on">Shipping</div><div class="sub">Orders</div><div class="sub on">Custom Orders</div></div>
+<div class="main"><div class="head"><h1>Custom Orders</h1><span class="btn p">Import orders</span></div>
+<div class="card"><table><tr><th>Import</th><th>Channel</th><th>Files</th><th>Orders created</th><th>Status</th><th>By</th><th>Date</th><th></th></tr>
+<tr><td>#12</td><td>Walmart Retail</td><td>Walmart CHUB Orders December.pdf</td><td>20</td><td><span class="pill ok">Orders created</span></td><td>Furqan</td><td>Dec 10, 2026</td><td>&#8942;</td></tr>
+<tr><td>#11</td><td>Best Buy</td><td>Best Buy Orders December.pdf</td><td>7</td><td><span class="pill ok">Orders created</span></td><td>Furqan</td><td>Dec 9, 2026</td><td>&#8942;</td></tr>
+<tr><td>#10</td><td>Best Buy</td><td>slips.pdf</td><td>&mdash;</td><td><span class="pill warn">Needs SKU mapping</span></td><td>Furqan</td><td>Dec 8, 2026</td><td>&#8942;</td></tr></table>
+<div style="margin:6px 0 0 auto;width:190px;border:1px solid var(--border);border-radius:8px;padding:4px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.08)"><div style="padding:5px 8px">View detail</div><div style="padding:5px 8px">Continue import <span class="m">(unfinished only)</span></div><div style="padding:5px 8px;color:var(--bad)">Delete (undo)</div></div></div>
+<div class="grid"><div class="card"><b>View detail</b><br><span class="m">Import #11: files, who and when, and every order with its ship-to and the SKU each line was created with. Same cards as the review step, marked Created.</span></div>
+<div class="card"><b>Delete (undo) asks first</b><br><span class="m">"The 7 orders this import created are removed from Shipping &gt; Orders. Not possible for an order that already has a shipping label: cancel that shipment first. SKUs the import mapped stay mapped." The record then disappears from the list.</span></div></div>
+</div></div></div>
+</body></html>

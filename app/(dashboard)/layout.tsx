@@ -328,6 +328,7 @@ export default function DashboardLayout({
             children: [
               { label: 'FBM Dashboard', subject: 'shipping:fbm-dashboard', action: 'read', href: '/dashboard/shipping/fbm-dashboard' },
               { label: 'Orders', subject: 'shipping:orders', action: 'read', href: '/dashboard/shipping/orders' },
+              { label: 'Custom Orders', subject: 'shipping:orders', action: 'read', href: '/dashboard/shipping/custom-orders' },
               { label: 'Stock Dispatch', subject: 'shipping:stock-dispatch', action: 'read', href: '/dashboard/shipping/stock-dispatch' },
             ],
           },
