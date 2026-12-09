@@ -248,7 +248,6 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
 
   return (
     <>
-      <SkuChoiceDialog open={Boolean(open) && groups.length > 0 && !choiceDone} groups={groups} busy={selecting} onConfirm={pickSkus} />
       <Modal
         isOpen
         onClose={requestClose}
@@ -547,6 +546,8 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
         onConfirm={() => (session.scanned === 0 ? void finish(false) : (setConfirming(false), setEndError(null), setChoosing(true)))}
       />
       {flagging && <FlagIssueDialog target={flagging} onClose={() => setFlagging(null)} />}
+      {/* After the scan modal: both sit on the body at the same z-index, so the later one paints on top */}
+      <SkuChoiceDialog open={Boolean(open) && groups.length > 0 && !choiceDone} groups={groups} busy={selecting} onConfirm={pickSkus} />
       <EndChoice session={session} flagged={(flagCounts?.open ?? 0) > 0} open={choosing} error={endError} busy={ending || discarding || pausing} onBack={() => (setChoosing(false), setConfirming(true))} onEnd={(closeScanning) => (closeScanning && short > 0 ? setConfirmingShort(true) : void finish(closeScanning))} onPause={() => void pauseSession()} />
       <ConfirmDialog
         isOpen={confirmingShort}

@@ -9,6 +9,7 @@ import { OrderScanCell } from './OrderScanCell'
 import { StatusBadge, type StatusTone } from '@/components/status-badge/StatusBadge'
 import { cn } from '@/utils/cn'
 import { Spinner } from '@/design-system/loaders'
+import { Modal } from '@/design-system/modals'
 import { Tooltip } from '@/design-system/tooltips'
 import { ChannelBadge } from '../shared/ChannelBadge'
 import { SkuHistoryButton } from '../shared/SkuHistoryButton'
@@ -54,6 +55,38 @@ const MUTED = <span className="text-text-muted">—</span>
 
 const SKU_LINK = 'block truncate font-mono text-xs hover:text-primary-600 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500'
 
+/** Up to this many hidden SKUs expand in place; more open a modal listing every one. */
+const INLINE_MORE_MAX = 2
+
+const warehouseHref = (sku: string) => `/dashboard/inventory/warehouse-inventory?${new URLSearchParams({ search: sku })}`
+
+/** The first internal SKU with a "+N more" button: expands the cell for a few, opens a modal for many. */
+const MappedSkus: React.FC<{ skus: string[]; scanned: boolean; title: string }> = ({ skus, scanned, title }) => {
+  const [expanded, setExpanded] = React.useState(false)
+  const [listOpen, setListOpen] = React.useState(false)
+  const hidden = skus.length - 1
+  const inline = hidden <= INLINE_MORE_MAX
+  const link = (sku: string) => (
+    <a key={sku} href={warehouseHref(sku)} target="_blank" rel="noopener noreferrer" className={cn(SKU_LINK, scanned ? 'text-success-700' : 'text-text-muted')} title={title}>
+      {sku}
+    </a>
+  )
+  return (
+    <>
+      {link(skus[0])}
+      {expanded && skus.slice(1).map(link)}
+      {hidden > 0 && (
+        <button type="button" className="text-[11px] text-primary-600 hover:underline" onClick={() => (inline ? setExpanded((on) => !on) : setListOpen(true))}>
+          {inline && expanded ? 'Show less' : `+${hidden} more`}
+        </button>
+      )}
+      <Modal isOpen={listOpen} onClose={() => setListOpen(false)} title="Mapped SKUs" size="sm" closeOnBackdropClick closeOnEscape>
+        <ul className="space-y-1 text-left">{skus.map((sku) => <li key={sku}>{link(sku)}</li>)}</ul>
+      </Modal>
+    </>
+  )
+}
+
 /** The first SKU (opens Channel Inventory on it) with the internal SKU it maps to below (opens Warehouse Inventory); "…" when there are more lines: the drawer lists them all. */
 const Skus: React.FC<{ lines: ChannelOrderListItem['lines']; channel: string; manual: boolean }> = ({ lines, channel, manual }) => {
   if (!lines.length) return MUTED
@@ -76,10 +109,7 @@ const Skus: React.FC<{ lines: ChannelOrderListItem['lines']; channel: string; ma
       {lines.map((line) => <SkuHistoryButton key={line.lineNumber} sku={line.sku} history={line.skuHistory} />)}
       {!manual &&
         (shown.length ? (
-          <a href={`/dashboard/inventory/warehouse-inventory?${new URLSearchParams({ search: shown[0] })}`} target="_blank" rel="noopener noreferrer" className={cn(SKU_LINK, scanned.length ? 'text-success-700' : 'text-text-muted')} title={scanned.length ? `Scanned: ${scanned.join(', ')}. Mapping: ${mapped.join(', ')}` : 'Open in warehouse inventory'}>
-            {shown[0]}
-            {shown.length > 1 && ` +${shown.length - 1}`}
-          </a>
+          <MappedSkus skus={shown} scanned={scanned.length > 0} title={scanned.length ? `Scanned: ${scanned.join(', ')}. Mapping: ${mapped.join(', ')}` : 'Open in warehouse inventory'} />
         ) : (
           <span className="block text-[11px] italic text-text-muted">No mapped SKU</span>
         ))}
