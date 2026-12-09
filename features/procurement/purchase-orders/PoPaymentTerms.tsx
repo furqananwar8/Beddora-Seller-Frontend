@@ -1,16 +1,18 @@
 'use client'
 
-import React from 'react'
+import React, { useState } from 'react'
 import { Controller, UseFormReturn, useWatch } from 'react-hook-form'
 import { fieldClass, FormField } from '@/components/form-field/FormField'
 import { NumericInput } from '@/components/form-field/NumericInput'
 import { SearchableSelect } from '@/components/searchable-select/SearchableSelect'
+import { useApiFeedback } from '@/hooks/useApiFeedback'
+import { useAddPoBalanceTermMutation, useGetPoBalanceTermsQuery } from '@/services/api/procurement.api'
 import { cn } from '@/utils/cn'
 import { formatCurrency } from '@/utils/format'
 import { allLines, summarize, type PoFormValues } from './poForm'
 
-/** What the second part of the terms can be due on: its title is picked from these and can be changed, never removed. */
-export const BALANCE_TERMS = ['Against B/L on sight', 'Against shipping documents', 'Against delivery', 'On receipt of goods', 'Before shipment', 'Net 30', 'Net 45', 'Net 60']
+/** Built-in choices for the second part's title, offered until the saved list loads; more can be added from the dropdown. */
+export const BALANCE_TERMS: string[] = ['Against B/L on sight', 'Against shipping documents', 'Against delivery', 'On receipt of goods', 'Before shipment', 'Net 30', 'Net 45', 'Net 60']
 
 /** Keeps what was typed (so "25." and "25.0" survive on the way to "25.5"), up to 2 decimals and no more than 100. */
 export const clamp = (text: string): string => {
@@ -24,12 +26,54 @@ interface PoPaymentTermsProps {
   readOnly: boolean
 }
 
+/** The dropdown's footer: type a new term and Add saves it for every PO and picks it. */
+const AddTerm: React.FC<{ onAdded: (label: string) => void; close: () => void }> = ({ onAdded, close }) => {
+  const [draft, setDraft] = useState('')
+  const [addTerm, { isLoading }] = useAddPoBalanceTermMutation()
+  const toast = useApiFeedback()
+  const add = async () => {
+    const label = draft.trim()
+    if (!label) return
+    try {
+      const saved = await addTerm(label).unwrap()
+      onAdded(saved.find((t) => t.toLowerCase() === label.toLowerCase()) ?? label)
+      setDraft('')
+      close()
+    } catch (e) {
+      toast.failure(e, 'Could not save the payment term')
+    }
+  }
+  return (
+    <div className="flex gap-2 border-t border-border p-2">
+      <input
+        value={draft}
+        maxLength={60}
+        placeholder="New term, e.g. Net 90"
+        aria-label="New payment term"
+        className="min-w-0 flex-1 rounded-md border border-border px-2 py-1 text-sm"
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            void add()
+          }
+          e.stopPropagation()
+        }}
+      />
+      <button type="button" disabled={isLoading || !draft.trim()} onClick={add} className="rounded-md border border-border px-3 text-sm font-medium hover:bg-secondary-50 disabled:opacity-50">
+        Add
+      </button>
+    </div>
+  )
+}
+
 /**
  * Payment terms: an advance %, and the rest due on a chosen term. The PO's amount (all its batches and their unit rates)
  * is known here, so each part shows what it comes to. The two percentages always add up to 100.
  */
 export const PoPaymentTerms: React.FC<PoPaymentTermsProps> = ({ form, readOnly }) => {
   const { control, setValue, formState: { errors } } = form
+  const { data: balanceTerms = BALANCE_TERMS } = useGetPoBalanceTermsQuery()
   const [batches, samples, currency, advance, balance] = useWatch({ control, name: ['batches', 'samples', 'currency', 'advancePercent', 'balancePercent'] })
   const total = summarize(allLines(batches ?? []), samples ?? []).poAmount
   const amountOf = (percent: string) => Math.round(total * Number(percent || 0)) / 100
@@ -78,13 +122,15 @@ export const PoPaymentTerms: React.FC<PoPaymentTermsProps> = ({ form, readOnly }
             render={({ field }) => (
               <SearchableSelect<string>
                 ariaLabel="Balance due on"
-                options={BALANCE_TERMS}
+                options={balanceTerms.includes(field.value) ? balanceTerms : [...balanceTerms, field.value]}
                 getKey={(option) => option}
                 getLabel={(option) => option}
                 value={field.value}
                 onChange={field.onChange}
                 searchable={false}
+                listClassName="max-h-48"
                 disabled={readOnly}
+                footer={readOnly ? undefined : (close) => <AddTerm onAdded={field.onChange} close={close} />}
               />
             )}
           />

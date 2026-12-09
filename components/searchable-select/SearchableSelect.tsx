@@ -42,6 +42,8 @@ interface BaseProps<T> {
   onOpenChange?: (open: boolean) => void
   className?: string
   triggerClassName?: string
+  /** Extra classes for the options list, e.g. `max-h-48` to scroll after a few rows. */
+  listClassName?: string
   /** Long picks wrap onto more lines and the trigger grows taller, instead of being cut off with an ellipsis. */
   wrapValue?: boolean
   ariaLabel?: string
@@ -97,6 +99,7 @@ export function SearchableSelect<T>(props: SearchableSelectProps<T>) {
     onOpenChange,
     className,
     triggerClassName,
+    listClassName,
     wrapValue,
     ariaLabel,
   } = props
@@ -235,7 +238,7 @@ export function SearchableSelect<T>(props: SearchableSelectProps<T>) {
             role="listbox"
             tabIndex={showSearch ? undefined : -1}
             aria-multiselectable={props.multiple || undefined}
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none"
+            className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none', listClassName)}
           >
             {visible.map((option, index) => {
               const key = getKey(option)

@@ -1809,6 +1809,17 @@ export const procurementApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       providesTags: ['Warehouses'],
     }),
+    /** What a PO's balance can be due on: the built-in terms plus the ones people added. */
+    getPoBalanceTerms: b.query<string[], void>({
+      query: () => '/procurement/purchase-orders/balance-terms',
+      transformResponse: unwrap,
+      providesTags: ['PoBalanceTerms'],
+    }),
+    addPoBalanceTerm: b.mutation<string[], string>({
+      query: (label) => ({ url: '/procurement/purchase-orders/balance-terms', method: 'POST', body: { label } }),
+      transformResponse: unwrap,
+      invalidatesTags: ['PoBalanceTerms'],
+    }),
     getContainerWarehouses: b.query<ContainerWarehouse[], void>({
       query: () => '/procurement/containers/warehouses',
       transformResponse: unwrap,
@@ -2019,6 +2030,8 @@ export const {
   useGetContainerCostMappingQuery,
   useGetContainerWarehousesQuery,
   useGetPoWarehousesQuery,
+  useGetPoBalanceTermsQuery,
+  useAddPoBalanceTermMutation,
   useSetContainerShippedOnBoardMutation,
   useSaveContainerCostMappingMutation,
   useGetContainerQuery,

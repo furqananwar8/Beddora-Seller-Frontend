@@ -87,6 +87,7 @@ export const tagTypes = [
   'ProcurementPoImports',
   'ProcurementCategories',
   'ProcurementPurchaseOrders',
+  'PoBalanceTerms',
   'ProcurementPurchaseInvoices',
   'ProcurementPackagingLists',
   'ProcurementContainers',
