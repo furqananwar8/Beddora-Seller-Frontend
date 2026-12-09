@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { ChoiceSelect } from '@/components/choice-select/ChoiceSelect'
 import { FileDropzone } from '@/components/file-dropzone/FileDropzone'
 import { Button } from '@/design-system/buttons'
@@ -14,6 +14,7 @@ import {
   useDiscardManualOrderImportMutation,
   useGetCurrentManualOrderImportQuery,
   useGetManualOrderChannelsQuery,
+  useGetManualOrderImportQuery,
   useRefreshManualOrderImportMutation,
   useStartManualOrderImportMutation,
   useUploadManualOrderMappingMutation,
@@ -59,9 +60,15 @@ export const ManualOrdersScreen: React.FC = () => {
   const info = channels.find((item) => item.channel === channel)
   // A reopened screen always reads the server first; realtime keeps it current after that
   const { data, isLoading } = useGetCurrentManualOrderImportQuery(channel, { skip: !channel, refetchOnMountOrArgChange: true })
-  // A finished import stays in history; "New import" only stops showing it here
-  const [finishedSeen, setFinishedSeen] = useState<number | null>(null)
-  const current = data?.import && !(data.import.status === 'DONE' && data.import.id === finishedSeen) ? data.import : null
+  // The server only offers an unfinished import. One finished while this screen is open stays shown until "New import"
+  const open = data?.import ?? null
+  const [trackedId, setTrackedId] = useState<number | null>(null)
+  const [dismissed, setDismissed] = useState<number | null>(null)
+  useEffect(() => {
+    if (open) setTrackedId(open.id)
+  }, [open])
+  const { data: tracked } = useGetManualOrderImportQuery(trackedId ?? 0, { skip: trackedId === null || open !== null })
+  const current = open ?? (tracked?.status === 'DONE' && tracked.id !== dismissed ? tracked : null)
 
   const [start, { isLoading: starting }] = useStartManualOrderImportMutation()
   const [uploadMapping, { isLoading: mapping }] = useUploadManualOrderMappingMutation()
@@ -195,7 +202,7 @@ export const ManualOrdersScreen: React.FC = () => {
                 <Link href={CUSTOM_ORDERS_HREF} className="inline-flex h-9 items-center rounded-lg border border-border px-4 text-sm">
                   Back to Custom Orders
                 </Link>
-                <Button type="button" variant="outline" onClick={() => setFinishedSeen(current.id)}>
+                <Button type="button" variant="outline" onClick={() => setDismissed(current.id)}>
                   New import
                 </Button>
                 {canWrite && (
