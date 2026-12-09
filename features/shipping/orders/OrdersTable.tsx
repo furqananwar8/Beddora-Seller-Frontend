@@ -14,6 +14,7 @@ import { Tooltip } from '@/design-system/tooltips'
 import { ChannelBadge } from '../shared/ChannelBadge'
 import { SkuHistoryButton } from '../shared/SkuHistoryButton'
 import { canBulkBook, isSelectable, orderKey, saveBulkOrders, unitsLeft } from './bulk/bulkSelection'
+import { CopyButton } from '@/components/copy-button/CopyButton'
 import { MappingSnapshotDialog } from './MappingSnapshotDialog'
 import { CarrierPageLink, TrackingNumber } from '../shared/TrackingNumber'
 import { BOOKED_BY_META, bookedByOf, bookingHref, BULK_BOOK_HREF, draftHref, FULFILLMENT_META, money, shortDateTime, skuQty, STATUS_LABEL, STATUS_TONE } from '../shippingMeta'
@@ -320,8 +321,16 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
                 </span>
               </td>
               <td className={CELL}>
-                <span className="block whitespace-nowrap font-semibold text-text-primary">{row.orderId}</span>
-                {row.customerOrderId && <span className="block text-xs text-text-muted">{row.customerOrderId}</span>}
+                <span className="flex items-center justify-center gap-1 whitespace-nowrap font-semibold text-text-primary">
+                  {row.orderId}
+                  <CopyButton value={row.orderId} label="order number" />
+                </span>
+                {row.customerOrderId && (
+                  <span className="flex items-center justify-center gap-1 text-xs text-text-muted">
+                    {row.customerOrderId}
+                    <CopyButton value={row.customerOrderId} label="customer order number" />
+                  </span>
+                )}
               </td>
               <td className={`${CELL} whitespace-nowrap`}>{shortDateTime(row.orderDate)}</td>
               <td className={CELL}>
