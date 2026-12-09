@@ -1,6 +1,6 @@
 'use client'
 
-import { useFitToViewport } from '@/hooks/useFitToViewport'
+import { PAGED_TABLE_RESERVE, useFitToViewport } from '@/hooks/useFitToViewport'
 import { useRowHighlight } from '@/hooks/useRowHighlight'
 import { ColumnResizeHandle } from '@/components/column-resize-handle/ColumnResizeHandle'
 import { useFrozenColumns } from '@/hooks/useFrozenColumns'
@@ -12,6 +12,7 @@ import { Spinner } from '@/design-system/loaders'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/design-system/tables'
 import type { Page, PaymentDocumentListItem } from '@/services/api/finance.api'
 import { cn } from '@/utils/cn'
+import { RemarksCell } from '../shared/RemarksCell'
 import { toProperName } from '@/utils/format'
 import { formatCurrencyAmount, formatDocNo, formatRequestNo } from '../shared/format'
 import { PAYMENT_STATE_META, paymentStateOf } from '../shared/paymentState'
@@ -35,7 +36,7 @@ interface PaymentTableProps {
 }
 
 export const PaymentTable: React.FC<PaymentTableProps> = ({ page, isLoading, isFetching, isError, onPageChange, onOpen, onAction }) => {
-  const fit = useFitToViewport<HTMLDivElement>()
+  const fit = useFitToViewport<HTMLDivElement>(PAGED_TABLE_RESERVE)
   const { frozen, resize: frozenBlock } = useFrozenColumns(FROZEN_WIDTHS, 'payment-process-frozen-width')
   const rows = page?.data ?? []
   const highlight = useRowHighlight(rows.map((row) => row.id))
@@ -107,13 +108,7 @@ export const PaymentTable: React.FC<PaymentTableProps> = ({ page, isLoading, isF
                     <TableCell className={cn(CELL, 'whitespace-nowrap')}>{formatCurrencyAmount(row.currency, row.paidAmount)}</TableCell>
                     <TableCell className={cn(CELL, 'whitespace-nowrap font-medium')}>{formatCurrencyAmount(row.currency, row.balance)}</TableCell>
                     <TableCell className={CELL}>
-                      {row.remarks ? (
-                        <div className="mx-auto max-w-[220px] truncate" title={row.remarks}>
-                          {row.remarks}
-                        </div>
-                      ) : (
-                        '-'
-                      )}
+                      <RemarksCell remarks={row.remarks} author={row.requestedBy.name} date={row.requestedAt} />
                     </TableCell>
                     <TableCell className={CELL}>
                       <StatusBadge label={meta.label} tone={meta.tone} />

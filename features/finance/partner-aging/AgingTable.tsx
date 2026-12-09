@@ -1,6 +1,6 @@
 'use client'
 
-import { useScrollbarBelowHeader } from '@/hooks/useFitToViewport'
+import { PAGE_BOTTOM_RESERVE, useFitToViewport } from '@/hooks/useFitToViewport'
 import React from 'react'
 import { Table, TABLE_STATUS_VIEWPORT, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow, TableStatusRow } from '@/design-system/tables'
 import type { AgingBucket, AgingCell, PartnerAgingReport } from '@/services/api/finance.api'
@@ -39,7 +39,7 @@ interface AgingTableProps {
 
 /** Partners down the side, amounts by due bucket across (green: coming due, red: overdue), totals per currency below. */
 export const AgingTable: React.FC<AgingTableProps> = ({ report, isLoading, isError, onOpen }) => {
-  const scroll = useScrollbarBelowHeader<HTMLDivElement>()
+  const scroll = useFitToViewport<HTMLDivElement>(PAGE_BOTTOM_RESERVE)
   const buckets: AgingBucket[] = report?.buckets ?? []
   const groups = groupBuckets(buckets)
   const columns = buckets.length + 3

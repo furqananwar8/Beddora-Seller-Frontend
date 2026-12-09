@@ -11,6 +11,7 @@ import { PLATFORM_META } from '@/features/procurement/shared/platformMeta'
 import { StatusBadge } from '@/components/status-badge/StatusBadge'
 import type { PaymentRequestListItem } from '@/services/api/finance.api'
 import { cn } from '@/utils/cn'
+import { RemarksCell } from '../shared/RemarksCell'
 import { toProperName } from '@/utils/format'
 import { formatBatchNo, formatDay, formatMoney, requestReference } from '../shared/format'
 import { PAYMENT_STATE_META, paymentStateOf } from '../shared/paymentState'
@@ -61,7 +62,7 @@ export const RequestsTable: React.FC<RequestsTableProps> = ({ rows, isLoading, i
   )
 
   return (
-    <Table className="min-w-full">
+    <Table className="min-w-full" wrapperClassName="overflow-visible">
       <TableHeader className="sticky top-0 z-10 bg-surface shadow-sm">
         <TableRow>
           <TableHead {...frozen.head(0)} className={cn(HEAD, frozen.head(0).className)}>
@@ -153,13 +154,7 @@ export const RequestsTable: React.FC<RequestsTableProps> = ({ rows, isLoading, i
                   </TableCell>
                   <TableCell className={cn(CELL, 'whitespace-nowrap')}>{formatDay(row.createdAt, 'dd MMM')}</TableCell>
                   <TableCell className={CELL}>
-                    {row.remarks ? (
-                      <div className="mx-auto max-w-[220px] truncate" title={row.remarks}>
-                        {row.remarks}
-                      </div>
-                    ) : (
-                      '-'
-                    )}
+                    <RemarksCell remarks={row.remarks} author={row.requestedBy.name} date={row.createdAt} />
                   </TableCell>
                   <TableCell className={CELL}>
                     <StatusBadge label={meta.label} tone={meta.tone} />

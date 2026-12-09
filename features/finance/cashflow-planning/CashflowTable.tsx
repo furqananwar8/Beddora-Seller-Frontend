@@ -1,6 +1,6 @@
 'use client'
 
-import { useScrollbarBelowHeader } from '@/hooks/useFitToViewport'
+import { PAGE_BOTTOM_RESERVE, useFitToViewport } from '@/hooks/useFitToViewport'
 import React from 'react'
 import { Table, TABLE_STATUS_VIEWPORT, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow, TableStatusRow } from '@/design-system/tables'
 import type { CashflowPaymentState, CashflowReport, CashflowRow, CashflowTotalCell } from '@/services/api/finance.api'
@@ -50,7 +50,7 @@ interface CashflowTableProps {
  * totals below (orange when some are paid and some are not) and a legend explaining the colours.
  */
 export const CashflowTable: React.FC<CashflowTableProps> = ({ report, isLoading, isError, onOpen }) => {
-  const scroll = useScrollbarBelowHeader<HTMLDivElement>()
+  const scroll = useFitToViewport<HTMLDivElement>(PAGE_BOTTOM_RESERVE)
   const periods = report?.periods ?? []
   const columns = periods.length + 2
   const rowsOf = (currency: string, period?: string) => (report?.rows ?? []).filter((row) => row.currency === currency && (!period || row.period === period))

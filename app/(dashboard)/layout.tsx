@@ -30,7 +30,10 @@ const FIT_BELOW_HEADER_ROUTES = [
   '/dashboard/settings/users',
   '/dashboard/settings/addresses',
   '/dashboard/settings/approvals',
+  '/dashboard/finance/payment-process',
 ]
+// Same, but only the list itself: its new/edit pages are long forms that must keep scrolling
+const FIT_BELOW_HEADER_EXACT = ['/dashboard/finance/payment-request', '/dashboard/finance/partner-aging', '/dashboard/finance/cashflow-planning']
 
 export interface NavItem {
   label: string
@@ -636,7 +639,7 @@ export default function DashboardLayout({
   const liveReportTabs = LIVE_REPORT_TABS.filter((tab) => ability.can('read', liveReportSubject(tab.id))).map((tab) => ({ ...tab, icon: null }))
   const activeLiveReportTab = liveReportTabs.find((tab) => tab.id === activeDashboardTab)?.id ?? liveReportTabs[0]?.id
   // Short screens that should not scroll the whole document (see .ds-content-fit)
-  const fitsBelowHeader = FIT_BELOW_HEADER_ROUTES.some((route) => pathname?.includes(route))
+  const fitsBelowHeader = FIT_BELOW_HEADER_ROUTES.some((route) => pathname?.includes(route)) || FIT_BELOW_HEADER_EXACT.includes(pathname?.replace(/\/$/, '') ?? '')
 
   const handleLogout = React.useCallback(async () => {
     try {

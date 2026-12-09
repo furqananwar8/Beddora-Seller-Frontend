@@ -1,6 +1,6 @@
 'use client'
 
-import { useFitToViewport } from '@/hooks/useFitToViewport'
+import { PAGED_TABLE_RESERVE, useFitToViewport } from '@/hooks/useFitToViewport'
 import React, { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -90,7 +90,7 @@ const BATCH_OPTIONS = [
 ]
 
 export const PaymentRequestScreen: React.FC = () => {
-  const fit = useFitToViewport<HTMLDivElement>()
+  const fit = useFitToViewport<HTMLDivElement>(PAGED_TABLE_RESERVE)
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()

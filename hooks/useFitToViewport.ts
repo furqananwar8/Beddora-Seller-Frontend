@@ -49,6 +49,12 @@ function useMeasure<T extends HTMLElement>(measure: (element: T) => void, deps: 
  * The box's vertical scrollbar starts below the table's sticky header (`--head-h`, used by the `data-fit-scroll` rule in
  * globals.css), so the bar runs behind nothing and never sits on top of the header cells.
  */
+/** Reserve for a table with nothing under it: just the page's 32px bottom padding. */
+export const PAGE_BOTTOM_RESERVE = 32
+
+/** Reserve for a table whose pagination footer (with the page-size select) sits under it: the 60px footer plus the page's 32px bottom padding. */
+export const PAGED_TABLE_RESERVE = 92
+
 export function useFitToViewport<T extends HTMLElement>(reserve = 76, min = 320) {
   const [maxHeight, setMaxHeight] = useState<number | undefined>(undefined)
   const [header, setHeader] = useState(NO_HEADER)
