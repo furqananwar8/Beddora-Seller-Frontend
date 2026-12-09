@@ -28,27 +28,12 @@ import { useInventoryBulkEdit } from './useInventoryBulkEdit'
 // TYPES
 // ============================================
 
-interface SummaryItem {
-  location: string
-  units: number
-  costOfGoods: number
-  potentialSales: number
-  potentialProfit: number
-}
-
 interface ActionRequiredItem {
   location: string
   products: number
   fundsNeeded: number
   estMonthlySalesAtRisk: number
   estMonthlyProfit: number
-}
-
-interface SummaryTotals {
-  units: number
-  costOfGoods: number
-  potentialSales: number
-  potentialProfit: number
 }
 
 // ============================================
@@ -160,55 +145,6 @@ export const InventoryPlannerScreen: React.FC<{ initialSearch?: string }> = ({ i
     [displayProducts, selectedProducts]
   )
   const bulkEdit = useInventoryBulkEdit(displayProducts)
-
-  // ---- Calculate totals: stock on hand only; ordered units haven't arrived yet ----
-  const totalSummary = useMemo<SummaryTotals | null>(() => {
-    const onHand = displaySummary.filter((s) => s.location === 'fba' || s.location === 'prep')
-    if (onHand.length === 0) return null
-    return onHand.reduce<SummaryTotals>(
-      (acc, item) => ({
-        units: acc.units + (item.units ?? 0),
-        costOfGoods: acc.costOfGoods + (item.costOfGoods ?? 0),
-        potentialSales: acc.potentialSales + (item.potentialSales ?? 0),
-        potentialProfit: acc.potentialProfit + (item.potentialProfit ?? 0),
-      }),
-      { units: 0, costOfGoods: 0, potentialSales: 0, potentialProfit: 0 }
-    )
-  }, [displaySummary])
-
-  // ---- Location summaries ----
-  const fbaFbmSummary = useMemo<SummaryItem>(() => {
-    const found = displaySummary?.find((s) => s.location === 'fba')
-    return {
-      location: 'fba',
-      units: found?.units ?? 0,
-      costOfGoods: found?.costOfGoods ?? 0,
-      potentialSales: found?.potentialSales ?? 0,
-      potentialProfit: found?.potentialProfit ?? 0,
-    }
-  }, [displaySummary])
-
-  const prepAwdSummary = useMemo<SummaryItem>(() => {
-    const found = displaySummary?.find((s) => s.location === 'prep')
-    return {
-      location: 'prep',
-      units: found?.units ?? 0,
-      costOfGoods: found?.costOfGoods ?? 0,
-      potentialSales: found?.potentialSales ?? 0,
-      potentialProfit: found?.potentialProfit ?? 0,
-    }
-  }, [displaySummary])
-
-  const orderedSummary = useMemo<SummaryItem>(() => {
-    const found = displaySummary?.find((s) => s.location === 'ordered')
-    return {
-      location: 'ordered',
-      units: found?.units ?? 0,
-      costOfGoods: found?.costOfGoods ?? 0,
-      potentialSales: found?.potentialSales ?? 0,
-      potentialProfit: found?.potentialProfit ?? 0,
-    }
-  }, [displaySummary])
 
   // ---- Action Required summary ----
   const actionRequiredSummary = useMemo<ActionRequiredItem>(() => {
@@ -584,122 +520,6 @@ export const InventoryPlannerScreen: React.FC<{ initialSearch?: string }> = ({ i
               <div className="text-text-muted mb-1">Monthly profit</div>
               <div className="font-semibold text-success-600">
                 {formatCurrency(actionRequiredSummary.estMonthlyProfit)}
-              </div>
-            </div>
-          </div>
-        </SummaryCard>
-
-        <SummaryCard title="Total" color="border-t-primary-600" loading={summaryLoading}>
-          <div className="grid grid-cols-2 gap-4 text-sm">
-            <div>
-              <div className="text-text-muted mb-1">Units</div>
-              <div className="font-semibold text-text-primary text-lg">
-                {formatNumber(totalSummary?.units ?? 0)}
-              </div>
-            </div>
-            <div>
-              <div className="text-text-muted mb-1">Cost of goods</div>
-              <div className="font-semibold text-text-primary text-lg">
-                {formatCurrency(totalSummary?.costOfGoods ?? 0)}
-              </div>
-            </div>
-            <div>
-              <div className="text-text-muted mb-1">Potential sales</div>
-              <div className="font-semibold text-text-primary">
-                {formatCurrency(totalSummary?.potentialSales ?? 0)}
-              </div>
-            </div>
-            <div>
-              <div className="text-text-muted mb-1">Potential profit</div>
-              <div className="font-semibold text-success-600">
-                {formatCurrency(totalSummary?.potentialProfit ?? 0)}
-              </div>
-            </div>
-          </div>
-        </SummaryCard>
-
-        <SummaryCard title="FBA + FBM" color="border-t-info-600" loading={summaryLoading}>
-          <div className="grid grid-cols-2 gap-4 text-sm">
-            <div>
-              <div className="text-text-muted mb-1">Units</div>
-              <div className="font-semibold text-text-primary text-lg">
-                {formatNumber(fbaFbmSummary.units)}
-              </div>
-            </div>
-            <div>
-              <div className="text-text-muted mb-1">Cost of goods</div>
-              <div className="font-semibold text-text-primary text-lg">
-                {formatCurrency(fbaFbmSummary.costOfGoods)}
-              </div>
-            </div>
-            <div>
-              <div className="text-text-muted mb-1">Potential sales</div>
-              <div className="font-semibold text-text-primary">
-                {formatCurrency(fbaFbmSummary.potentialSales)}
-              </div>
-            </div>
-            <div>
-              <div className="text-text-muted mb-1">Potential profit</div>
-              <div className="font-semibold text-success-600">
-                {formatCurrency(fbaFbmSummary.potentialProfit)}
-              </div>
-            </div>
-          </div>
-        </SummaryCard>
-
-        <SummaryCard title="Prep. stock + AWD" color="border-t-teal-600" loading={summaryLoading}>
-          <div className="grid grid-cols-2 gap-4 text-sm">
-            <div>
-              <div className="text-text-muted mb-1">Units</div>
-              <div className="font-semibold text-text-primary text-lg">
-                {formatNumber(prepAwdSummary.units)}
-              </div>
-            </div>
-            <div>
-              <div className="text-text-muted mb-1">Cost of goods</div>
-              <div className="font-semibold text-text-primary text-lg">
-                {formatCurrency(prepAwdSummary.costOfGoods)}
-              </div>
-            </div>
-            <div>
-              <div className="text-text-muted mb-1">Potential sales</div>
-              <div className="font-semibold text-text-primary">
-                {formatCurrency(prepAwdSummary.potentialSales)}
-              </div>
-            </div>
-            <div>
-              <div className="text-text-muted mb-1">Potential profit</div>
-              <div className="font-semibold text-success-600">
-                {formatCurrency(prepAwdSummary.potentialProfit)}
-              </div>
-            </div>
-          </div>
-        </SummaryCard>
-
-        <SummaryCard title="Ordered" color="border-t-success-600" loading={summaryLoading}>
-          <div className="grid grid-cols-2 gap-4 text-sm">
-            <div>
-              <div className="text-text-muted mb-1">Units</div>
-              <div className="font-semibold text-text-primary text-lg">
-                {formatNumber(orderedSummary.units)}
-              </div>
-            </div>
-            <div>
-              <div className="text-text-muted mb-1">Cost of goods</div>
-              <div className="font-semibold text-text-primary text-lg">
-                {formatCurrency(orderedSummary.costOfGoods)}
-              </div>
-            </div>
-            <div>
-              <div className="text-text-muted mb-1">Potential sales</div>
-              <div className="font-semibold text-text-primary">
-                {formatCurrency(orderedSummary.potentialSales)}
-              </div>
-            </div>
-            <div>
-              <div className="text-text-muted mb-1">Potential profit</div>
-              <div className="font-semibold text-success-600">
-                {formatCurrency(orderedSummary.potentialProfit)}
               </div>
             </div>
           </div>

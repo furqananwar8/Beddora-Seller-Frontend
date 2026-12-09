@@ -1,6 +1,6 @@
 'use client'
 
-import { useScrollbarBelowHeader } from '@/hooks/useFitToViewport'
+import { SPACED_FOOTER_RESERVE, useFitToViewport } from '@/hooks/useFitToViewport'
 import React from 'react'
 import { ArrowDownWideNarrow, ArrowUpDown, ArrowUpNarrowWide } from 'lucide-react'
 import { MarketplaceFlag } from '@/components/marketplace-flag/MarketPlaceFlag'
@@ -73,7 +73,7 @@ const SortableHead: React.FC<SortableHeadProps> = ({ column, sort, onSort, class
 
 /** One row per seller SKU and marketplace: units by how long they have sat at Amazon, beside what is sellable and what is reserved. */
 export const InventoryAgingTable: React.FC<InventoryAgingTableProps> = ({ report, isLoading, isError, sort, onSort }) => {
-  const scroll = useScrollbarBelowHeader<HTMLDivElement>()
+  const scroll = useFitToViewport<HTMLDivElement>(SPACED_FOOTER_RESERVE)
   // The frozen SKU column: drag the handle on its right edge to widen or narrow it
   const skuColumn = useColumnResize({ initial: 256, min: 180, max: 640, storageKey: 'inventory-aging-sku-column-width' })
   const skuStyle = columnWidthStyle(skuColumn.width)

@@ -1,11 +1,12 @@
 'use client'
 
-import { useFitToViewport } from '@/hooks/useFitToViewport'
+import { PAGED_TABLE_RESERVE, useFitToViewport } from '@/hooks/useFitToViewport'
 import React, { useMemo, useState } from 'react'
 import { FilterBar, FilterItem } from '@/components/filter-bar/FilterBar'
 import { useStagedFilters } from '@/components/filter-bar/useStagedFilters'
 import { FormField } from '@/components/form-field/FormField'
 import { Container } from '@/components/layout'
+import { CopyButton } from '@/components/copy-button/CopyButton'
 import { PaginationFooter } from '@/components/pagination-footer/PaginationFooter'
 import { Button } from '@/design-system/buttons'
 import { Spinner } from '@/design-system/loaders'
@@ -43,7 +44,7 @@ const CELL = 'text-center align-middle'
 type Dialog = { action: AdjustmentAction; rowId: string } | null
 
 export const AdjustmentsScreen: React.FC = () => {
-  const fit = useFitToViewport<HTMLDivElement>()
+  const fit = useFitToViewport<HTMLDivElement>(PAGED_TABLE_RESERVE)
   const dispatch = useAppDispatch()
   const [page, setPage] = useState(1)
   const defaults = useMemo(() => ({ search: '' }), [])
@@ -158,8 +159,14 @@ export const AdjustmentsScreen: React.FC = () => {
               rows.map((row) => (
                 <TableRow key={row.id}>
                   <TableCell className={CELL}>
-                    <div className="font-medium text-text-primary">{row.description}</div>
-                    <div className="font-mono text-xs text-text-muted">{row.sku}</div>
+                    <div className="flex items-center justify-center gap-1 font-medium text-text-primary">
+                      <span>{row.description}</span>
+                      <CopyButton value={row.description} label="Product name" />
+                    </div>
+                    <div className="flex items-center justify-center gap-1 font-mono text-xs text-text-muted">
+                      <span>{row.sku}</span>
+                      <CopyButton value={row.sku} label="SKU" />
+                    </div>
                   </TableCell>
                   <TableCell className={cn(CELL, "font-medium")}>{n(row.onHand)}</TableCell>
                   {ADJUSTMENT_ROWS.map(({ bucket }) => (

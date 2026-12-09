@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import { SPACED_FOOTER_RESERVE, useFitToViewport } from '@/hooks/useFitToViewport'
 import { StatusBadge } from '@/components/status-badge/StatusBadge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableStatusRow } from '@/design-system/tables'
 import { DocumentChips } from '@/features/finance/shared/DocumentChips'

@@ -1,6 +1,6 @@
 'use client'
 
-import { useScrollbarBelowHeader } from '@/hooks/useFitToViewport'
+import { SPACED_FOOTER_RESERVE, useFitToViewport } from '@/hooks/useFitToViewport'
 import React from 'react'
 import { Table, TABLE_STATUS_VIEWPORT, TableBody, TableCell, TableHead, TableHeader, TableRow, TableStatusRow } from '@/design-system/tables'
 import type { WarehouseEntryKind, WarehouseInventoryReport, WarehouseInventoryRow } from '@/services/api/warehouseInventory.api'
@@ -51,7 +51,7 @@ interface WarehouseInventoryTableProps {
 
 /** One row per internal SKU: its stock in every place, what is on its way, and the pipeline at landed cost. */
 export const WarehouseInventoryTable: React.FC<WarehouseInventoryTableProps> = ({ report, isLoading, isError, onOpenSamples, onOpenEntries }) => {
-  const scroll = useScrollbarBelowHeader<HTMLDivElement>()
+  const scroll = useFitToViewport<HTMLDivElement>(SPACED_FOOTER_RESERVE)
   // The frozen SKU column: drag the handle on its right edge to widen or narrow it
   const { frozen, resize: frozenBlock } = useFrozenColumns(FROZEN_WIDTHS, 'warehouse-inventory-frozen-width')
   const columns = IDENTITY_COLUMNS + FIGURE_COLUMNS.length

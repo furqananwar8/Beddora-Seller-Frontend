@@ -18,6 +18,7 @@ import { InventoryItemStatus, ProductInventoryItem } from '@/services/api/invent
 import { AllocationHistoryModal } from './AllocationHistoryModal'
 import { formatNumber } from '@/utils/format'
 import { cn } from '@/utils/cn'
+import { PAGED_TABLE_RESERVE, useFitToViewport } from '@/hooks/useFitToViewport'
 import { InventoryBulkEdit } from './useInventoryBulkEdit'
 
 export interface ProductInventoryTableProps {
@@ -114,6 +115,7 @@ export const ProductInventoryTable = ({
   const [view, setView] = useState<ViewState>(INITIAL_VIEW)
   const [historyFor, setHistoryFor] = useState<{ id: string; sku: string } | null>(null)
   const { edit, setDraftField, save } = bulkEdit
+  const fit = useFitToViewport<HTMLDivElement>(PAGED_TABLE_RESERVE)
 
   useEffect(() => setView((prev) => ({ ...prev, currentPage: 1 })), [searchTerm])
 
@@ -217,7 +219,7 @@ export const ProductInventoryTable = ({
         )}
 
         {/* Scroll container: body scrolls, header stays put */}
-        <div className="w-full h-[500px] max-h-[calc(100vh-280px)] min-h-[400px] overflow-y-auto overflow-x-auto border border-border rounded-lg shadow-sm flex flex-col">
+        <div ref={fit.ref} style={fit.style} className="w-full min-h-[320px] overflow-y-auto overflow-x-auto border border-border rounded-lg shadow-sm flex flex-col">
           <Table className={cn('min-w-full border-separate border-spacing-0', isTableEmpty && 'h-full flex-1')}>
             <TableHeader className="sticky top-0 z-20 bg-surface shadow-sm">
               <TableRow className="bg-surface h-12">

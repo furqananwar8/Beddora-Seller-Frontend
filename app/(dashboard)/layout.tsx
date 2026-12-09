@@ -33,7 +33,17 @@ const FIT_BELOW_HEADER_ROUTES = [
   '/dashboard/finance/payment-process',
 ]
 // Same, but only the list itself: its new/edit pages are long forms that must keep scrolling
-const FIT_BELOW_HEADER_EXACT = ['/dashboard/finance/payment-request', '/dashboard/finance/partner-aging', '/dashboard/finance/cashflow-planning']
+const FIT_BELOW_HEADER_EXACT = [
+  '/dashboard/finance/payment-request',
+  '/dashboard/finance/partner-aging',
+  '/dashboard/finance/cashflow-planning',
+  '/dashboard/inventory/shipments',
+  '/dashboard/inventory/adjustments',
+  '/dashboard/inventory/warehouse-inventory',
+  '/dashboard/inventory/samples',
+  '/dashboard/inventory/inventory-aging',
+  '/dashboard/inventory/planner',
+]
 
 export interface NavItem {
   label: string

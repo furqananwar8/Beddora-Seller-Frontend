@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useAppDispatch } from '@/store/hooks'
 import { useAppAbility } from '@/hooks/useAppAbility'
+import { PAGE_BOTTOM_RESERVE, useFitToViewport } from '@/hooks/useFitToViewport'
 import { useScanItems } from '@/features/barcode/session/useScanItems'
 import { addNotification } from '@/store/ui.slice'
 import { Container } from '@/components/layout'
@@ -494,6 +495,7 @@ export const ShipmentsScreen: React.FC = () => {
   /** The shipment whose bills of lading are open (its own modal, beside the step dialogs). */
   const [bolShipmentId, setBolShipmentId] = useState<string | null>(null)
   const rewindTarget = dialog?.type === 'rewind' ? byId(dialog.id) : null
+  const fit = useFitToViewport<HTMLDivElement>(PAGE_BOTTOM_RESERVE)
 
   return (
     <LabelFormatProvider value={labelFormats}>
@@ -653,8 +655,8 @@ export const ShipmentsScreen: React.FC = () => {
 
       {/* Table */}
       <div className="overflow-hidden rounded-lg border border-border bg-surface">
-        <div className="overflow-x-auto">
-          <Table>
+        <div ref={fit.ref} style={fit.style} className="overflow-auto">
+          <Table wrapperClassName="overflow-visible">
             <TableHeader>
               <TableRow>
                 <TableHead className="w-10" />
