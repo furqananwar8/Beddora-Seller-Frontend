@@ -81,7 +81,7 @@ export const WarehouseInventoryTable: React.FC<WarehouseInventoryTableProps> = (
               {/* sticky-corner (globals.css) lifts it above the other header cells, which slide under it */}
               <TableHead className={cn(STICKY, 'sticky-corner text-center')} style={skuStyle}>
                 SKU
-                <ColumnResizeHandle resize={skuColumn} column="SKU" />
+                <ColumnResizeHandle resize={skuColumn} column="SKU" prominent />
               </TableHead>
               <TableHead className="min-w-[8rem] text-center">ASIN</TableHead>
               <TableHead className="min-w-[8rem] text-center">UPC</TableHead>
