@@ -54,18 +54,14 @@ const CELL = 'px-4 py-3 text-center align-middle text-sm'
 const MUTED = <span className="text-text-muted">—</span>
 
 const SKU_LINK = 'block break-words font-mono text-xs hover:text-primary-600 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500'
-
-/** Up to this many hidden SKUs expand in place; more open a modal listing every one. */
 const INLINE_MORE_MAX = 2
 
 const warehouseHref = (sku: string) => `/dashboard/inventory/warehouse-inventory?${new URLSearchParams({ search: sku })}`
 
-/** The first internal SKU with a "+N more" button: expands the cell for a few, opens a modal for many. */
+/** The first internal SKU with a "+N more" button that opens a modal with all of them. */
 const MappedSkus: React.FC<{ skus: SkuQuantity[]; title: string }> = ({ skus, title }) => {
-  const [expanded, setExpanded] = React.useState(false)
   const [listOpen, setListOpen] = React.useState(false)
   const hidden = skus.length - 1
-  const inline = hidden <= INLINE_MORE_MAX
   const link = (item: SkuQuantity) => (
     <a key={item.sku} href={warehouseHref(item.sku)} target="_blank" rel="noopener noreferrer" className={cn(SKU_LINK, 'text-text-muted')} title={title}>
       {skuQty(item)}
@@ -74,10 +70,9 @@ const MappedSkus: React.FC<{ skus: SkuQuantity[]; title: string }> = ({ skus, ti
   return (
     <>
       {link(skus[0])}
-      {expanded && skus.slice(1).map(link)}
       {hidden > 0 && (
-        <button type="button" className="text-[11px] text-primary-600 hover:underline" onClick={() => (inline ? setExpanded((on) => !on) : setListOpen(true))}>
-          {inline && expanded ? 'Show less' : `+${hidden} more`}
+        <button type="button" className="block w-full text-center text-[11px] text-primary-600 hover:underline" onClick={() => setListOpen(true)}>
+          {`+${hidden} more`}
         </button>
       )}
       <Modal isOpen={listOpen} onClose={() => setListOpen(false)} title="Mapped SKUs" size="sm" closeOnBackdropClick closeOnEscape>
