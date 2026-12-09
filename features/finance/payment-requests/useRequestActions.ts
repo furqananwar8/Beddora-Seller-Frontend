@@ -33,10 +33,10 @@ export function useRequestActions() {
   )
 
   const reject = useCallback(
-    async (id: number, reason: string) => {
+    async (id: number, reason: string, afterApproval = false) => {
       try {
-        await rejectMutation({ id, reason }).unwrap()
-        success(`${formatRequestNo(id)} rejected`)
+        await rejectMutation({ id, reason, afterApproval }).unwrap()
+        success(afterApproval ? `${formatRequestNo(id)} rejected and sent back to its requester` : `${formatRequestNo(id)} rejected`)
         return true
       } catch (error) {
         failure(error, 'Could not reject the request')

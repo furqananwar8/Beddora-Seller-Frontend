@@ -7,7 +7,8 @@ import { PLATFORM_META, PLATFORMS } from '../shared/platformMeta'
 
 interface PlatformRadioProps {
   id: string
-  value: ProductPlatform
+  /** Empty = none picked (an optional brand). */
+  value: ProductPlatform | ''
   onChange: (value: ProductPlatform) => void
   disabled?: boolean
 }

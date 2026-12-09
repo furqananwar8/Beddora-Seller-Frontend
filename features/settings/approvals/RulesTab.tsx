@@ -228,7 +228,7 @@ const RuleEditor: React.FC<EditorProps> = ({ guard, rule, lookups, readOnly, slo
                   <p className="text-xs text-slate-500">The PO&apos;s brand picks the list: only the people in that brand&apos;s list are asked and notified.</p>
                   {(['ECOMMERCE', 'RETAIL'] as const).map((platform) => (
                     <div key={platform} className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                      <span className="w-36 shrink-0 text-[13px] font-semibold text-slate-700">{PLATFORM_NAME[platform]} POs ask</span>
+                      <span className="w-36 shrink-0 text-[13px] font-semibold text-slate-700">{PLATFORM_NAME[platform]} brand asks</span>
                       {!readOnly && <AddPicker label="+ Add person or department head" options={pickOptions(index, platform)} onAdd={(picked) => addMany(index, picked.map((option) => ({ ...option.assignee, platform }) as RuleAssignee))} empty="Everyone is already in this list." width="w-72" />}
                       {step.assignees.map((assignee, at) =>
                         platformOf(assignee) === platform ? (

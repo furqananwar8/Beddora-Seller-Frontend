@@ -151,6 +151,7 @@ const DetailBody: React.FC<DetailBodyProps> = ({ detail, onClose }) => {
   const actions = useRequestActions()
   const [note, setNote] = useState('')
   const [rejecting, setRejecting] = useState(false)
+  const [rejectingApproved, setRejectingApproved] = useState(false)
   const [changingExpense, setChangingExpense] = useState(false)
   const meta = REQUEST_STATUS_META[detail.status]
   const { can } = detail
@@ -245,7 +246,26 @@ const DetailBody: React.FC<DetailBodyProps> = ({ detail, onClose }) => {
         </section>
       )}
 
+      {can.rejectApproved && (
+        <div className="mt-4 flex justify-end">
+          <Button size="sm" variant="outline" className="text-danger-600" disabled={actions.busy} onClick={() => setRejectingApproved(true)}>
+            Reject
+          </Button>
+        </div>
+      )}
+
       <ChangeExpenseDialog detail={detail} open={changingExpense} onClose={() => setChangingExpense(false)} />
+      <RejectDialog
+        afterApproval
+        requestId={rejectingApproved ? detail.id : null}
+        submitting={actions.rejecting}
+        onConfirm={async (id, reason, afterApproval) => {
+          const done = await actions.reject(id, reason, afterApproval)
+          if (done) onClose()
+          return done
+        }}
+        onClose={() => setRejectingApproved(false)}
+      />
       <RejectDialog
         requestId={rejecting ? detail.id : null}
         submitting={actions.rejecting}

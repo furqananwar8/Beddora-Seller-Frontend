@@ -1,12 +1,11 @@
 'use client'
 
 import React from 'react'
-import { Select } from '@/design-system/inputs'
-import { PLATFORMS } from '@/features/procurement/purchase-orders/PoDetailsSections'
+import type { ProductPlatform } from '@/services/api/procurement.api'
+import { PlatformRadio } from '@/features/procurement/products/PlatformRadio'
 import { FormField } from '../shared/FormField'
-import { SelectShell } from '../shared/SelectShell'
 
-interface BrandFieldProps extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'onChange'> {
+interface BrandFieldProps {
   id: string
   value: string
   onChange: (value: string) => void
@@ -17,20 +16,9 @@ interface BrandFieldProps extends Omit<React.SelectHTMLAttributes<HTMLSelectElem
   required?: boolean
 }
 
-/** The brand a payment is for: picked by hand, or read-only when the PO / purchase invoice it pays decides it. Shared by the single and batch forms. */
-export const BrandField: React.FC<BrandFieldProps> = ({ id, value, onChange, lockedBy = null, error, required = true, ...rest }) => (
-  <FormField label="Brand" htmlFor={id} required={required} error={error} hint={lockedBy ? `Set by ${lockedBy}` : undefined}>
-    <SelectShell>
-      <Select
-        {...rest}
-        id={id}
-        className="appearance-none rounded-lg pr-9"
-        options={[{ value: '', label: 'Select' }, ...PLATFORMS]}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        disabled={lockedBy !== null}
-        error={error}
-      />
-    </SelectShell>
+/** The brand a payment is for, on its own row as the product form's three brand buttons: picked by hand, or read-only when the PO / purchase invoice it pays decides it. Shared by the single and batch forms. */
+export const BrandField: React.FC<BrandFieldProps> = ({ id, value, onChange, lockedBy = null, error, required = true }) => (
+  <FormField label="Brand" htmlFor={id} required={required} error={error} hint={lockedBy ? `Set by ${lockedBy}` : undefined} className="col-span-full">
+    <PlatformRadio id={id} value={value as ProductPlatform | ''} onChange={onChange} disabled={lockedBy !== null} />
   </FormField>
 )

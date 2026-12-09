@@ -547,7 +547,7 @@ export interface PaymentRequestDetail {
   /** The approval chain of its latest submission (who approves, in which order); null when it never had one. */
   approval: PoApproval | null
   paymentDocument: { id: number; status: DocStatus; currency: string; amount: number; paidAmount: number; balance: number } | null
-  can: { edit: boolean; submit: boolean; withdraw: boolean; decide: boolean; changeExpense: boolean }
+  can: { edit: boolean; submit: boolean; withdraw: boolean; decide: boolean; /** Named on the approval rule as able to reject after approval, and nothing is paid on it yet. */ rejectApproved: boolean; changeExpense: boolean }
 }
 
 export interface PaymentRequestLine {
@@ -1024,10 +1024,11 @@ export const financeApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       invalidatesTags: ['FinanceRequests', 'FinanceProcess'],
     }),
-    rejectPaymentRequest: b.mutation<PaymentRequestDetail, { id: number; reason: string }>({
-      query: ({ id, reason }) => ({ url: `/finance/payment-requests/${id}/reject`, method: 'POST', body: { reason } }),
+    rejectPaymentRequest: b.mutation<PaymentRequestDetail, { id: number; reason: string; afterApproval?: boolean }>({
+      query: ({ id, reason, afterApproval }) => ({ url: `/finance/payment-requests/${id}/${afterApproval ? 'reject-approved' : 'reject'}`, method: 'POST', body: { reason } }),
       transformResponse: unwrap,
-      invalidatesTags: ['FinanceRequests'],
+      // Rejecting an approved request withdraws its payment document too
+      invalidatesTags: ['FinanceRequests', 'FinanceProcess'],
     }),
 
     /* cashflow planning */
