@@ -114,12 +114,18 @@ const LineMapping: React.FC<{ line: ChannelOrderListItem['lines'][number] }> = (
   return mapped.length ? <MappedSkus line={line} /> : <span className="block text-[11px] italic text-text-muted">No mapped SKU</span>
 }
 
-const SkuMappings: React.FC<{ lines: ChannelOrderListItem['lines']; manual: boolean }> = ({ lines, manual }) =>
+/** Each mapping sits at the top of a block as tall as its line in the SKU column (an invisible copy of that line sizes it), so the two columns line up. */
+const SkuMappings: React.FC<{ lines: ChannelOrderListItem['lines']; channel: string; manual: boolean }> = ({ lines, channel, manual }) =>
   lines.length && !manual ? (
-    <span className="mx-auto block min-w-[10rem] max-w-[14rem] space-y-2">
+    <span className="mx-auto block space-y-2">
       {lines.map((line) => (
-        <span key={line.lineNumber} className="block">
-          <LineMapping line={line} />
+        <span key={line.lineNumber} className="relative block">
+          <span aria-hidden inert className="invisible block w-[12rem] max-w-none pointer-events-none">
+            <LineSkus line={line} channel={channel} manual={false} />
+          </span>
+          <span className="absolute inset-x-0 top-0 block">
+            <LineMapping line={line} />
+          </span>
         </span>
       ))}
     </span>
@@ -352,7 +358,7 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
                 <Skus lines={row.lines} channel={row.channel} manual={row.origin === 'MANUAL'} />
               </td>
               <td className={CELL}>
-                <SkuMappings lines={row.lines} manual={row.origin === 'MANUAL'} />
+                <SkuMappings lines={row.lines} channel={row.channel} manual={row.origin === 'MANUAL'} />
               </td>
               {/* every SKU's units, as the SKU column shows only the first */}
               <td className={`${CELL} tabular-nums`}>{row.lines.reduce((sum, line) => sum + line.quantity, 0)}</td>
