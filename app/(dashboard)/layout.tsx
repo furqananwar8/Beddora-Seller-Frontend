@@ -65,6 +65,7 @@ export default function DashboardLayout({
   const canOpenMonitor = Boolean(monitorAccess?.allowed)
   const { data: liveViewAccess } = useGetLiveViewAccessQuery()
   const canOpenLiveView = Boolean(liveViewAccess?.allowed)
+  const canOpenPmDashboard = ability.can('read', pmViewSubject('dashboard'))
   const canOpenPmIncentive = ability.can('read', pmViewSubject('incentive'))
   const canOpenPmManagers = ability.can('read', pmViewSubject('managers'))
   const canOpenActivity = ability.can('write', 'settings:users')
@@ -108,6 +109,13 @@ export default function DashboardLayout({
                 subject: 'profit:products',
                 action: 'read',
                 href: '/dashboard/profit/products',
+              },
+              {
+                label: 'PM Dashboard',
+                subject: 'profit:pm-incentive',
+                allow: canOpenPmDashboard,
+                action: 'read',
+                href: '/dashboard/profit/pm-dashboard',
               },
               {
                 label: 'PM Incentive',

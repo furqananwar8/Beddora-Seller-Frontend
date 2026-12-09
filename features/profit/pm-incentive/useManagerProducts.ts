@@ -22,7 +22,7 @@ export interface ManagerSales {
 
 export const EMPTY_SALES: ManagerSales = { salesUsd: 0, adSpendUsd: 0, acosPct: 0, tacosPct: 0, activeSkus: 0 }
 
-interface DayRange {
+export interface DayRange {
   startDate: string
   endDate: string
 }
@@ -40,18 +40,18 @@ export const monthRange = (month: MonthValue): DayRange => {
  * Amazon products from the profit-by-product report the Products page uses: one row per seller SKU,
  * in USD across every marketplace, for the account picked on the profit pages.
  */
-function useAmazonProducts(range: DayRange, skip = false) {
+export function useAmazonProducts(range: DayRange, marketplaces: string[] = ALL_MARKETPLACES, skip = false) {
   const accountFilter = useAppSelector((state) => state.profit.filters.accountId)
   const { data: accounts } = useGetAccountsQuery()
   const accountId = accountFilter || accounts?.[0]?.id
   const { data = [], isFetching, isError } = useGetProfitByProductQuery(
-    { accountId, marketplaces: ALL_MARKETPLACES, currency: 'USD', groupBy: 'none', ...range },
+    { accountId, marketplaces, currency: 'USD', groupBy: 'none', ...range },
     { skip: skip || !accountId },
   )
   return { rows: data, isFetching, isError }
 }
 
-function salesOf(rows: ProductProfitBreakdown[]): ManagerSales {
+export function salesOf(rows: ProductProfitBreakdown[]): ManagerSales {
   if (!rows.length) return EMPTY_SALES
   const salesUsd = rows.reduce((sum, row) => sum + row.salesRevenue, 0)
   const adSpendUsd = rows.reduce((sum, row) => sum + Math.abs(row.advertisingCost), 0)
