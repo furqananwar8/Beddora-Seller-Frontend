@@ -18,7 +18,7 @@ const LINE_TONE: Record<LineStatus, { label: string; tone: StatusTone }> = {
 
 /** What will be written, order by order: ship-to, and every line with the internal SKU it is bound to. */
 export const ImportReview: React.FC<{ orders: ImportOrder[] }> = ({ orders }) => (
-  <div className="space-y-3">
+  <div className="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
     {orders.map((order, index) => {
       const badge = ORDER_TONE[order.status]
       return (
