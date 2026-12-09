@@ -13,7 +13,7 @@ const LINE_TONE: Record<LineStatus, { label: string; tone: StatusTone }> = {
   missing: { label: 'Missing', tone: 'danger' },
   'unknown-internal': { label: 'Not in catalogue', tone: 'warning' },
   'qty-mismatch': { label: 'Qty differs', tone: 'warning' },
-  unmapped: { label: 'Not mapped', tone: 'danger' },
+  unmapped: { label: 'Map later', tone: 'warning' },
 }
 
 /** What will be written, order by order: ship-to, and every line with the internal SKU it is bound to. */
@@ -64,6 +64,7 @@ export const ImportReview: React.FC<{ orders: ImportOrder[] }> = ({ orders }) =>
             </table>
           </div>
           {order.reasons.length > 0 && <p className="border-t border-border px-3 py-1.5 text-xs text-danger-700">{order.reasons.join(' · ')}</p>}
+          {order.warnings?.length > 0 && <p className="border-t border-border px-3 py-1.5 text-xs text-warning-700">{order.warnings.join(' · ')}</p>}
         </article>
       )
     })}
