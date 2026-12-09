@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import { Modal } from '@/design-system/modals'
 import { Spinner } from '@/design-system/loaders'
+import { isSpreadsheet, SpreadsheetPreview } from './SpreadsheetPreview'
 
 export interface PreviewTarget {
   name: string
@@ -73,12 +74,13 @@ function useTargetUrl(target: PreviewTarget | null) {
   return { url, loading, failed }
 }
 
-/** Preview of an image or PDF (other types show their details) with caller supplied actions. */
+/** Preview of an image, PDF or Excel sheet (other types show their details) with caller supplied actions. */
 export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({ target, onClose, footer, caption, header, size = 'xl' }) => {
   const { url, loading, failed } = useTargetUrl(target)
   // Browsers cannot draw HEIC/HEIF, so those fall through to the details view
   const isImage = target?.mimeType.startsWith('image/') && !/heic|heif/.test(target.mimeType)
   const isPdf = target?.mimeType === 'application/pdf'
+  const isSheet = !!target && isSpreadsheet(target.name, target.mimeType)
 
   return (
     <Modal isOpen={!!target} onClose={onClose} title={target?.name} size={size}>
@@ -91,7 +93,8 @@ export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({ target, on
             {failed && <p className="px-4 text-center text-sm text-danger-600">Could not load the file.</p>}
             {url && isImage && <img src={url} alt={target.name} className="max-h-full max-w-full object-contain" />}
             {url && isPdf && <iframe src={url} title={target.name} className="h-full w-full" />}
-            {url && !isImage && !isPdf && (
+            {url && isSheet && <SpreadsheetPreview url={url} />}
+            {url && !isImage && !isPdf && !isSheet && (
               <div className="px-4 text-center">
                 <p className="break-all text-sm font-semibold text-text-primary">{target.name}</p>
                 <p className="mt-1 text-xs text-text-muted">

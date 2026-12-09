@@ -753,6 +753,12 @@ export const PaymentRequestFormScreen: React.FC = () => {
         />
         <FxConversionNote currency={currency} amount={total} stored={detail && detail.currency === currency ? detail : null} />
 
+        {purchaseInvoice && purchaseInvoice.documents.length > 0 && (
+          <Section title="Purchase invoice documents">
+            <DocumentChips documents={purchaseInvoice.documents} />
+          </Section>
+        )}
+
         <Section title="Upload documents">
           {existingDocuments.length > 0 && (
             <div className="mb-3">

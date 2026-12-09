@@ -273,6 +273,8 @@ export interface PurchaseInvoiceForPayment {
   leftToRequest: number
   /** Why a payment request cannot pay it now; null when it can. */
   blockedReason: string | null
+  /** Files on the invoice (its own and those carried from its PO's requests). */
+  documents: FinanceDocument[]
 }
 
 /** An earlier request paying a purchase order, directly or through one of its invoices. */
@@ -484,6 +486,8 @@ export interface PaymentRequestDetail {
   invoiceNo: string | null
   /** Set when the invoice number matched one of our purchase invoices. */
   purchaseInvoiceId: number | null
+  /** Files on that purchase invoice. */
+  purchaseInvoiceDocuments: FinanceDocument[]
   purchaseOrder: PoRef | null
   /** The PO this request pays: its own, or the one its purchase invoice belongs to. */
   linkedPurchaseOrder: PoRef | null

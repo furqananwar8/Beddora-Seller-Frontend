@@ -129,6 +129,11 @@ const Summary: React.FC<{ detail: PaymentRequestDetail }> = ({ detail }) => (
     <Row label="Documents">
       <DocumentChips documents={detail.documents} />
     </Row>
+    {detail.purchaseInvoiceDocuments.length > 0 && (
+      <Row label="Purchase invoice documents">
+        <DocumentChips documents={detail.purchaseInvoiceDocuments} />
+      </Row>
+    )}
   </dl>
 )
 
