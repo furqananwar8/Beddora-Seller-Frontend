@@ -426,6 +426,8 @@ export interface ChannelOrderBooking {
 }
 
 export interface ChannelOrderListItem extends ChannelOrderRef {
+  /** The carrier the order was placed with (from its slip); shown until a booking or the channel's own shipment replaces it. */
+  carrier?: string | null
   channelLabel: string
   marketLabel: string
   /** ISO country of the market, for its flag. */

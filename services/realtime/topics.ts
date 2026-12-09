@@ -20,7 +20,7 @@ export const REALTIME_TOPICS: Record<string, TagType[]> = {
   'shipping.manual-orders': ['ShippingManualOrderImports', 'ShippingChannelOrders'],
   'shipping.overview': ['ShippingShipments', 'ShippingChannelOrders'],
   /** SKU bindings were saved: the bulk booking screen re-reads its orders so "SKU not mapped" clears itself. */
-  'inventory.sku-mapping': [],
+  'inventory.sku-mapping': ['ShippingChannelOrders', 'ShippingManualOrderImports'],
   /** A saved address, warehouse or the company name / phone changed (one event, whatever the field): ship-from options re-read, so a screen's "can't ship from here yet" clears itself. */
   'shipping.ship-from': ['ShipFromAddresses', 'Warehouses', 'CompanyDetails'],
   'finance.partner': ['FinancePartners', 'ProcurementPriceAnalysis'],

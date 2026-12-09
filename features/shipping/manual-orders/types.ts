@@ -37,6 +37,7 @@ export interface ImportOrder {
   lines: ImportLine[]
   status: OrderStatus
   reasons: string[]
+  warnings: string[]
 }
 
 export interface ManualOrderImport {
@@ -47,7 +48,7 @@ export interface ManualOrderImport {
   mappingUploaded: boolean
   files: ImportFile[]
   orders: ImportOrder[]
-  summary: { total: number; ready: number; blocked: number; duplicate: number }
+  summary: { total: number; ready: number; blocked: number; duplicate: number; unmapped: number }
   result: { created: number; skipped: number; bound: number } | null
   error: string | null
   createdAt: string

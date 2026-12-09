@@ -37,7 +37,7 @@ export const OrdersReadTable: React.FC<{ orders: ImportOrder[] }> = ({ orders })
           <th className="px-3 py-1.5 font-medium">Ship to</th>
           <th className="px-3 py-1.5 font-medium">City</th>
           <th className="px-3 py-1.5 font-medium">Items</th>
-          <th className="px-3 py-1.5 font-medium">Method</th>
+          <th className="px-3 py-1.5 font-medium">Carrier</th>
         </tr>
       </thead>
       <tbody>

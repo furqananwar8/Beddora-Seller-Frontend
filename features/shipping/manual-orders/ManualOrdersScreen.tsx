@@ -154,10 +154,10 @@ export const ManualOrdersScreen: React.FC = () => {
 
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm text-text-secondary">
-                  {current.summary.total} orders · <strong className="text-success-700">{current.summary.ready} ready</strong> · {current.summary.blocked} blocked · {current.summary.duplicate} already imported
+                  {current.summary.total} orders · <strong className="text-success-700">{current.summary.ready} ready</strong> · {current.summary.unmapped} with SKUs to map later · {current.summary.blocked} blocked · {current.summary.duplicate} already imported
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {!current.needsMappingFile && current.summary.blocked > 0 && (
+                  {!current.needsMappingFile && current.summary.unmapped > 0 && (
                     <>
                       <Link href="/dashboard/inventory/sku-mapping" target="_blank" className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm">
                         Open SKU Mapping

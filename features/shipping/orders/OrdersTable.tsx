@@ -162,7 +162,7 @@ function trackingOf(row: ChannelOrderListItem): TrackingView | null {
     }
   }
   const shipped = row.tracking[0]
-  if (!shipped) return null
+  if (!shipped) return row.carrier ? { status: null, carrier: row.carrier, number: null, url: null, more: 0 } : null
   return {
     // the channel's own package status ("SHIPPED") only says the seller confirmed shipment, not where the parcel is:
     // the carrier's status comes from the server's tracking poll, the scans are read in the drawer
