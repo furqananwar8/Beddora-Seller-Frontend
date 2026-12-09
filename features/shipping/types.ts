@@ -369,6 +369,8 @@ export interface ChannelOrderLine {
   mappedSkus?: SkuQuantity[]
   /** The internal SKUs scanned out of that mapping for this order (the scanner picked one of several); empty otherwise. */
   scannedSkus?: SkuQuantity[]
+  /** When the mapping above was captured (scanning closed); null until then. */
+  mappingCapturedAt?: string | null
   /** Earlier SKUs of this line, oldest first: the seller changed the SKU on the channel while the order was still to book. */
   skuHistory?: LineSkuChange[]
 }
