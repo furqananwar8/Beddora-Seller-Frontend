@@ -63,7 +63,7 @@ const MappedSkus: React.FC<{ skus: SkuQuantity[]; title: string }> = ({ skus, ti
   const [listOpen, setListOpen] = React.useState(false)
   return (
     <>
-      <button type="button" className="text-[11px] text-primary-600 hover:underline" onClick={() => setListOpen(true)}>
+      <button type="button" className="text-xs text-blue-600 hover:underline" onClick={() => setListOpen(true)}>
         {`${skus.length} ${skus.length === 1 ? 'SKU' : 'SKUs'} · view`}
       </button>
       <Modal isOpen={listOpen} onClose={() => setListOpen(false)} title="Mapped SKUs" size="sm" closeOnBackdropClick closeOnEscape>
