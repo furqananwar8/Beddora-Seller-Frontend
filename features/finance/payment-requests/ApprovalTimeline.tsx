@@ -61,6 +61,10 @@ function toStep(event: TimelineEvent): Step {
       return { key: String(event.id), title: 'Submitted', sub: `by ${by} · ${when}`, glyph: '✓', tone: TONE.done }
     case 'APPROVED':
       return { key: String(event.id), title: 'Approved', sub: withNote(`by ${by} · ${when}`), glyph: '✓', tone: TONE.done }
+    case 'STEP_APPROVED': {
+      const step = typeof event.payload?.step === 'number' ? ` (step ${event.payload.step})` : ''
+      return { key: String(event.id), title: `Approved${step}`, sub: withNote(`by ${by} · ${when}`), glyph: '✓', tone: TONE.done }
+    }
     case 'REJECTED':
       return { key: String(event.id), title: 'Rejected', sub: withNote(`by ${by} · ${when}`), glyph: '✕', tone: TONE.danger }
     case 'WITHDRAWN':
