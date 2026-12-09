@@ -16,6 +16,7 @@ import { REQUEST_STATUS_META } from '../shared/statusMeta'
 import { ApprovalStepper } from '@/components/approval-stepper/ApprovalStepper'
 import { ApprovalTimeline } from './ApprovalTimeline'
 import { DocumentChips } from '../shared/DocumentChips'
+import { SourceDocuments } from '../shared/SourceDocuments'
 import { PURCHASE_INVOICES_URL } from '@/features/procurement/shared/poMeta'
 import { CONTAINER_ROUTES } from '@/features/procurement/containers/routes'
 import { ChangeExpenseDialog } from './ChangeExpenseDialog'
@@ -129,11 +130,15 @@ const Summary: React.FC<{ detail: PaymentRequestDetail }> = ({ detail }) => (
     <Row label="Documents">
       <DocumentChips documents={detail.documents} />
     </Row>
-    {detail.purchaseInvoiceDocuments.length > 0 && (
-      <Row label="Purchase invoice documents">
-        <DocumentChips documents={detail.purchaseInvoiceDocuments} />
-      </Row>
-    )}
+    <Row label="PO / invoice documents">
+      <SourceDocuments
+        purchaseOrderId={detail.linkedPurchaseOrder?.id}
+        purchaseInvoiceId={detail.purchaseInvoiceId ?? undefined}
+        forPurchaseOrder={detail.referenceType === 'PURCHASE_ORDER'}
+        excludeId={detail.id}
+        emptyText="None"
+      />
+    </Row>
   </dl>
 )
 

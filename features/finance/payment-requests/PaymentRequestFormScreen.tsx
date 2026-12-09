@@ -47,6 +47,7 @@ import { formatCurrencyAmount, formatRequestNo, toDateInputValue } from '../shar
 import { REQUEST_STATUS_META } from '../shared/statusMeta'
 import { useFinanceFeedback } from '../shared/useFinanceFeedback'
 import { DocumentChips } from '../shared/DocumentChips'
+import { SourceDocuments } from '../shared/SourceDocuments'
 import { PartnerChips, PartnerSelect, toPartnerOption, withPartnerDetail } from './PartnerSelect'
 import { PartnerPaymentInfo } from './PartnerPaymentInfo'
 import { PayablePoSelect } from './PayablePoSelect'
@@ -753,11 +754,13 @@ export const PaymentRequestFormScreen: React.FC = () => {
         />
         <FxConversionNote currency={currency} amount={total} stored={detail && detail.currency === currency ? detail : null} />
 
-        {purchaseInvoice && purchaseInvoice.documents.length > 0 && (
-          <Section title="Purchase invoice documents">
-            <DocumentChips documents={purchaseInvoice.documents} />
-          </Section>
-        )}
+        <SourceDocuments
+          purchaseOrderId={byPurchaseOrder ? purchaseOrder?.id : undefined}
+          purchaseInvoiceId={byPurchaseOrder ? undefined : purchaseInvoice?.id}
+          forPurchaseOrder={byPurchaseOrder}
+          excludeId={requestId ?? undefined}
+          className="space-y-3 rounded-lg border border-border bg-surface p-4"
+        />
 
         <Section title="Upload documents">
           {existingDocuments.length > 0 && (
