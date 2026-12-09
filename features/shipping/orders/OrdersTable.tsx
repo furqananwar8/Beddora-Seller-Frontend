@@ -58,25 +58,24 @@ const INLINE_MORE_MAX = 2
 
 const warehouseHref = (sku: string) => `/dashboard/inventory/warehouse-inventory?${new URLSearchParams({ search: sku })}`
 
-/** The first internal SKU with a "+N more" button that opens a modal with all of them. */
+/** The mapped internal SKUs as one "N SKUs · view" link: the modal lists them all, so a long mapping never makes the row taller. */
 const MappedSkus: React.FC<{ skus: SkuQuantity[]; title: string }> = ({ skus, title }) => {
   const [listOpen, setListOpen] = React.useState(false)
-  const hidden = skus.length - 1
-  const link = (item: SkuQuantity) => (
-    <a key={item.sku} href={warehouseHref(item.sku)} target="_blank" rel="noopener noreferrer" className={cn(SKU_LINK, 'text-text-muted')} title={title}>
-      {skuQty(item)}
-    </a>
-  )
   return (
     <>
-      {link(skus[0])}
-      {hidden > 0 && (
-        <button type="button" className="block w-full text-center text-[11px] text-primary-600 hover:underline" onClick={() => setListOpen(true)}>
-          {`+${hidden} more`}
-        </button>
-      )}
+      <button type="button" className="text-[11px] text-primary-600 hover:underline" onClick={() => setListOpen(true)}>
+        {`${skus.length} ${skus.length === 1 ? 'SKU' : 'SKUs'} · view`}
+      </button>
       <Modal isOpen={listOpen} onClose={() => setListOpen(false)} title="Mapped SKUs" size="sm" closeOnBackdropClick closeOnEscape>
-        <ul className="space-y-1 text-left">{skus.map((item) => <li key={item.sku}>{link(item)}</li>)}</ul>
+        <ul className="space-y-1 text-left">
+          {skus.map((item) => (
+            <li key={item.sku}>
+              <a href={warehouseHref(item.sku)} target="_blank" rel="noopener noreferrer" className={cn(SKU_LINK, 'text-text-muted')} title={title}>
+                {skuQty(item)}
+              </a>
+            </li>
+          ))}
+        </ul>
       </Modal>
     </>
   )
