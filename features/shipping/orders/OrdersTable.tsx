@@ -102,25 +102,38 @@ const LineSkus: React.FC<{ line: ChannelOrderListItem['lines'][number]; channel:
         </a>
       )}
       <SkuHistoryButton sku={line.sku} history={line.skuHistory} />
-      {!manual &&
-        (scanned.length ? (
-          <>
-            <span className="block text-[10px] font-semibold uppercase tracking-wide text-success-700">Scanned out</span>
-            {scanned.map((item) => (
-              <a key={item.sku} href={warehouseHref(item.sku)} target="_blank" rel="noopener noreferrer" className={cn(SKU_LINK, 'text-success-700')}>
-                {skuQty(item)}
-              </a>
-            ))}
-            <span className="block text-[11px] text-text-muted">Mapping was {mapped.map(skuQty).join(' · ')}</span>
-          </>
-        ) : mapped.length ? (
-          <MappedSkus skus={mapped} title="Open in warehouse inventory" />
-        ) : (
-          <span className="block text-[11px] italic text-text-muted">No mapped SKU</span>
-        ))}
+      {!manual && scanned.length > 0 && (
+        <>
+          {scanned.map((item) => (
+            <a key={item.sku} href={warehouseHref(item.sku)} target="_blank" rel="noopener noreferrer" className={cn(SKU_LINK, 'text-success-700')}>
+              {skuQty(item)}
+            </a>
+          ))}
+          <span className="block text-[10px] font-semibold uppercase tracking-wide text-success-700">Scanned out</span>
+        </>
+      )}
     </span>
   )
 }
+
+/** The mapping of a line (for a scanned one, as it was when scanning closed), in its own column. */
+const LineMapping: React.FC<{ line: ChannelOrderListItem['lines'][number] }> = ({ line }) => {
+  const mapped = line.mappedSkus ?? []
+  return mapped.length ? <MappedSkus skus={mapped} title="Open in warehouse inventory" /> : <span className="block text-[11px] italic text-text-muted">No mapped SKU</span>
+}
+
+const SkuMappings: React.FC<{ lines: ChannelOrderListItem['lines']; manual: boolean }> = ({ lines, manual }) =>
+  lines.length && !manual ? (
+    <span className="mx-auto block min-w-[10rem] max-w-[14rem] space-y-2">
+      {lines.map((line) => (
+        <span key={line.lineNumber} className="block">
+          <LineMapping line={line} />
+        </span>
+      ))}
+    </span>
+  ) : (
+    MUTED
+  )
 
 const Skus: React.FC<{ lines: ChannelOrderListItem['lines']; channel: string; manual: boolean }> = ({ lines, channel, manual }) =>
   lines.length ? (
@@ -277,6 +290,7 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
           <th className={HEAD}>Order</th>
           <th className={HEAD}>Order date</th>
           <th className={HEAD}>SKU</th>
+          <th className={HEAD}>SKU mapping</th>
           <th className={HEAD}>Qty</th>
           <th className={HEAD}>Fulfillment</th>
           <th className={HEAD}>Booked by</th>
@@ -326,6 +340,9 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
               <td className={`${CELL} whitespace-nowrap`}>{shortDateTime(row.orderDate)}</td>
               <td className={CELL}>
                 <Skus lines={row.lines} channel={row.channel} manual={row.origin === 'MANUAL'} />
+              </td>
+              <td className={CELL}>
+                <SkuMappings lines={row.lines} manual={row.origin === 'MANUAL'} />
               </td>
               {/* every SKU's units, as the SKU column shows only the first */}
               <td className={`${CELL} tabular-nums`}>{row.lines.reduce((sum, line) => sum + line.quantity, 0)}</td>
