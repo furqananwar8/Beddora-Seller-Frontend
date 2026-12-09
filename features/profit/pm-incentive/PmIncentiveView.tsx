@@ -14,20 +14,23 @@ import { ProductManagerDialog } from './managers/ProductManagerDialog'
 import { calculateIncentives, type CompanyMonth, type ManagerMonth, type RewardPicks } from './plan/incentiveCalculator'
 import { EMPTY_SALES, useManagerSales } from './useManagerProducts'
 
+/** Where the typed-in month inputs are kept; the PM Dashboard reads the same ones. */
+export const INCENTIVE_INPUTS_KEY = 'pm-incentive-inputs'
+
 /** What is typed in for one month, kept in this browser so a refresh does not lose it. */
-interface MonthInputs {
+export interface MonthInputs {
   company: CompanyMonth
   picks: RewardPicks
   metrics: Record<string, ManualMetrics>
 }
 
-const DEFAULT_INPUTS: MonthInputs = {
+export const DEFAULT_INPUTS: MonthInputs = {
   company: { pkrPerUsd: 280, marginPct: 13, gateOnMargin: true },
   picks: { winners: {}, ramadan: false },
   metrics: {},
 }
 
-const NO_METRICS: ManualMetrics = { categoryRank: 0 }
+export const NO_METRICS: ManualMetrics = { categoryRank: 0 }
 
 /** A button showing the month, opening the month picker; months after `max` (default: this month) cannot be picked. */
 export const MonthSelect: React.FC<{ value: MonthValue; onChange: (month: MonthValue) => void; max?: MonthValue }> = ({ value, onChange, max = currentMonth() }) => {
@@ -58,7 +61,7 @@ export const MonthSelect: React.FC<{ value: MonthValue; onChange: (month: MonthV
 /** Profit > PM Incentive: one product manager's incentive for the month, worked out from the SKUs they manage. */
 export const PmIncentiveView: React.FC = () => {
   const [month, setMonth] = useState<MonthValue>(currentMonth)
-  const [inputsByMonth, setInputsByMonth] = useLocalStorage<Record<MonthValue, MonthInputs>>('pm-incentive-inputs', {})
+  const [inputsByMonth, setInputsByMonth] = useLocalStorage<Record<MonthValue, MonthInputs>>(INCENTIVE_INPUTS_KEY, {})
   const inputs = inputsByMonth[month] ?? DEFAULT_INPUTS
   const [selectedId, setSelectedId] = useState('')
   const [dialog, setDialog] = useState<{ manager: ProductManager | null } | null>(null)
