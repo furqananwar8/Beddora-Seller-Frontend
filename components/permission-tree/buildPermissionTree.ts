@@ -13,7 +13,7 @@ export interface PermissionRow {
  * Screens whose write permission is its own "Edit" box nested under the screen's box (`page.subpage`), like Purchase Orders > Edit,
  * so an account that can only view shows an empty Edit instead of a half-ticked screen.
  */
-const EDIT_NESTED = new Set(['finance.payment-request'])
+const EDIT_NESTED = new Set(['finance.payment-request', 'finance.payment-process', 'containers.containers'])
 
 /**
  * Screens whose permissions are granted outside the Users dialog (by SQL), so the dialog does not list them. A user's saved
