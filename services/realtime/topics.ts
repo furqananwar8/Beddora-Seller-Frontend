@@ -16,6 +16,8 @@ export const REALTIME_TOPICS: Record<string, TagType[]> = {
   /** A background booking finished (or failed); `useBookingJob` toasts it and hands over the shipment. */
   'shipping.booking': ['ShippingShipments', 'ShippingChannelOrders'],
   /** The FBM Dashboard's numbers moved (any user's booking, a void, tracking): it re-reads, so the cards update by themselves. */
+  /** A Manual Orders import moved to its next step (or failed): every open screen re-reads it, so leaving and coming back shows the same step. Created orders refresh the Orders list. */
+  'shipping.manual-orders': ['ShippingManualOrderImports', 'ShippingChannelOrders'],
   'shipping.overview': ['ShippingShipments', 'ShippingChannelOrders'],
   /** SKU bindings were saved: the bulk booking screen re-reads its orders so "SKU not mapped" clears itself. */
   'inventory.sku-mapping': [],
