@@ -110,7 +110,7 @@ const PmDashboard: React.FC<{ managerOptions: Option[] }> = ({ managerOptions })
           </FilterItem>
           <FilterItem>
             <FormField label="Month">
-              <MonthSelect value={draft.month} onChange={(next) => setDraft('month', next)} />
+              <MonthSelect fill value={draft.month} onChange={(next) => setDraft('month', next)} />
             </FormField>
           </FilterItem>
         </FilterBar>
@@ -141,7 +141,7 @@ const PmDashboard: React.FC<{ managerOptions: Option[] }> = ({ managerOptions })
 
       <div className="grid gap-4">
         <PmScorecardTable rows={shown} currency={currency} />
-        <PmProductsTable rows={data.products} managerNames={data.managerNames} currency={currency} />
+        <PmProductsTable rows={data.products} managers={data.managerInfo} currency={currency} />
       </div>
     </>
   )

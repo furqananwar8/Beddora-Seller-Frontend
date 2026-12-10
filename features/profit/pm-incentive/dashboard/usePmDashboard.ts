@@ -15,6 +15,17 @@ export const COUNTRY_OPTIONS = MARKETPLACES.map(({ id, name }) => ({ id, name })
 export const TACOS_LIMIT_PCT = INCENTIVE_PLAN.tacosTierMaxPct[INCENTIVE_PLAN.tacosTierMaxPct.length - 1]
 export const ACOS_LIMIT_PCT = INCENTIVE_PLAN.acosTierMaxPct[INCENTIVE_PLAN.acosTierMaxPct.length - 1]
 
+/** One colour per manager, in scorecard order: the Sales share chart and the manager avatars use the same one. */
+export const PM_COLORS = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6']
+
+/** What a manager's avatar and detail line show. */
+export interface ManagerInfo {
+  name: string
+  skus: number
+  shareOfSales: number
+  color: string
+}
+
 export interface MonthPoint {
   label: string
   sales: number
@@ -48,12 +59,12 @@ export function usePmDashboard(month: MonthValue, countryIds: string[], managerI
     () => trend?.map((point) => ({ label: monthLabel(point.month).split(' ')[0].slice(0, 3), sales: point.sales, netProfit: point.netProfit })),
     [trend],
   )
-  const managerNames = useMemo(() => new Map((scorecard ?? []).map((r) => [r.managerId, r.name])), [scorecard])
+  const managerInfo = useMemo(() => new Map<string, ManagerInfo>((scorecard ?? []).map((r, i) => [r.managerId, { name: r.name, skus: r.skus, shareOfSales: r.shareOfSales, color: PM_COLORS[i % PM_COLORS.length] }])), [scorecard])
 
   return {
     pmRows,
     products: products?.rows,
-    managerNames,
+    managerInfo,
     tiles,
     months,
     managers: useMemo(() => (scorecard ?? []).map((r) => ({ id: r.managerId, name: r.name })), [scorecard]),

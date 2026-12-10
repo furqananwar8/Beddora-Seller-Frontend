@@ -4,23 +4,15 @@ import React, { useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/design-system/cards'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow, TableStatusRow, TABLE_STATUS_VIEWPORT } from '@/design-system/tables'
 import { cn } from '@/utils/cn'
-import { marketplaceCode } from '@/utils/marketplaces'
 import { ProductIdentityCell } from '../../dashboard/ProductIdentityCell'
 import { formatAmount, formatMoney } from '../format'
-import { ACOS_LIMIT_PCT, TACOS_LIMIT_PCT, type PmRow } from './usePmDashboard'
+import { ACOS_LIMIT_PCT, TACOS_LIMIT_PCT, type ManagerInfo, type PmRow } from './usePmDashboard'
+import { DetailLink, ManagerList, SalesByMarketplaceModal, type MarketplaceSales } from './PmDashboardModals'
 import type { PmProduct } from './usePmDashboardStream'
 
 const num = 'text-center tabular-nums'
 const money = (value: number, currency: string) => new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(value)
 const percent = (value: number, digits = 2) => `${value.toFixed(digits)}%`
-/** `CA $1,200 · US $800`: what a figure is made of, one entry per marketplace. */
-const MarketplaceSplit: React.FC<{ parts: Array<{ marketplace: string; salesUsd: number }>; currency: string }> = ({ parts, currency }) =>
-  parts.length ? (
-    <div className="mt-0.5 flex flex-wrap justify-center gap-x-2 text-[11px] font-normal text-text-muted">
-      {parts.map((part) => <span key={part.marketplace}>{marketplaceCode(part.marketplace)} {formatMoney(part.salesUsd, currency)}</span>)}
-    </div>
-  ) : null
-
 const negative = (value: number) => (value < 0 ? 'text-danger-600' : undefined)
 
 type Tone = 'good' | 'near' | 'bad'
@@ -61,6 +53,7 @@ export interface ScorecardRow extends PmRow {
 export const PmScorecardTable: React.FC<{ rows?: ScorecardRow[]; currency: string }> = ({ rows: loaded, currency }) => {
   const rows = loaded ?? []
   const loading = !loaded
+  const [split, setSplit] = useState<{ title: string; parts: MarketplaceSales[] } | null>(null)
   const totalSales = rows.reduce((sum, r) => sum + r.sales.salesUsd, 0)
   const adSpend = rows.reduce((sum, r) => sum + r.sales.adSpendUsd, 0)
   const adSales = rows.reduce((sum, r) => sum + (r.sales.acosPct > 0 ? r.sales.adSpendUsd / (r.sales.acosPct / 100) : 0), 0)
@@ -86,7 +79,7 @@ export const PmScorecardTable: React.FC<{ rows?: ScorecardRow[]; currency: strin
             <TableRow key={r.manager.id}>
               <TableCell className="text-left font-semibold">{r.manager.name}</TableCell>
               <TableCell className={num}>{formatAmount(r.skus)}</TableCell>
-              <TableCell className={num}>{formatMoney(r.sales.salesUsd, currency)}<MarketplaceSplit parts={r.byMarketplace} currency={currency} /></TableCell>
+              <TableCell className={num}>{formatMoney(r.sales.salesUsd, currency)}{r.byMarketplace.length > 0 && <DetailLink onClick={() => setSplit({ title: `${r.manager.name} – sales by marketplace`, parts: r.byMarketplace })}>By marketplace</DetailLink>}</TableCell>
               <TableCell className={num}>{percent(r.shareOfSales, 1)}</TableCell>
               <TableCell><LimitBar value={r.sales.tacosPct} limit={TACOS_LIMIT_PCT} /></TableCell>
               <TableCell><LimitBar value={r.sales.acosPct} limit={ACOS_LIMIT_PCT} /></TableCell>
@@ -99,7 +92,7 @@ export const PmScorecardTable: React.FC<{ rows?: ScorecardRow[]; currency: strin
             <TableRow>
               <TableCell className="text-left">Total</TableCell>
               <TableCell className={num}>{formatAmount(rows.reduce((sum, r) => sum + r.skus, 0))}</TableCell>
-              <TableCell className={num}>{formatMoney(totalSales, currency)}<MarketplaceSplit parts={totalsByMarketplace} currency={currency} /></TableCell>
+              <TableCell className={num}>{formatMoney(totalSales, currency)}{totalsByMarketplace.length > 0 && <DetailLink onClick={() => setSplit({ title: 'All managers – sales by marketplace', parts: totalsByMarketplace })}>By marketplace</DetailLink>}</TableCell>
               <TableCell className={num}>100%</TableCell>
               <TableCell className={num}>{percent(pct(adSpend, totalSales), 1)}</TableCell>
               <TableCell className={num}>{percent(pct(adSpend, adSales), 1)}</TableCell>
@@ -108,21 +101,25 @@ export const PmScorecardTable: React.FC<{ rows?: ScorecardRow[]; currency: strin
           </TableFooter>
         )}
       </Table>
+      {split && <SalesByMarketplaceModal title={split.title} parts={split.parts} currency={currency} onClose={() => setSplit(null)} />}
     </SectionCard>
   )
 }
 
 const pctOf = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : 0)
 
-const ProductRowView: React.FC<{ product: PmProduct; managerNames: Map<string, string>; currency: string; isChild?: boolean; expanded?: boolean; onToggle?: () => void }> = ({ product, managerNames, currency, isChild, expanded, onToggle }) => {
+const ProductRowView: React.FC<{ product: PmProduct; managers: Map<string, ManagerInfo>; currency: string; isChild?: boolean; expanded?: boolean; onToggle?: () => void }> = ({ product, managers: managerInfo, currency, isChild, expanded, onToggle }) => {
   const afterStorage = product.netProfit - product.storage
-  const managers = product.managerIds.map((id) => managerNames.get(id)).filter(Boolean).join(', ')
+  // A parent's sales are its SKUs', each with its own manager: what each manager holds of this product, largest first
+  const soldBy = new Map<string, number>()
+  for (const leaf of product.children.length ? product.children : [product]) for (const id of leaf.managerIds) soldBy.set(id, (soldBy.get(id) ?? 0) + leaf.salesRevenue)
+  const managers = product.managerIds.flatMap((id) => (managerInfo.get(id) ? [{ ...managerInfo.get(id)!, salesUsd: soldBy.get(id) ?? 0 }] : [])).sort((a, b) => b.salesUsd - a.salesUsd)
   return (
     <TableRow className={cn(isChild && 'bg-secondary-50/40')}>
       <TableCell className="min-w-[280px] max-w-[360px] text-left">
         <ProductIdentityCell product={product} currency={currency} fullSku showUnitStats={false} isChild={isChild} isExpanded={expanded} onToggle={product.children.length ? onToggle : undefined} />
       </TableCell>
-      <TableCell className="text-center">{managers || '—'}</TableCell>
+      <TableCell className="text-center"><ManagerList people={managers} subject={product.sku} currency={currency} /></TableCell>
       <TableCell className={num}>{formatMoney(product.salesRevenue, currency)}</TableCell>
       <TableCell className={num}>{formatAmount(product.unitsSold)}</TableCell>
       <TableCell className={cn(num, negative(product.margin))}>{percent(product.margin)}</TableCell>
@@ -134,7 +131,7 @@ const ProductRowView: React.FC<{ product: PmProduct; managerNames: Map<string, s
 }
 
 /** Products parent-wise, as on the Profit dashboard: a parent row with its SKUs under it. `rows` is undefined until the section arrives. */
-export const PmProductsTable: React.FC<{ rows?: PmProduct[]; managerNames: Map<string, string>; currency: string }> = ({ rows, managerNames, currency }) => {
+export const PmProductsTable: React.FC<{ rows?: PmProduct[]; managers: Map<string, ManagerInfo>; currency: string }> = ({ rows, managers, currency }) => {
   const [open, setOpen] = useState<Set<string>>(new Set())
   const toggle = (key: string) => setOpen((previous) => { const next = new Set(previous); if (!next.delete(key)) next.add(key); return next })
   const loading = !rows
@@ -150,7 +147,7 @@ export const PmProductsTable: React.FC<{ rows?: PmProduct[]; managerNames: Map<s
             <TableHead className="text-center">Sales</TableHead>
             <TableHead className="text-center">Units</TableHead>
             <TableHead className="text-center">Margin</TableHead>
-            <TableHead className="text-center">Net profit after storage</TableHead>
+            <TableHead className="text-center"><span className="mx-auto block max-w-[6.5rem] whitespace-normal">Net profit after storage</span></TableHead>
             <TableHead className="text-center">TACOS</TableHead>
             <TableHead className="text-center">ACOS</TableHead>
           </TableRow>
@@ -162,8 +159,8 @@ export const PmProductsTable: React.FC<{ rows?: PmProduct[]; managerNames: Map<s
             const expanded = open.has(key)
             return (
               <React.Fragment key={key}>
-                <ProductRowView product={row} managerNames={managerNames} currency={currency} expanded={expanded} onToggle={() => toggle(key)} />
-                {expanded && row.children.map((child) => <ProductRowView key={`${key}/${child.sku}-${child.marketplace ?? ''}`} product={child} managerNames={managerNames} currency={currency} isChild />)}
+                <ProductRowView product={row} managers={managers} currency={currency} expanded={expanded} onToggle={() => toggle(key)} />
+                {expanded && row.children.map((child) => <ProductRowView key={`${key}/${child.sku}-${child.marketplace ?? ''}`} product={child} managers={managers} currency={currency} isChild />)}
               </React.Fragment>
             )
           })}

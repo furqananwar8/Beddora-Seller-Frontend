@@ -5,10 +5,9 @@ import { Bar, BarChart, Cell, LabelList, ReferenceLine, ResponsiveContainer, XAx
 import { Card, CardContent, CardHeader, CardTitle } from '@/design-system/cards'
 import { PieChart } from '@/design-system/charts'
 import { Spinner } from '@/design-system/loaders'
-import { TACOS_LIMIT_PCT, type MonthPoint, type PmRow } from './usePmDashboard'
+import { PM_COLORS, TACOS_LIMIT_PCT, type MonthPoint, type PmRow } from './usePmDashboard'
 
 const COLORS = { bar: '#818cf8', barNow: '#4f46e5', loss: '#dc2626', profit: '#16a34a', amber: '#f59e0b' }
-const PM_COLORS = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6']
 const CHART_HEIGHT = 240
 
 /** `139k` / `-22.9k`: the labels on the bars (the card title names the currency). */

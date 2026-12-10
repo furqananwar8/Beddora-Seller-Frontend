@@ -33,17 +33,24 @@ export const DEFAULT_INPUTS: MonthInputs = {
 export const NO_METRICS: ManualMetrics = { categoryRank: 0 }
 
 /** A button showing the month, opening the month picker; months after `max` (default: this month) cannot be picked. */
-export const MonthSelect: React.FC<{ value: MonthValue; onChange: (month: MonthValue) => void; max?: MonthValue }> = ({ value, onChange, max = currentMonth() }) => {
+export const MonthSelect: React.FC<{ value: MonthValue; onChange: (month: MonthValue) => void; max?: MonthValue; /** Fills a filter box: the same width and height as the dropdowns beside it. */ fill?: boolean }> = ({ value, onChange, max = currentMonth(), fill }) => {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useDismiss(ref, () => setOpen(false))
   return (
     <div ref={ref} className="relative">
-      <Button type="button" size="sm" variant="outline" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        {monthLabel(value)}
-      </Button>
+      {fill ? (
+        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-text-primary hover:bg-surface-secondary focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-200">
+          <span className="truncate">{monthLabel(value)}</span>
+          <svg className={`h-4 w-4 text-text-muted transition-transform ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+        </button>
+      ) : (
+        <Button type="button" size="sm" variant="outline" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          {monthLabel(value)}
+        </Button>
+      )}
       {open && (
-        <div className="absolute right-0 z-20 mt-1 w-64 shadow-lg">
+        <div className={`absolute z-20 mt-1 w-64 shadow-lg ${fill ? 'left-0' : 'right-0'}`}>
           <MonthPicker
             value={value}
             max={max}
