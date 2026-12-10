@@ -32,6 +32,7 @@ import { emptyPoValues, formPathOf, fromDetail, fromDuplicate, fromRemaining, po
 import { PoOrderDetailsSection, PoSupplierSection } from './PoDetailsSections'
 import { Card, CardContent, CardHeader, CardTitle } from '@/design-system/cards/Card'
 import { PoBatchesPanel } from './PoBatchesPanel'
+import { PoForecastButton } from '../po-forecast/PoForecastButton'
 import { PoProductsSection } from './PoProductsSection'
 import { PoSamplesSection } from './PoSamplesSection'
 import { PoTimeline } from './PoTimeline'
@@ -190,6 +191,7 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
           {po && (
             // The other actions (packaging lists, purchase invoices, payment requests) are in the list's Actions menu
             <div className="flex items-center gap-4">
+              <PoForecastButton purchaseOrderId={po.id} />
               <DownloadPoPdfButton purchaseOrderId={po.id} />
               <label className="flex items-center gap-2 text-sm font-medium text-text-primary">
                 <Switch

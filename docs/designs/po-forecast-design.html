@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PO Forecast design (Procurement > Purchase Orders)</title>
+<style>
+  @page { size: A4 landscape; margin: 10mm; }
+  :root { --text:#111827; --muted:#6b7280; --faint:#94a3b8; --border:#e5e7eb; --soft:#f8fafc; --ink:#111827;
+          --ok:#16a34a; --ok-bg:#dcfce7; --warn:#b45309; --warn-bg:#fef3c7; --bad:#dc2626; --bad-bg:#fee2e2; --info:#1d4ed8; --info-bg:#dbeafe; --neu-bg:#f1f5f9; --neu:#475569; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:11.5px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--text); background:#fff; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .page { page-break-after:always; height:187mm; overflow:hidden; }
+  .page:last-child { page-break-after:auto; }
+  .doc { font-size:10px; color:var(--faint); text-transform:uppercase; letter-spacing:.06em; margin-bottom:4px; display:flex; justify-content:space-between; }
+  .note { font-size:10.5px; color:var(--muted); border-left:3px solid var(--ink); padding:1px 0 1px 8px; margin:0 0 8px; }
+  .app { display:grid; grid-template-columns:150px 1fr; border:1px solid var(--border); border-radius:10px; overflow:hidden; height:calc(100% - 52px); }
+  .side { background:#fff; border-right:1px solid var(--border); padding:10px; font-size:11px; }
+  .brand { font-weight:800; font-size:14px; text-align:center; padding:4px 0 12px; letter-spacing:.02em; }
+  .nav { padding:6px 8px; border-radius:6px; color:var(--neu); margin-bottom:3px; }
+  .nav.on { background:var(--ink); color:#fff; }
+  .sub { padding:4px 8px 4px 22px; color:var(--muted); }
+  .sub.on { color:var(--ink); font-weight:700; }
+  .main { background:var(--soft); display:flex; flex-direction:column; min-width:0; }
+  .top { height:34px; background:#fff; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:flex-end; padding:0 14px; gap:10px; color:var(--muted); font-size:10.5px; }
+  .avatar { width:20px; height:20px; border-radius:50%; background:var(--ink); }
+  .content { padding:12px 14px; overflow:hidden; }
+  .head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  h1 { font-size:18px; margin:0; }
+  .btn { height:28px; padding:0 11px; border-radius:6px; border:1px solid var(--border); background:#fff; display:inline-flex; align-items:center; font-weight:500; font-size:10.5px; gap:5px; }
+  .btn.p { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .tabs { display:flex; gap:18px; border-bottom:1px solid var(--border); margin-bottom:10px; }
+  .tab { padding:5px 2px 7px; color:var(--muted); font-weight:500; }
+  .tab.on { color:var(--ink); border-bottom:2px solid var(--ink); font-weight:700; }
+  .bar { display:flex; gap:8px; align-items:center; margin-bottom:10px; }
+  .chip { border:1px solid var(--border); background:#fff; border-radius:6px; height:28px; padding:0 10px; display:inline-flex; align-items:center; gap:6px; font-size:10.5px; }
+  .chip::after { content:"▾"; color:var(--faint); font-size:9px; }
+  .chip.plain::after { content:none; }
+  .grid { display:grid; gap:10px; }
+  .card { background:#fff; border:1px solid var(--border); border-radius:8px; padding:10px 12px; min-width:0; }
+  .card h3 { margin:0 0 6px; font-size:11.5px; display:flex; justify-content:space-between; align-items:center; }
+  .card h3 small { font-weight:400; color:var(--faint); font-size:10px; }
+  .kpi { background:#fff; border:1px solid var(--border); border-radius:8px; padding:6px 12px; position:relative; }
+  .kpi.act { border-color:#f59e0b; box-shadow:0 0 0 1px #f59e0b inset; }
+  .kpi.bad { border-color:#fca5a5; }
+  .kpi span { font-size:10.5px; color:var(--muted); }
+  .kpi b { display:block; font-size:21px; font-weight:700; margin-top:1px; }
+  .kpi i { font-style:normal; font-size:10px; color:var(--faint); }
+  .kpi .go { position:absolute; right:10px; top:9px; font-size:10px; color:var(--info); font-weight:600; }
+  .up { color:var(--ok); font-weight:600; }
+  .pill { font-size:9.5px; font-weight:600; padding:2px 8px; border-radius:999px; display:inline-block; white-space:nowrap; }
+  .ok { background:var(--ok-bg); color:#166534; } .warn { background:var(--warn-bg); color:var(--warn); } .bad { background:var(--bad-bg); color:#991b1b; } .info { background:var(--info-bg); color:var(--info); } .neu { background:var(--neu-bg); color:var(--neu); }
+  table { width:100%; border-collapse:collapse; }
+  th { font-size:9px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:600; padding:6px; border-bottom:1px solid var(--border); text-align:center; }
+  td { padding:6px; border-bottom:1px solid var(--border); text-align:center; font-size:10.5px; }
+  tr:last-child td { border-bottom:0; }
+  td.l, th.l { text-align:left; }
+  .mono { font-family:ui-monospace,Consolas,monospace; font-size:10px; }
+  .muted { color:var(--muted); } .faint { color:var(--faint); }
+  .ch { display:inline-block; width:16px; height:16px; border-radius:4px; color:#fff; font-size:9px; font-weight:700; line-height:16px; text-align:center; }
+  .amz { background:#f59e0b; } .wm { background:#2563eb; } .tm { background:#ea580c; }
+  .hb { height:9px; border-radius:5px; background:var(--neu-bg); overflow:hidden; }
+  .hb u { display:block; height:100%; background:var(--ink); }
+  .row { display:flex; align-items:center; gap:8px; margin:6px 0; font-size:10.5px; }
+  .row .n { width:92px; } .row .v { width:48px; text-align:right; font-weight:600; } .row .hb { flex:1; }
+  .att { display:flex; align-items:center; gap:8px; padding:3px 0; border-bottom:1px solid var(--border); font-size:10.5px; }
+  .att:last-child { border:0; }
+  .att .dot { width:8px; height:8px; border-radius:50%; flex:none; }
+  .att .t { flex:1; min-width:0; } .att .t b { display:block; } .att .t span { color:var(--muted); font-size:10px; }
+  .link { color:var(--info); font-weight:600; font-size:10px; }
+  .legend { display:flex; gap:10px; font-size:9.5px; color:var(--muted); margin-top:4px; }
+  .legend s { text-decoration:none; display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:4px; }
+  h2 { font-size:15px; margin:0 0 6px; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  ul.t { margin:4px 0 0; padding-left:15px; } ul.t li { margin:3px 0; }
+  .spec td, .spec th { text-align:left; vertical-align:top; padding:5px 7px; font-size:10px; }
+  .tag { font-size:9px; font-weight:700; padding:1px 6px; border-radius:4px; white-space:nowrap; }
+  .have { background:var(--ok-bg); color:#166534; } .need { background:var(--warn-bg); color:var(--warn); }
+  .phone { width:150px; flex:none; border:2px solid var(--ink); border-radius:16px; padding:8px; background:var(--soft); }
+  .fgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:10px; align-items:end; }
+  .fgrid .w { grid-column:span 2; }
+  .fld label { display:block; font-size:10px; font-weight:500; margin-bottom:3px; color:var(--text); }
+  .ctl { height:34px; border:1px solid var(--border); border-radius:8px; background:#fff; padding:0 10px; display:flex; align-items:center; justify-content:space-between; font-size:10.5px; box-shadow:0 1px 2px rgba(0,0,0,.04); white-space:nowrap; overflow:hidden; }
+  .ctl.ph { color:var(--muted); }
+  .ctl.chg { border-color:var(--ink); box-shadow:0 0 0 1px var(--ink); }
+  .ctl svg { width:12px; height:12px; color:var(--muted); flex:none; margin-left:6px; }
+  .fact { display:flex; justify-content:flex-end; align-items:center; gap:8px; margin-top:8px; }
+  .hint { background:#fffbeb; color:#b45309; border-radius:999px; padding:3px 10px; font-size:10px; font-weight:500; }
+  .btn.dis { opacity:.45; }
+  .dots { font-size:14px; font-weight:700; letter-spacing:0; line-height:1; }
+  .big { font-size:19px; font-weight:700; margin:3px 0 2px; }
+
+  .panel{background:#fff;border:1px solid var(--border);border-radius:8px;padding:9px 12px;margin-bottom:8px}
+  .panel h3{margin:0 0 4px;font-size:12px}
+  .flow{display:flex;gap:6px;align-items:stretch;margin:6px 0}.flow div{flex:1;border:1px solid var(--border);border-radius:8px;padding:6px 8px;background:#fff;font-size:10px}
+  .flow div b{display:block;font-size:10.5px;margin-bottom:2px}.flow i{align-self:center;color:var(--faint);font-style:normal}
+  .flow div.new{border-color:#f59e0b;background:#fffbeb}
+  .callout{border:1px solid #fcd34d;background:#fffbeb;border-radius:6px;padding:5px 9px;font-size:10px;color:#92400e;margin:6px 0}
+  .dec{border-radius:8px;padding:8px 12px;margin-bottom:8px}.dec b{font-size:12.5px}.dec ul{margin:3px 0 0;padding-left:16px}
+  .dec.amber{background:var(--warn-bg);color:var(--warn)}.dec.red{background:var(--bad-bg);color:#991b1b}.dec.green{background:var(--ok-bg);color:#166534}
+  .sumbar{border:1.5px solid var(--ink);border-radius:8px;background:#fff;padding:8px 12px;display:flex;align-items:center;gap:14px;font-size:10.5px}
+  .sumbar b.t{font-size:11.5px}
+  .modal{border:1px solid var(--border);border-radius:12px;background:var(--soft);padding:10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.16)}
+  .mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.mh b{font-size:13px}
+  .seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;font-size:10px}
+  .seg span{padding:3px 11px;background:#fff;color:var(--muted)}.seg span.on{background:var(--ink);color:#fff}
+  .tl{display:grid;gap:8px}.tl div{border-left:3px solid var(--ink);padding:2px 8px;font-size:10px}.tl b{display:block;font-size:11px}
+  .eq{font-family:ui-monospace,Consolas,monospace;font-size:10px;background:var(--neu-bg);border-radius:6px;padding:4px 9px;display:inline-block}
+  .pos{color:var(--ok);font-weight:700}.neg{color:var(--bad);font-weight:700}
+  td.n,th.n{text-align:right}
+  .pl td{padding:2px 6px;font-size:10px}.modal .kpi{padding:3px 10px}.modal .kpi b{font-size:15px}.modal .dec{padding:5px 10px;margin-bottom:6px}.modal .card{padding:6px 10px}.modal td,.modal th{padding:3px 5px}.card.t td,.card.t th{padding:3px 5px}.pl tr.b td{font-weight:700;background:#f8fafc}
+  .appr{border:1px solid #fde68a;background:#fffbeb;border-radius:8px;padding:9px 12px}
+  .field label{display:block;font-size:9.5px;color:var(--muted);margin-bottom:2px}
+  .gridf{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .ctl2{height:26px;border:1px solid var(--border);border-radius:6px;background:#fff;padding:0 8px;display:flex;align-items:center;font-size:10px}
+  .ctl2.ro{background:var(--neu-bg);color:var(--neu)}
+  .num{display:inline-flex;width:15px;height:15px;border-radius:50%;background:var(--ink);color:#fff;font-size:9px;font-weight:700;align-items:center;justify-content:center;margin-right:5px}
+
+</style>
+</head>
+<body>
+
+<section class="page"><div class="doc"><span>Beddora · Procurement › Purchase Orders</span><span>1 / 7 · What it is and where it fits</span></div>
+  <div class="app"><aside class="side"><div class="brand">beddora</div><div class="nav">Dashboard</div><div class="nav on">Procurement</div>
+  <div class="sub on">Purchase Orders</div><div class="sub ">PO Forecast <span class="pill info" style="font-size:8px;padding:0 5px">NEW</span></div><div class="sub">Containers</div><div class="sub">Products</div>
+  <div class="nav">Shipping</div><div class="nav">Inventory</div><div class="nav">Finance</div></aside><div class="main"><div class="top"><span>User</span><div class="avatar"></div></div><div class="content">
+  <h1>PO Forecast: "if we approve this PO, when does the money come back?"</h1>
+  <p class="note">The prototype answers one question for every purchase order: <b>what does it cost, what will it earn, and when is the cash back?</b> It gives a plain verdict (Recommended / Review / Not recommended) so an approver can decide without a spreadsheet. This design puts that into our screens, with our layout and colours, and replaces every typed-in number with data we already hold.</p>
+  <div class="cols">
+    <div class="panel"><h3>The prototype's 4 tabs, and what they become here</h3>
+      <table class="spec"><tr><th>Prototype tab</th><th>In our system</th><th></th></tr>
+      <tr><td><b>Purchase Orders</b> (list, edit, approve)</td><td>Already built: the <b>Purchase Orders</b> list and PO form with the approval chain. Not re-built; we add a header button and a verdict column.</td><td><span class="tag have">REUSE</span></td></tr>
+      <tr><td><b>PO Forecast</b> (the one we need)</td><td>A <b>PO Forecast button</b> in the PO header opens the new <b>Procurement › PO Forecast</b> page (this PO, or compare every open PO).</td><td><span class="tag need">NEW</span></td></tr>
+      <tr><td><b>New SKU launch</b> (competitor price, expected sales)</td><td>A small <b>launch plan</b> on the PO product row, asked only for a product with no sales history.</td><td><span class="tag need">NEW</span></td></tr>
+      <tr><td><b>Settings</b> (policy + "comes automatically")</td><td>Only the 4 policy numbers become <b>Settings › PO Forecast</b>. The rest is read live from existing modules (page 6).</td><td><span class="tag need">NEW</span></td></tr></table></div>
+    <div class="panel"><h3>How the tabs work with each other</h3><ul class="t">
+      <li><b>Purchase Orders → Forecast:</b> every PO shows its verdict chip. The forecast is computed from the PO's own lines, dates, advance % and exchange rate.</li>
+      <li><b>New SKU launch → Forecast:</b> a product with no history has no sales speed. Its launch plan (price, expected sales) is what the forecast sells with. Missing plan = the forecast says so and does not guess.</li>
+      <li><b>Settings → Forecast:</b> target ROI, cash-back limit and new-SKU ramp decide the verdict colour. Changing them re-colours every PO.</li>
+      <li><b>Approved POs → every other PO:</b> approved POs are counted when checking that <b>company bank cash</b> stays above zero, so a PO is judged against the others.</li>
+      <li><b>Approval → snapshot:</b> on <i>Approve &amp; lock</i> the forecast is saved; the P&amp;L tab later shows "at approval vs now".</li></ul></div></div>
+  <div class="panel"><h3>The idea, step by step</h3>
+    <div class="flow"><div><b>1 · Pay</b>Advance % at approval; balance when goods ship; freight + duty at the port; Amazon inbound at receipt.</div><i>›</i>
+    <div><b>2 · Arrive</b>ARD (or ERD) → ship → port (container ETA when known) → on sale at Amazon.</div><i>›</i>
+    <div><b>3 · Sell</b>Oldest stock sells first at each SKU's speed × season. A new SKU ramps 40% → 70% → 100%.</div><i>›</i>
+    <div><b>4 · Get paid</b>Amazon pays about 14 days after each sale, net of returns, commission, FBA, marketing and storage.</div><i>›</i>
+    <div class="new"><b>5 · Cash back</b>The day this PO's running money turns positive. Profit and ROI come from the same run.</div></div></div>
+  <div class="callout"><b>Scope kept from the prototype:</b> Ecommerce (Beddora) brand, Canada destination, non-rejected POs. Retail and US POs show "Forecast covers Ecommerce · Canada" until extended. All figures in CAD; a USD PO is converted with <b>its own PO exchange rate</b>, not one global rate.</div></div></div></div></section>
+
+<section class="page"><div class="doc"><span>Beddora · Procurement › Purchase Orders</span><span>2 / 7 · On the PO form (where the approver sees it)</span></div>
+  <div class="app"><aside class="side"><div class="brand">beddora</div><div class="nav">Dashboard</div><div class="nav on">Procurement</div>
+  <div class="sub on">Purchase Orders</div><div class="sub ">PO Forecast <span class="pill info" style="font-size:8px;padding:0 5px">NEW</span></div><div class="sub">Containers</div><div class="sub">Products</div>
+  <div class="nav">Shipping</div><div class="nav">Inventory</div><div class="nav">Finance</div></aside><div class="main"><div class="top"><span>User</span><div class="avatar"></div></div><div class="content">
+  <div class="head" style="margin-bottom:4px"><h1>PO-1270 <span class="pill warn" style="font-size:10px">Awaiting approval</span></h1><span style="display:flex;gap:6px"><span class="btn p">PO Forecast <span class="pill warn" style="font-size:8px;padding:0 6px;margin-left:2px">Review</span></span><span class="btn">Back to list</span></span></div>
+  <p class="note">The PO form gets <b>one new button in the header</b>, next to Back to list. The user opens the PO, clicks <b>PO Forecast</b>, and lands on the PO Forecast page for this PO (pages 3 to 5). The PO form itself stays as it is.</p>
+  <div class="cols" style="grid-template-columns:1.35fr 1fr;align-items:start">
+  <div>
+    <div class="panel"><h3>Supplier &amp; order details <small class="faint" style="font-weight:400">(unchanged)</small></h3>
+      <div class="gridf"><div class="field"><label>Supplier</label><div class="ctl2">T.C Terrytex Limited</div></div><div class="field"><label>Platform</label><div class="ctl2">Ecommerce</div></div><div class="field"><label>Destination</label><div class="ctl2">CA</div></div><div class="field"><label>Currency · rate</label><div class="ctl2">USD · 1.3800</div></div>
+      <div class="field"><label>ERD</label><div class="ctl2">15 Mar 2027</div></div><div class="field"><label>ARD</label><div class="ctl2 ro">—</div></div><div class="field"><label>Advance %</label><div class="ctl2">15%</div></div><div class="field"><label>Balance</label><div class="ctl2">Against B/L on sight</div></div></div></div>
+    <div class="appr" style="margin-top:8px;margin-bottom:8px"><b style="font-size:11.5px">Awaiting admin approval</b><div class="muted" style="font-size:10px;margin:2px 0 6px">Submitted 9 Dec by Salman. Once approved, every field on this PO is locked permanently.</div>
+      <div class="field"><label>Remarks (required to approve or reject)</label><div class="ctl2" style="height:22px"></div></div>
+      <div class="fact" style="margin-top:6px"><span class="btn">Reject</span><span class="btn p">Approve &amp; lock</span></div></div>
+    <div class="panel"><h3>Products</h3><table><tr><th class="l">SKU</th><th>Units</th><th>Unit price (USD)</th><th>Launch plan</th></tr>
+      <tr><td class="l mono">BDRPURE-TOWEL24PK-GREY-CAN</td><td>864</td><td>5.40</td><td class="faint">has sales history</td></tr>
+      <tr><td class="l mono">BDRPURE-CABANATOWELS-CAN</td><td>748</td><td>11.84</td><td><span class="pill ok">Plan added</span> <span class="link">Edit</span></td></tr></table></div>
+  </div>
+  <div>
+    <div class="panel"><h3>PO Forecast button (header)</h3><ul class="t">
+      <li>Primary <code>Button</code> in the PO header actions. Its small badge shows the verdict (Recommended / Review / Not recommended) in the usual <code>Badge</code> tones, so the approver sees the result before opening it.</li>
+      <li>Click goes to <code>Procurement › PO Forecast</code> with this PO already selected (<code>?poId=</code>). The page has a "← Back to PO-1270" link.</li>
+      <li>Shown for <b>Draft, Pending, Approved</b>; hidden for Rejected. A Draft works too, so a weak PO is caught <b>before</b> it is submitted.</li>
+</ul></div>
+    <div class="panel"><h3>Reuses, no new look</h3><ul class="t">
+      <li><code>ApprovalPanel</code> and <code>ApprovalStepper</code> stay as they are. The prototype's "Approve as Khanjan, step 2 of 3" is what we already have, with remarks.</li>
+      <li>Money uses <code>formatCurrencyAmount</code>; dates use the PO date helpers.</li>
+      <li>Permission: anyone who can open the PO sees the bar; <b>cost, profit and ROI</b> need the same right that shows payment amounts today. Without it the button is hidden.</li></ul></div>
+    <div class="panel"><h3>After approval</h3><ul class="t">
+      <li>The bar stays. The P&amp;L tab adds <b>At approval vs now</b> from the saved snapshot.</li>
+      <li>When a container gets an ETA, or the ARD is entered, "now" updates; the snapshot never changes.</li></ul></div>
+  </div></div></div></div></div></section>
+
+<section class="page"><div class="doc"><span>Beddora · Procurement › Purchase Orders</span><span>3 / 7 · Forecast: Summary tab</span></div>
+  <div class="app"><aside class="side"><div class="brand">beddora</div><div class="nav">Dashboard</div><div class="nav on">Procurement</div>
+  <div class="sub on">Purchase Orders</div><div class="sub ">PO Forecast <span class="pill info" style="font-size:8px;padding:0 5px">NEW</span></div><div class="sub">Containers</div><div class="sub">Products</div>
+  <div class="nav">Shipping</div><div class="nav">Inventory</div><div class="nav">Finance</div></aside><div class="main"><div class="top"><span>User</span><div class="avatar"></div></div><div class="content">
+  <p class="note" style="margin-bottom:5px">This is the PO Forecast page for one PO, reached from the PO header button. Figures come from the prototype's own engine on its sample PO-1270.</p>
+  <div class="modal">
+    <div class="mh"><b>PO Forecast · PO-1270 <span class="pill warn">Awaiting approval</span></b><span class="btn">← Back to PO-1270</span></div>
+    <div class="seg" style="margin-bottom:8px"><span class="on">Summary</span><span>P&amp;L</span></div>
+    <div class="dec amber"><b>⚠ Review before approving</b><ul><li>Includes a new SKU · sales are based on the competitor estimate</li><li>About 143 units will sit at Amazon for more than 6 months</li></ul></div><div class="grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:6px">
+ <div class="kpi"><span>Total cost of this PO</span><b>CA$43,835</b><i>CAD, landed at Amazon</i></div>
+ <div class="kpi"><span>Cash comes back by</span><b>31 Aug 2027</b><i>8.7 months after the advance</i></div>
+ <div class="kpi"><span>Expected profit</span><b>CA$12,029</b><i>after all Amazon fees and costs</i></div>
+ <div class="kpi"><span>Return on money (ROI)</span><b>27%</b><i>target 25%</i></div></div>
+    <div class="grid" style="grid-template-columns:1.25fr 1fr;margin-bottom:8px">
+      <div class="card"><h3>Cash position of this PO by month <small>red = money still out · green = back plus profit</small></h3><svg viewBox="0 0 470 56" width="100%" style="display:block"><line x1="30" x2="470" y1="13.153036586886985" y2="13.153036586886985" stroke="#94a3b8" stroke-width=".7"/>
+  <text x="0" y="9" font-size="7.5" fill="#94a3b8">CA$12.0K</text><text x="0" y="16.153036586886984" font-size="7.5" fill="#94a3b8">$0</text><text x="0" y="41" font-size="7.5" fill="#94a3b8">−CA$41.8K</text><rect x="32" y="13.153036586886985" width="29.846153846153847" height="2.879464796514645" rx="1.5" fill="#dc2626"/><text x="46.92307692307692" y="51" font-size="7.5" fill="#94a3b8" text-anchor="middle">Dec 26</text><rect x="65.84615384615384" y="13.153036586886985" width="29.846153846153847" height="2.879464796514645" rx="1.5" fill="#dc2626"/><text x="80.76923076923077" y="51" font-size="7.5" fill="#94a3b8" text-anchor="middle">Jan 27</text><rect x="99.6923076923077" y="13.153036586886985" width="29.846153846153847" height="2.879464796514645" rx="1.5" fill="#dc2626"/><text x="114.61538461538461" y="51" font-size="7.5" fill="#94a3b8" text-anchor="middle">Feb 27</text><rect x="133.53846153846155" y="13.153036586886985" width="29.846153846153847" height="19.196431976764288" rx="1.5" fill="#dc2626"/><text x="148.46153846153848" y="51" font-size="7.5" fill="#94a3b8" text-anchor="middle">Mar 27</text><rect x="167.3846153846154" y="13.153036586886985" width="29.846153846153847" height="24.846963413113016" rx="1.5" fill="#dc2626"/><text x="182.30769230769232" y="51" font-size="7.5" fill="#94a3b8" text-anchor="middle">Apr 27</text><rect x="201.23076923076923" y="13.153036586886985" width="29.846153846153847" height="23.66708746264171" rx="1.5" fill="#dc2626"/><text x="216.15384615384616" y="51" font-size="7.5" fill="#94a3b8" text-anchor="middle">May 27</text><rect x="235.0769230769231" y="13.153036586886985" width="29.846153846153847" height="15.628370872429231" rx="1.5" fill="#dc2626"/><text x="250.00000000000003" y="51" font-size="7.5" fill="#94a3b8" text-anchor="middle">Jun 27</text><rect x="268.9230769230769" y="13.153036586886985" width="29.846153846153847" height="6.609650952148483" rx="1.5" fill="#dc2626"/><text x="283.8461538461538" y="51" font-size="7.5" fill="#94a3b8" text-anchor="middle">Jul 27</text><rect x="302.7692307692308" y="12.999508118676978" width="29.846153846153847" height="1" rx="1.5" fill="#16a34a"/><text x="317.6923076923077" y="51" font-size="7.5" fill="#94a3b8" text-anchor="middle">Aug 27</text><rect x="336.61538461538464" y="10.950090473529798" width="29.846153846153847" height="2.2029461133571875" rx="1.5" fill="#16a34a"/><text x="351.53846153846155" y="51" font-size="7.5" fill="#94a3b8" text-anchor="middle">Sep 27</text><rect x="370.46153846153845" y="9.142186657498408" width="29.846153846153847" height="4.010849929388577" rx="1.5" fill="#16a34a"/><text x="385.38461538461536" y="51" font-size="7.5" fill="#94a3b8" text-anchor="middle">Oct 27</text><rect x="404.3076923076923" y="7.372316786194378" width="29.846153846153847" height="5.780719800692608" rx="1.5" fill="#16a34a"/><text x="419.2307692307692" y="51" font-size="7.5" fill="#94a3b8" text-anchor="middle">Nov 27</text><rect x="438.1538461538462" y="6" width="29.846153846153847" height="7.153036586886985" rx="1.5" fill="#16a34a"/><text x="453.0769230769231" y="51" font-size="7.5" fill="#94a3b8" text-anchor="middle">Dec 27</text></svg></div>
+      <div class="card"><h3>Timeline</h3><div class="tl" style="grid-template-columns:1fr 1fr">
+        <div><span class="muted">1. Pay advance</span><b>10 Dec 2026</b><span class="faint">15% of PO</span></div><div><span class="muted">2. Goods ready</span><b>15 Mar 2027</b><span class="faint">ERD</span></div>
+        <div><span class="muted">3. Selling on Amazon</span><b>06 May 2027</b><span class="faint">estimated</span></div><div><span class="muted">4. Cash back</span><b>31 Aug 2027</b><span class="faint">all sold by 09 Dec 2027</span></div></div></div></div>
+    <div class="grid" style="grid-template-columns:1.4fr 1fr">
+      <div class="card"><h3>Products</h3><table><tr><th class="l">SKU</th><th>Units</th><th>Cost / unit</th><th>Sell price</th><th>Profit / unit</th><th>Sold out by</th></tr><tr><td class="l mono" style="font-size:9px">TOWEL24PK-GREY-CAN</td><td>864</td><td>$9.59</td><td>$34.99</td><td class="">$7.31</td><td>17 Aug 2027</td></tr><tr><td class="l mono" style="font-size:9px">TOWEL6PK-GREY-CAN</td><td>444</td><td>$18.81</td><td>$49.99</td><td class="">$5.94</td><td>18 Jul 2027</td></tr><tr><td class="l mono" style="font-size:9px">TOWEL4PK-GREY-CAN</td><td>540</td><td>$18.44</td><td>$44.99</td><td class="">$3.37</td><td>21 Aug 2027</td></tr><tr><td class="l mono" style="font-size:9px">CABANATOWELS-CAN <span class="pill warn">NEW SKU</span></td><td>748</td><td>$23.05</td><td>$54.99</td><td class="">$1.69</td><td>09 Dec 2027</td></tr></table></div>
+      <div class="card"><h3>What if things go worse?</h3><table><tr><th class="l">If…</th><th>Cash back by</th><th>Profit</th></tr>
+        <tr><td class="l">Sales are 30% slower</td><td>27 Oct 2027</td><td>CA$10,552</td></tr><tr><td class="l">Price drops 10%</td><td>07 Nov 2027</td><td>CA$4,024</td></tr></table>
+        </div></div>
+  </div></div></div></div></section>
+
+<section class="page"><div class="doc"><span>Beddora · Procurement › Purchase Orders</span><span>4 / 7 · Forecast: P&L tab</span></div>
+  <div class="app"><aside class="side"><div class="brand">beddora</div><div class="nav">Dashboard</div><div class="nav on">Procurement</div>
+  <div class="sub on">Purchase Orders</div><div class="sub ">PO Forecast <span class="pill info" style="font-size:8px;padding:0 5px">NEW</span></div><div class="sub">Containers</div><div class="sub">Products</div>
+  <div class="nav">Shipping</div><div class="nav">Inventory</div><div class="nav">Finance</div></aside><div class="main"><div class="top"><span>User</span><div class="avatar"></div></div><div class="content">
+  <p class="note" style="margin-bottom:5px">Same page, second tab: profit line by line, SKU break-even, money by month, a stress test, and (approved POs) how the forecast moved since approval.</p>
+  <div class="grid" style="grid-template-columns:1fr 1fr;align-items:start">
+  <div>
+    <div class="card t" style="margin-bottom:6px"><h3>Profit &amp; Loss <small>CAD · % of net sales</small></h3><table class="pl"><tr><th class="l">Line</th><th class="n">CAD</th><th class="n">% net</th></tr>
+      <tr class=""><td class="l">Gross sales</td><td class="n">CA$117,854</td><td class="n muted">105.0%</td></tr><tr class=""><td class="l">Less: returns</td><td class="n">−CA$5,590</td><td class="n muted">-5.0%</td></tr><tr class="b"><td class="l">Net sales</td><td class="n">CA$112,264</td><td class="n muted">100.0%</td></tr><tr class=""><td class="l">Product cost (unit price × PO rate)</td><td class="n">−CA$32,282</td><td class="n muted">-28.8%</td></tr><tr class=""><td class="l">Freight + duty + clearing</td><td class="n">−CA$8,702</td><td class="n muted">-7.8%</td></tr><tr class=""><td class="l">Shipment to FBA</td><td class="n">−CA$2,050</td><td class="n muted">-1.8%</td></tr><tr class=""><td class="l">Fixed PO cost (brokerage, inspection)</td><td class="n">−CA$800</td><td class="n muted">-0.7%</td></tr><tr class=""><td class="l">Amazon commission</td><td class="n">−CA$16,840</td><td class="n muted">-15.0%</td></tr><tr class=""><td class="l">FBA fees</td><td class="n">−CA$21,969</td><td class="n muted">-19.6%</td></tr><tr class=""><td class="l">Marketing</td><td class="n">−CA$15,376</td><td class="n muted">-13.7%</td></tr><tr class=""><td class="l">Storage</td><td class="n">−CA$2,214</td><td class="n muted">-2.0%</td></tr><tr class="b"><td class="l">Net profit before tax</td><td class="n">CA$12,029</td><td class="n muted">10.7%</td></tr></table>
+      <div class="muted" style="font-size:9.5px;margin-top:3px">2596 units sold; costs of all 2596 units included.</div></div>
+    <div class="card t"><h3>At approval vs now <small>approved POs only</small></h3><table><tr><th class="l">Item</th><th>At approval</th><th>Now</th><th>Change</th></tr>
+      <tr><td class="l">Total cost</td><td>CA$42,520</td><td>CA$43,835</td><td class="neg">+CA$1,315</td></tr><tr><td class="l">Profit</td><td>CA$12,991</td><td>CA$12,029</td><td class="neg">−CA$962</td></tr>
+      <tr><td class="l">Cash back by</td><td>12 Aug 2027</td><td>31 Aug 2027</td><td class="neg">later</td></tr></table>
+      <div class="faint" style="font-size:9.5px;margin-top:3px">Mock values: the sample PO is still pending.</div></div>
+  </div>
+  <div>
+    <div class="card t" style="margin-bottom:6px"><h3>SKU detail</h3><table><tr><th class="l">SKU</th><th>Landed / unit</th><th>Profit</th><th>ROI</th><th>Break-even units</th></tr>
+      <tr><td class="l mono" style="font-size:9px">TOWEL24PK-GREY-CAN</td><td>$9.59</td><td>CA$6,313</td><td class="">76%</td><td>499 of 864</td></tr><tr><td class="l mono" style="font-size:9px">TOWEL6PK-GREY-CAN</td><td>$18.81</td><td>CA$2,636</td><td class="">32%</td><td>340 of 444</td></tr><tr><td class="l mono" style="font-size:9px">TOWEL4PK-GREY-CAN</td><td>$18.44</td><td>CA$1,818</td><td class="neg">18%</td><td>459 of 540</td></tr><tr><td class="l mono" style="font-size:9px">CABANATOWELS-CAN <span class="pill warn">NEW</span></td><td>$23.05</td><td>CA$1,262</td><td class="neg">7%</td><td>701 of 748</td></tr></table>
+      <div class="muted" style="font-size:9.5px;margin-top:3px">Red = below target ROI. The new SKU is why the verdict is "Review".</div></div>
+    <div class="card t" style="margin-bottom:6px"><h3>Risk scenarios</h3><table><tr><th class="l">Scenario</th><th>Profit</th><th>ROI</th><th>Cash back by</th></tr>
+      <tr><td class="l">Base</td><td class="">CA$12,029</td><td class="">27%</td><td>31 Aug 2027</td></tr><tr><td class="l">Sales 30% slower</td><td class="">CA$10,552</td><td class="neg">24%</td><td>27 Oct 2027</td></tr><tr><td class="l">Price 10% lower</td><td class="">CA$4,024</td><td class="neg">9%</td><td>07 Nov 2027</td></tr><tr><td class="l">Unit price 10% higher</td><td class="">CA$8,476</td><td class="neg">18%</td><td>29 Sept 2027</td></tr><tr><td class="l">All three together</td><td class="neg">−CA$1,006</td><td class="neg">-2%</td><td><span class="neg">Not recovered</span></td></tr></table></div>
+    <div class="card t"><h3>Money by month <small>paid out · received from Amazon · running total</small></h3><table><tr><th class="l">Month</th><th>Paid out</th><th>Received</th><th>Running total</th></tr>
+      <tr><td class="l">Dec 26</td><td>CA$4,842</td><td>CA$0</td><td class="neg">−CA$4,842</td></tr><tr><td class="l">Mar 27</td><td>CA$27,440</td><td>CA$0</td><td class="neg">−CA$32,282</td></tr><tr><td class="l">May 27</td><td>CA$2,345</td><td>CA$4,329</td><td class="neg">−CA$39,801</td></tr><tr><td class="l">Aug 27</td><td>CA$258</td><td>CA$11,632</td><td class="pos">CA$258</td></tr><tr><td class="l">Dec 27</td><td>CA$39</td><td>CA$2,346</td><td class="pos">CA$12,029</td></tr></table><div class="faint" style="font-size:9.5px">5 of 13 months shown; the screen lists all.</div></div>
+  </div></div></div></div></div></section>
+
+<section class="page"><div class="doc"><span>Beddora · Procurement › PO Forecast</span><span>5 / 7 · PO Forecast page, launch plan, settings</span></div>
+  <div class="app"><aside class="side"><div class="brand">beddora</div><div class="nav">Dashboard</div><div class="nav on">Procurement</div>
+  <div class="sub ">Purchase Orders</div><div class="sub on">PO Forecast <span class="pill info" style="font-size:8px;padding:0 5px">NEW</span></div><div class="sub">Containers</div><div class="sub">Products</div>
+  <div class="nav">Shipping</div><div class="nav">Inventory</div><div class="nav">Finance</div></aside><div class="main"><div class="top"><span>User</span><div class="avatar"></div></div><div class="content">
+  <div class="head" style="margin-bottom:4px"><h1>PO Forecast</h1><span class="seg"><span>All open POs</span><span class="on">One PO</span></span></div>
+  <p class="note">The header button lands on "One PO" (pages 3 and 4). "All open POs", shown below, replaces the prototype's PO picker: a table of every open PO with its verdict, so approvers compare before opening one. The cash card shows the part the prototype hid inside the verdict: the <b>whole company's bank cash</b> after all approved POs.</p>
+  <div class="grid" style="grid-template-columns:1.6fr 1fr;margin-bottom:8px;align-items:start">
+    <div class="card"><h3>Open POs <small>Ecommerce · Canada · click a row to open its forecast</small></h3><table><tr><th class="l">PO</th><th class="l">Supplier</th><th>Units</th><th>Status</th><th>Total cost</th><th>Profit</th><th>ROI</th><th>Verdict</th><th>Cash back</th></tr><tr><td class="l mono">PO-1255</td><td class="l">Kunshan Jumei Compound</td><td>900</td><td><span class="pill ok">Approved</span></td><td>CA$11,795</td><td>CA$5,895</td><td>50%</td><td><span class="pill ok">✔ Recommended</span></td><td>30 Apr 2027</td></tr><tr><td class="l mono">PO-1262</td><td class="l">Moncanol Home Textiles</td><td>400</td><td><span class="pill ok">Approved</span></td><td>CA$8,049</td><td>CA$723</td><td>9%</td><td><span class="pill bad">⛔ Not rec.</span></td><td>15 Apr 2027</td></tr><tr><td class="l mono">PO-1270</td><td class="l">T.C Terrytex Limited</td><td>2,596</td><td><span class="pill warn">Pending</span></td><td>CA$43,835</td><td>CA$12,029</td><td>27%</td><td><span class="pill warn">⚠ Review</span></td><td>31 Aug 2027</td></tr><tr><td class="l mono">PO-1272</td><td class="l">Wuxi JHT Homewares</td><td>1,500</td><td><span class="pill warn">Pending</span></td><td>CA$28,458</td><td>CA$6,329</td><td>22%</td><td><span class="pill bad">⛔ Not rec.</span></td><td>03 Dec 2027</td></tr></table></div>
+    <div class="card"><h3>Company cash with all these POs <small>from bank profiles</small></h3>
+      <div class="row"><span>Bank cash today</span><b>$50,000</b></div><div class="row"><span>Lowest point</span><b>CA$24,876</b></div><div class="row"><span>On</span><b>22 Mar 2027</b></div>
+      <div class="callout" style="margin-bottom:0">If the lowest point goes below $0, the PO that causes it is <b>marked Not recommended</b>.</div></div></div>
+  <div class="cols">
+    <div class="panel"><h3><span class="num">A</span>Launch plan (PO product row, new SKU only)</h3>
+      <div class="gridf" style="grid-template-columns:repeat(3,1fr)"><div class="field"><label>Competitor (name or ASIN)</label><div class="ctl2">Competitor A</div></div><div class="field"><label>Competitor price (CAD)</label><div class="ctl2">59.99</div></div><div class="field"><label>Competitor sales / month</label><div class="ctl2">450</div></div>
+      <div class="field"><label>Our selling price (CAD)</label><div class="ctl2">54.99</div></div><div class="field"><label>Our expected sales / month</label><div class="ctl2">120</div></div><div class="field"><label>Launch marketing % of sales</label><div class="ctl2">15</div></div>
+      <div class="field"><label>FBA fee / unit (CAD)</label><div class="ctl2">9.50</div></div><div class="field"><label>CBM per unit</label><div class="ctl2 ro">0.0146 · from product</div></div></div>
+      <div class="muted" style="font-size:9.5px;margin-top:4px">One drawer, react-hook-form + zod (price, sales, FBA fee above 0; marketing 0 to 100). Competitor fields are optional: they inform the reader, only "our" fields drive the numbers.</div></div>
+    <div class="panel"><h3><span class="num">B</span>Settings › PO Forecast <small class="faint" style="font-weight:400">only what management decides</small></h3>
+      <div class="gridf" style="grid-template-columns:repeat(2,1fr)"><div class="field"><label>Target return (ROI %) to recommend approval</label><div class="ctl2">25</div></div><div class="field"><label>Cash should come back within (days)</label><div class="ctl2">300</div></div>
+      <div class="field"><label>New SKU: month 1 sales % of expected</label><div class="ctl2">40</div></div><div class="field"><label>New SKU: month 2 sales % of expected</label><div class="ctl2">70</div></div></div>
+      <div class="muted" style="font-size:9.5px;margin-top:4px">Everything the prototype lists under "Comes automatically" is <b>not</b> editable here. Each value is read from its own module (page 6): one source of truth, no second copy to keep in step.</div></div></div></div></div></div></section>
+
+<section class="page"><div class="doc"><span>Beddora · Procurement › Purchase Orders</span><span>6 / 7 · Where every number comes from</span></div>
+  <div class="app"><aside class="side"><div class="brand">beddora</div><div class="nav">Dashboard</div><div class="nav on">Procurement</div>
+  <div class="sub on">Purchase Orders</div><div class="sub ">PO Forecast <span class="pill info" style="font-size:8px;padding:0 5px">NEW</span></div><div class="sub">Containers</div><div class="sub">Products</div>
+  <div class="nav">Shipping</div><div class="nav">Inventory</div><div class="nav">Finance</div></aside><div class="main"><div class="top"><span>User</span><div class="avatar"></div></div><div class="content">
+  <h1>Nothing typed twice</h1>
+  <p class="note">The prototype marks 16 values as "comes automatically" and 4 as management policy. Almost all already exist in our modules. Only three things are new data: the launch plan, the four policy numbers and the approval snapshot.</p>
+  <div class="card"><table class="spec"><tr><th style="width:38%">What the forecast needs</th><th>Where it already lives</th><th style="width:60px">Status</th></tr>
+  <tr><td>Item prices, units, advance %, exchange rate, ERD / ARD</td><td>PO form: <code>po_orders</code>, <code>po_order_lines</code></td><td><span class="tag have">HAVE</span></td></tr><tr><td>Container ETA (replaces the estimated port date)</td><td>Containers + packaging lists linked to the PO</td><td><span class="tag have">HAVE</span></td></tr><tr><td>Freight + duty + clearing per unit (known SKU)</td><td>Containers › SKU Landed Cost</td><td><span class="tag have">HAVE</span></td></tr><tr><td>Fixed cost per PO, freight per CBM</td><td>Containers › Cost Analysis (average of past containers)</td><td><span class="tag have">HAVE</span></td></tr><tr><td>Days: ready → shipped → port → Amazon</td><td>Average of past containers (ARD→ETD, ETD→ETA, ETA→received)</td><td><span class="tag have">HAVE</span></td></tr><tr><td>Selling price, Amazon commission, FBA fee, marketing, returns per SKU</td><td>Breakeven Analysis + product catalogue economics</td><td><span class="tag have">HAVE</span></td></tr><tr><td>Units sold per month, season by month</td><td>Inventory Planner (units sold) + Profit reports by month</td><td><span class="tag have">HAVE</span></td></tr><tr><td>Stock on hand and its cost (sells first)</td><td>Warehouse Inventory + SKU Landed Cost</td><td><span class="tag have">HAVE</span></td></tr><tr><td>Storage rate per cu.ft (Jan–Sep / Oct–Dec)</td><td>Profit › storage fee (rates Amazon billed)</td><td><span class="tag have">HAVE</span></td></tr><tr><td>Amazon pays after N days</td><td>Channel settlement cycle (Profit › settlement)</td><td><span class="tag have">HAVE</span></td></tr><tr><td>Bank cash today</td><td>Finance › Bank profiles (sum of balances)</td><td><span class="tag have">HAVE</span></td></tr><tr><td>USD → CAD for the PO</td><td>PO exchange rate, else Finance › FX daily rate</td><td><span class="tag have">HAVE</span></td></tr><tr><td>Payments already made on this PO</td><td>Finance payment requests: real paid amounts replace the advance / balance assumption</td><td><span class="tag have">HAVE</span></td></tr><tr><td>Competitor + expected sales for a new SKU</td><td>Launch plan (page 5A)</td><td><span class="tag need">NEW</span></td></tr><tr><td>Target ROI, cash-back days, new-SKU ramp</td><td>Settings › PO Forecast (page 5B)</td><td><span class="tag need">NEW</span></td></tr><tr><td>Saved forecast at approval</td><td>New table <code>po_forecast_snapshots</code> (one row per approval)</td><td><span class="tag need">NEW</span></td></tr></table></div>
+  <div class="callout">Where data is missing (a SKU never shipped, no container yet) the forecast uses the prototype's estimate and marks the line <b>"est."</b> in the P&amp;L, so the approver knows which numbers are guesses.</div></div></div></div></section>
+
+<section class="page"><div class="doc"><span>Beddora · Procurement › PO Forecast</span><span>7 / 7 · Rules, build plan, decisions</span></div>
+  <div class="app"><aside class="side"><div class="brand">beddora</div><div class="nav">Dashboard</div><div class="nav on">Procurement</div>
+  <div class="sub ">Purchase Orders</div><div class="sub on">PO Forecast <span class="pill info" style="font-size:8px;padding:0 5px">NEW</span></div><div class="sub">Containers</div><div class="sub">Products</div>
+  <div class="nav">Shipping</div><div class="nav">Inventory</div><div class="nav">Finance</div></aside><div class="main"><div class="top"><span>User</span><div class="avatar"></div></div><div class="content">
+  <div class="cols">
+  <div>
+    <div class="panel"><h3>Verdict rules (from the prototype, kept as is)</h3><table class="spec">
+      <tr><td><span class="pill bad">Not recommended</span></td><td>Cash never comes back · ROI below target · company bank cash goes below $0 · some units may never sell</td></tr>
+      <tr><td><span class="pill warn">Review before approving</span></td><td>Cash back later than the limit · includes a new SKU · units sit at Amazon more than 6 months</td></tr>
+      <tr><td><span class="pill ok">Recommended</span></td><td>None of the above; the reasons list says why it is good</td></tr></table>
+      <div class="eq" style="margin-top:6px">ROI = profit ÷ total landed cost</div> <div class="eq">Cash back = day this PO's running money turns ≥ 0</div></div>
+    <div class="panel"><h3>Backend (bbeddora, <code>procurement/po-forecast</code>)</h3><ul class="t">
+      <li><b>Engine = one pure function</b> <code>runForecast(inputs, scenario)</code>: no database, no clock. Unit-testable; first test is the prototype's own PO-1270 numbers.</li>
+      <li><b>Inputs gathered by small providers</b>, one per source on page 6, each behind an interface. The engine never learns where data came from; a new source is a new provider.</li>
+      <li><b>Verdict = a list of rules</b> (<code>RoiRule</code>, <code>BankCashRule</code>, <code>NewSkuRule</code>, …), each returning red / amber / good + reason. Adding a rule never edits another (open/closed).</li>
+      <li><b>Scenarios are data</b> (<code>{speed, price, cost}</code>): "30% slower" and "All three together" are the same call, not copies of code.</li>
+      <li>Endpoints: <code>GET /po-forecast?poId=</code> and <code>GET /po-forecast/overview</code>. The snapshot is written inside the existing approve transaction. Read-only otherwise.</li></ul></div>
+  </div>
+  <div>
+    <div class="panel"><h3>Frontend (fbeddora)</h3><ul class="t">
+      <li><code>features/procurement/po-forecast/</code>: <code>PoForecastButton</code> (header), <code>PoForecastView</code> (Summary / P&amp;L with <code>SegmentedToggle</code>), <code>PoForecastScreen</code>, <code>LaunchPlanDrawer</code>.</li>
+      <li>One RTK Query endpoint in <code>services/api</code>; tables on <code>design-system/tables</code>; chart on the same recharts setup as the PO dashboard; chips on <code>Badge</code> / <code>StatusBadge</code>.</li>
+      <li>Forms: react-hook-form + zod; toasts through <code>useApiFeedback</code>. No new library.</li>
+      <li>The one-PO view and the all-POs table share the <b>same</b> components with different props: no screen draws its own copy.</li></ul></div>
+    <div class="panel"><h3>Edge cases handled</h3><ul class="t">
+      <li>Draft with a blank line or price: the page says what is missing; no partial numbers.</li>
+      <li>Same SKU twice, units not whole, advance outside 0–100: blocked by the PO's own validation, so the forecast never runs on bad data.</li>
+      <li>Goods already on Amazon (ready date far in the past): "close this PO" message, as in the prototype.</li>
+      <li>Approved PO unlocked and edited: forecast recalculates; the original approval snapshot is kept.</li></ul></div>
+    <div class="panel"><h3>Decisions for you</h3><ul class="t">
+      <li><b>Does the verdict block approval?</b> Designed as advice only. Should "Not recommended" require an extra remark?</li>
+      <li><b>Who sees cost / profit / ROI?</b> Proposed: whoever can see payment amounts.</li>
+      <li><b>Scope:</b> Ecommerce · Canada first. Add Retail and US in a second release?</li>
+      <li><b>Prototype gaps:</b> its "max cover (months)" and income-tax settings feed no rule yet. Left out unless you want them.</li></ul></div>
+  </div></div></div></div></div></section>
+</body></html>
