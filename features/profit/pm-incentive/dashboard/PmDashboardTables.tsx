@@ -1,12 +1,13 @@
 'use client'
 
-import React from 'react'
+import React, { useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/design-system/cards'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow, TableStatusRow, TABLE_STATUS_VIEWPORT } from '@/design-system/tables'
 import { cn } from '@/utils/cn'
 import { ProductIdentityCell } from '../../dashboard/ProductIdentityCell'
 import { formatAmount, formatUsd } from '../format'
-import { ACOS_LIMIT_PCT, TACOS_LIMIT_PCT, type PmRow, type ProductRow } from './usePmDashboard'
+import { ACOS_LIMIT_PCT, TACOS_LIMIT_PCT, type PmRow } from './usePmDashboard'
+import type { PmProduct } from './usePmDashboardStream'
 
 const num = 'text-center tabular-nums'
 const money = (value: number) => `${value < 0 ? '-' : ''}$${Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -47,7 +48,10 @@ export interface ScorecardRow extends PmRow {
   incentivePkr: number
 }
 
-export const PmScorecardTable: React.FC<{ rows: ScorecardRow[]; loading: boolean }> = ({ rows, loading }) => {
+/** `rows` is undefined until the scorecard section arrives over SSE: the table shows its loader. */
+export const PmScorecardTable: React.FC<{ rows?: ScorecardRow[] }> = ({ rows: loaded }) => {
+  const rows = loaded ?? []
+  const loading = !loaded
   const totalSales = rows.reduce((sum, r) => sum + r.sales.salesUsd, 0)
   const adSpend = rows.reduce((sum, r) => sum + r.sales.adSpendUsd, 0)
   const adSales = rows.reduce((sum, r) => sum + (r.sales.acosPct > 0 ? r.sales.adSpendUsd / (r.sales.acosPct / 100) : 0), 0)
@@ -98,38 +102,63 @@ export const PmScorecardTable: React.FC<{ rows: ScorecardRow[]; loading: boolean
   )
 }
 
-export const PmProductsTable: React.FC<{ rows: ProductRow[]; loading: boolean }> = ({ rows, loading }) => (
-  <SectionCard title="Products – all managers (MTD, Settlement)" note={`${rows.length} products`} footnote="Selecting a specific PM in the filter shows only that PM's tiles, scorecard row and products.">
-    <Table wrapperClassName={TABLE_STATUS_VIEWPORT}>
-      <TableHeader>
-        <TableRow>
-          <TableHead className="text-left">Product</TableHead>
-          <TableHead className="text-center">PM manager</TableHead>
-          <TableHead className="text-center">Sales</TableHead>
-          <TableHead className="text-center">Units</TableHead>
-          <TableHead className="text-center">Margin</TableHead>
-          <TableHead className="text-center">Net profit after storage</TableHead>
-          <TableHead className="text-center">TACOS</TableHead>
-          <TableHead className="text-center">ACOS</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {(loading || rows.length === 0) && <TableStatusRow colSpan={8} loading={loading}>No products sold this month.</TableStatusRow>}
-        {rows.map(({ row, manager, tacosPct, acosPct, netProfitAfterStorage }) => (
-          <TableRow key={`${row.sku}-${row.marketplace ?? ''}`}>
-            <TableCell className="min-w-[280px] max-w-[360px] text-left">
-              <ProductIdentityCell product={row} currency="USD" fullSku showUnitStats={false} />
-            </TableCell>
-            <TableCell className="text-center">{manager?.name ?? '—'}</TableCell>
-            <TableCell className={num}>{formatUsd(row.salesRevenue)}</TableCell>
-            <TableCell className={num}>{formatAmount(row.unitsSold)}</TableCell>
-            <TableCell className={cn(num, negative(row.margin))}>{percent(row.margin)}</TableCell>
-            <TableCell className={cn(num, negative(netProfitAfterStorage))}>{money(netProfitAfterStorage)}</TableCell>
-            <TableCell className={num}>{percent(tacosPct)}</TableCell>
-            <TableCell className={num}>{percent(acosPct)}</TableCell>
+const pctOf = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : 0)
+
+const ProductRowView: React.FC<{ product: PmProduct; managerNames: Map<string, string>; isChild?: boolean; expanded?: boolean; onToggle?: () => void }> = ({ product, managerNames, isChild, expanded, onToggle }) => {
+  const afterStorage = product.netProfit - product.storage
+  const managers = product.managerIds.map((id) => managerNames.get(id)).filter(Boolean).join(', ')
+  return (
+    <TableRow className={cn(isChild && 'bg-secondary-50/40')}>
+      <TableCell className="min-w-[280px] max-w-[360px] text-left">
+        <ProductIdentityCell product={product} currency="USD" fullSku showUnitStats={false} isChild={isChild} isExpanded={expanded} onToggle={product.children.length ? onToggle : undefined} />
+      </TableCell>
+      <TableCell className="text-center">{managers || '—'}</TableCell>
+      <TableCell className={num}>{formatUsd(product.salesRevenue)}</TableCell>
+      <TableCell className={num}>{formatAmount(product.unitsSold)}</TableCell>
+      <TableCell className={cn(num, negative(product.margin))}>{percent(product.margin)}</TableCell>
+      <TableCell className={cn(num, negative(afterStorage))}>{money(afterStorage)}</TableCell>
+      <TableCell className={num}>{percent(pctOf(Math.abs(product.advertisingCost), product.salesRevenue))}</TableCell>
+      <TableCell className={num}>{percent(pctOf(Math.abs(product.advertisingCost), product.advertisingSales))}</TableCell>
+    </TableRow>
+  )
+}
+
+/** Products parent-wise, as on the Profit dashboard: a parent row with its SKUs under it. `rows` is undefined until the section arrives. */
+export const PmProductsTable: React.FC<{ rows?: PmProduct[]; managerNames: Map<string, string> }> = ({ rows, managerNames }) => {
+  const [open, setOpen] = useState<Set<string>>(new Set())
+  const toggle = (key: string) => setOpen((previous) => { const next = new Set(previous); if (!next.delete(key)) next.add(key); return next })
+  const loading = !rows
+  const list = rows ?? []
+  const skuCount = list.reduce((sum, row) => sum + (row.children.length || 1), 0)
+  return (
+    <SectionCard title="Products – all managers (MTD, Settlement)" note={loading ? undefined : `${list.length} parents • ${skuCount} SKUs`} footnote="Selecting a specific PM in the filter shows only that PM's tiles, scorecard row and products.">
+      <Table wrapperClassName={TABLE_STATUS_VIEWPORT}>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="text-left">Product</TableHead>
+            <TableHead className="text-center">PM manager</TableHead>
+            <TableHead className="text-center">Sales</TableHead>
+            <TableHead className="text-center">Units</TableHead>
+            <TableHead className="text-center">Margin</TableHead>
+            <TableHead className="text-center">Net profit after storage</TableHead>
+            <TableHead className="text-center">TACOS</TableHead>
+            <TableHead className="text-center">ACOS</TableHead>
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-  </SectionCard>
-)
+        </TableHeader>
+        <TableBody>
+          {(loading || list.length === 0) && <TableStatusRow colSpan={8} loading={loading}>No products sold this month.</TableStatusRow>}
+          {list.map((row) => {
+            const key = `${row.sku}-${row.marketplace ?? ''}-${row.asin ?? ''}`
+            const expanded = open.has(key)
+            return (
+              <React.Fragment key={key}>
+                <ProductRowView product={row} managerNames={managerNames} expanded={expanded} onToggle={() => toggle(key)} />
+                {expanded && row.children.map((child) => <ProductRowView key={`${key}/${child.sku}-${child.marketplace ?? ''}`} product={child} managerNames={managerNames} isChild />)}
+              </React.Fragment>
+            )
+          })}
+        </TableBody>
+      </Table>
+    </SectionCard>
+  )
+}

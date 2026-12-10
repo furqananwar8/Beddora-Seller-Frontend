@@ -4,6 +4,7 @@ import React from 'react'
 import { Bar, BarChart, Cell, LabelList, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from 'recharts'
 import { Card, CardContent, CardHeader, CardTitle } from '@/design-system/cards'
 import { PieChart } from '@/design-system/charts'
+import { Spinner } from '@/design-system/loaders'
 import { TACOS_LIMIT_PCT, type MonthPoint, type PmRow } from './usePmDashboard'
 
 const COLORS = { bar: '#818cf8', barNow: '#4f46e5', loss: '#dc2626', profit: '#16a34a', amber: '#f59e0b' }
@@ -13,25 +14,26 @@ const CHART_HEIGHT = 200
 /** `$139k` / `-$22.9k`: the labels on the bars. */
 const compact = (value: number) => `${value < 0 ? '-' : ''}$${Math.abs(value) >= 1000 ? `${(Math.abs(value) / 1000).toFixed(Math.abs(value) >= 100_000 ? 0 : 1)}k` : Math.round(Math.abs(value))}`
 
-const ChartCard: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
+/** The card with a loader in place of the chart until its section arrives over SSE (`loading`). */
+const ChartCard: React.FC<{ title: string; loading?: boolean; children: React.ReactNode }> = ({ title, loading, children }) => (
   <Card className="h-full">
     <CardHeader>
       <CardTitle>{title}</CardTitle>
     </CardHeader>
-    <CardContent>{children}</CardContent>
+    <CardContent>{loading ? <div className="flex items-center justify-center" style={{ height: CHART_HEIGHT }}><Spinner /></div> : children}</CardContent>
   </Card>
 )
 
 /** The picked month is drawn darker: it is the month to date, the others are whole months. */
-export const SalesByMonthChart: React.FC<{ months: MonthPoint[] }> = ({ months }) => (
-  <ChartCard title="Sales by month (CAD)">
+export const SalesByMonthChart: React.FC<{ months?: MonthPoint[] }> = ({ months }) => (
+  <ChartCard title="Sales by month (CAD)" loading={!months}>
     <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
-      <BarChart data={months} margin={{ top: 20, right: 8, left: 8, bottom: 0 }}>
+      <BarChart data={months ?? []} margin={{ top: 20, right: 8, left: 8, bottom: 0 }}>
         <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
         <YAxis hide />
         <Bar dataKey="sales" radius={[2, 2, 0, 0]}>
-          {months.map((point, i) => (
-            <Cell key={point.label + i} fill={i === months.length - 1 ? COLORS.barNow : COLORS.bar} />
+          {(months ?? []).map((point, i) => (
+            <Cell key={point.label + i} fill={i === (months?.length ?? 0) - 1 ? COLORS.barNow : COLORS.bar} />
           ))}
           <LabelList dataKey="sales" position="top" formatter={(value: number) => compact(value)} style={{ fontSize: 11, fontWeight: 600 }} />
         </Bar>
@@ -41,15 +43,15 @@ export const SalesByMonthChart: React.FC<{ months: MonthPoint[] }> = ({ months }
 )
 
 /** Green above zero, red below it. */
-export const NetProfitByMonthChart: React.FC<{ months: MonthPoint[] }> = ({ months }) => (
-  <ChartCard title="Net profit by month (CAD)">
+export const NetProfitByMonthChart: React.FC<{ months?: MonthPoint[] }> = ({ months }) => (
+  <ChartCard title="Net profit by month (CAD)" loading={!months}>
     <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
-      <BarChart data={months} margin={{ top: 20, right: 8, left: 8, bottom: 8 }}>
+      <BarChart data={months ?? []} margin={{ top: 20, right: 8, left: 8, bottom: 8 }}>
         <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} orientation="top" />
         <YAxis hide />
         <ReferenceLine y={0} stroke="#94a3b8" />
         <Bar dataKey="netProfit" radius={[2, 2, 2, 2]}>
-          {months.map((point, i) => (
+          {(months ?? []).map((point, i) => (
             <Cell key={point.label + i} fill={point.netProfit < 0 ? COLORS.loss : COLORS.profit} />
           ))}
           <LabelList dataKey="netProfit" content={ProfitLabel} />
@@ -76,12 +78,12 @@ const ProfitLabel = ({ x, y, width, height, value }: { x?: string | number; y?: 
 
 const firstName = (name: string) => name.split(' ')[0]
 
-export const SalesShareChart: React.FC<{ rows: PmRow[]; totalUsd: number }> = ({ rows, totalUsd }) => {
-  const slices = rows.map((row, i) => ({ name: firstName(row.manager.name), value: row.sales.salesUsd, share: row.shareOfSales, color: PM_COLORS[i % PM_COLORS.length] }))
+export const SalesShareChart: React.FC<{ rows?: PmRow[]; totalUsd: number }> = ({ rows, totalUsd }) => {
+  const slices = (rows ?? []).map((row, i) => ({ name: firstName(row.manager.name), value: row.sales.salesUsd, share: row.shareOfSales, color: PM_COLORS[i % PM_COLORS.length] }))
   // With no sales every slice is zero and the donut would be blank: draw a grey ring instead.
   const ring = totalUsd > 0 ? slices : [{ name: 'No sales', value: 1, share: 0, color: '#e2e8f0' }]
   return (
-    <ChartCard title="Sales share by PM">
+    <ChartCard title="Sales share by PM" loading={!rows}>
       <div className="flex items-center gap-4">
         <div className="w-1/2 min-w-[140px]">
           <PieChart
@@ -117,12 +119,12 @@ export const SalesShareChart: React.FC<{ rows: PmRow[]; totalUsd: number }> = ({
 /** Amber = just over the payout limit, red = well over; within the limit is green. */
 const tacosColor = (pct: number) => (pct <= TACOS_LIMIT_PCT ? COLORS.profit : pct <= TACOS_LIMIT_PCT * 1.1 ? COLORS.amber : COLORS.loss)
 
-export const TacosByPmChart: React.FC<{ rows: PmRow[] }> = ({ rows }) => {
+export const TacosByPmChart: React.FC<{ rows?: PmRow[] }> = ({ rows }) => {
   // Keyed by manager id: two managers can share a first name.
-  const data = rows.map((row) => ({ id: row.manager.id, name: firstName(row.manager.name), tacos: row.sales.tacosPct }))
+  const data = (rows ?? []).map((row) => ({ id: row.manager.id, name: firstName(row.manager.name), tacos: row.sales.tacosPct }))
   const nameOf = (id: string) => data.find((point) => point.id === id)?.name ?? id
   return (
-    <ChartCard title="TACOS by PM vs limit">
+    <ChartCard title="TACOS by PM vs limit" loading={!rows}>
       <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
         <BarChart data={data} layout="vertical" margin={{ top: 8, right: 40, left: 8, bottom: 24 }} barCategoryGap="30%">
           <XAxis type="number" hide domain={[0, (max: number) => Math.max(max * 1.15, TACOS_LIMIT_PCT * 1.5)]} />
