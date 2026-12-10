@@ -258,7 +258,7 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
               label="Batch(es)"
               htmlFor="pl-batches"
               required
-              hint={batchesEditable ? 'Batches IN PRODUCTION only. One batch, or several (any POs and suppliers) that ship to the same destination. A batch has one packaging list.' : 'The batches of a final list are fixed'}
+              hint={batchesEditable ? 'Batches IN PRODUCTION with units not yet on a list. One batch, or several (any POs and suppliers) that ship to the same destination. A batch can have several packaging lists.' : 'The batches of a final list are fixed'}
             >
               {!batchesEditable && existing ? (
                 // A final list's batches are fixed: shown as they are, with their suppliers

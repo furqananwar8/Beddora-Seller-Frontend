@@ -27,7 +27,6 @@ import { useGetPurchaseInvoiceDestinationsQuery, useGetPurchaseInvoicesQuery, us
 import { cn } from '@/utils/cn'
 import { formatCalendarDay } from '@/utils/format'
 import { PDF_STATUS_META, PURCHASE_INVOICES_URL, isInvoiced, newPackagingListHref, newPaymentRequestForInvoiceHref, PURCHASE_INVOICE_STATUSES, PURCHASE_INVOICE_STATUS_META, PurchaseInvoiceStatusBadge, formatPoNo } from '../shared/poMeta'
-import { NewPurchaseInvoiceModal } from './NewPurchaseInvoiceModal'
 import { PiPaymentRequestsModal } from '../shared/PoPaymentRequests'
 import { PurchaseInvoiceDetailModal } from './PurchaseInvoiceDetailModal'
 import { usePurchaseInvoiceActions } from './usePurchaseInvoiceActions'
@@ -83,7 +82,6 @@ export const PurchaseInvoicesScreen: React.FC = () => {
   const canPack = ability.can('write', 'procurement:packaging-lists')
   const canCreate = ability.can('write', 'procurement:purchase-invoices')
   const canRequestPayments = ability.can('write', 'finance:payment-request')
-  const [creating, setCreating] = useState(false)
 
   const statusOptions = PURCHASE_INVOICE_STATUSES.map((value) => ({ value, label: `${PURCHASE_INVOICE_STATUS_META[value].label}${summary ? ` (${summary.byStatus[value]})` : ''}` }))
   /** `?open=` (from notifications and after saving) shows the invoice's details; closing drops it from the URL. */
@@ -99,7 +97,7 @@ export const PurchaseInvoicesScreen: React.FC = () => {
     { key: 'view', label: row.can.decide ? 'View & decide' : 'View details', onSelect: () => showDetails(row.id) },
     { key: 'pdf', label: row.pdfStatus === 'READY' ? 'Download PDF' : 'Download PDF · generating…', onSelect: () => void actions.downloadPdf(row) },
     // Packing follows approved invoices: the list's SKUs and quantities come from them
-    ...(canPack && isInvoiced(row.status) ? [{ key: 'pack', label: 'Create packaging list', onSelect: () => router.push(newPackagingListHref(row.purchaseOrder.id)) }] : []),
+    ...(canPack && isInvoiced(row.status) && row.purchaseOrder ? [{ key: 'pack', label: 'Create packaging list', onSelect: () => router.push(newPackagingListHref(row.purchaseOrder!.id)) }] : []),
     // Only an approved invoice can be paid; the request opens with the invoice picked as what it pays
     ...(canRequestPayments && (row.status === 'PAYMENT_PENDING' || row.status === 'PARTIALLY_PAID') ? [{ key: 'pay', label: 'Create payment request', onSelect: () => router.push(newPaymentRequestForInvoiceHref(row.id)) }] : []),
     ...(canViewPayments ? [{ key: 'payments', label: `View payment requests (${row.paymentRequestCount})`, onSelect: () => setPaymentsOf({ id: row.id, invoiceRef: row.invoiceRef }) }] : []),
@@ -116,7 +114,7 @@ export const PurchaseInvoicesScreen: React.FC = () => {
           { key: 'hold', label: 'On hold · back to draft', onSelect: () => void actions.hold(row) },
         ]
       : []),
-    { key: 'po', label: `View ${row.purchaseOrder.poNo}`, onSelect: () => router.push(`/dashboard/procurement/purchase-orders/${row.purchaseOrder.id}`) },
+    ...(row.purchaseOrder ? [{ key: 'po', label: `View ${row.purchaseOrder.poNo}`, onSelect: () => router.push(`/dashboard/procurement/purchase-orders/${row.purchaseOrder!.id}`) }] : []),
   ]
 
   const rows = data?.data ?? []
@@ -142,7 +140,7 @@ export const PurchaseInvoicesScreen: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           <ExportExcelButton report="purchase-invoices" filters={{ search: debouncedSearch || undefined, purchaseOrderId, statuses: applied.statuses.length ? applied.statuses.join(',') : undefined }} noun="purchase invoices export" />
           {canCreate && (
-            <Button type="button" size="sm" onClick={() => setCreating(true)}>
+            <Button type="button" size="sm" onClick={() => router.push(`${PURCHASE_INVOICES_URL}/new`)}>
               + Create purchase invoice
             </Button>
           )}
@@ -219,9 +217,14 @@ export const PurchaseInvoicesScreen: React.FC = () => {
                     <TableCell {...frozen.cell(0)} className={cn(CELL, 'whitespace-nowrap font-semibold text-text-primary', frozen.cell(0).className)}>{row.invoiceRef}</TableCell>
                     <TableCell {...frozen.cell(1)} className={cn(CELL, 'break-words', frozen.cell(1).className)}>{row.invoiceNo}</TableCell>
                     <TableCell {...frozen.cell(2)} className={cn(CELL, 'whitespace-nowrap', frozen.cell(2).className)}>
-                      <Link href={`/dashboard/procurement/purchase-orders/${row.purchaseOrder.id}`} className="font-mono text-sm font-semibold text-primary-600 underline-offset-2 hover:underline">
-                        {row.purchaseOrder.poNo}
-                      </Link>
+                      {row.purchaseOrder ? (
+                        <Link href={`/dashboard/procurement/purchase-orders/${row.purchaseOrder.id}`} className="font-mono text-sm font-semibold text-primary-600 underline-offset-2 hover:underline">
+                          {row.purchaseOrder.poNo}
+                        </Link>
+                      ) : (
+                        <span className="text-sm text-text-muted">—</span>
+                      )}
+                      <span className="block text-[0.65rem] font-semibold uppercase tracking-wide text-text-muted">{row.kind}</span>
                     </TableCell>
                     <TableCell className={CELL}>{row.partner.name}</TableCell>
                     <TableCell className={cn(CELL, 'whitespace-nowrap')}>{formatCalendarDay(row.invoiceDate)}</TableCell>
@@ -260,7 +263,6 @@ export const PurchaseInvoicesScreen: React.FC = () => {
         {data && <PaginationFooter selectablePageSize page={data.page} pageSize={data.limit} totalItems={data.totalRecords} totalPages={data.totalPages} onPageChange={setPage} itemLabel="purchase invoices" />}
       </div>
 
-      <NewPurchaseInvoiceModal isOpen={creating} onClose={() => setCreating(false)} />
       <PiPaymentRequestsModal purchaseInvoice={paymentsOf} onClose={() => setPaymentsOf(null)} />
       <PurchaseInvoiceDetailModal invoiceId={openId ?? null} onClose={() => showDetails(null)} />
 

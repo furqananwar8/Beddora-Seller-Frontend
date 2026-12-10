@@ -38,12 +38,15 @@ const Summary: React.FC<{ detail: PurchaseInvoiceDetail }> = ({ detail }) => {
     <Row label="Invoice">
       {detail.invoiceNo} · {formatDay(detail.invoiceDate)}
     </Row>
-    <Row label="Purchase order">
-      <Link href={`/dashboard/procurement/purchase-orders/${detail.purchaseOrder.id}`} className="text-primary-600 hover:underline">
-        {detail.purchaseOrder.poNo}
-      </Link>{' '}
-      <span className="font-normal text-text-muted">· ordered {formatCurrencyAmount(detail.currency, detail.totals.po)}</span>
-    </Row>
+    <Row label="Type">{detail.kind === 'BILL' ? 'Bill (no purchase order)' : 'PI (raised from a purchase order)'}</Row>
+    {detail.purchaseOrder && (
+      <Row label="Purchase order">
+        <Link href={`/dashboard/procurement/purchase-orders/${detail.purchaseOrder.id}`} className="text-primary-600 hover:underline">
+          {detail.purchaseOrder.poNo}
+        </Link>{' '}
+        <span className="font-normal text-text-muted">· ordered {formatCurrencyAmount(detail.currency, detail.totals.po)}</span>
+      </Row>
+    )}
     <Row label="Destination">{destination}</Row>
     <Row label="Expense">{detail.expenseType.name}</Row>
     <Row label="Amount">
@@ -231,9 +234,11 @@ const DetailBody: React.FC<{ detail: PurchaseInvoiceDetail; onClose: () => void 
         <Contents detail={detail} />
       </section>
 
-      <div className="mt-4">
-        <PoPackagingListsSection lists={detail.packagingLists} poNo={detail.purchaseOrder.poNo} />
-      </div>
+      {detail.purchaseOrder && (
+        <div className="mt-4">
+          <PoPackagingListsSection lists={detail.packagingLists} poNo={detail.purchaseOrder.poNo} />
+        </div>
+      )}
 
       {can.decide && (
         <section className="mt-4 rounded-xl border border-border p-4">
