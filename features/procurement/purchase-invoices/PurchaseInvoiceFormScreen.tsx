@@ -33,6 +33,7 @@ import {
   useGetProcurementPurchaseOrderQuery,
   useGetPurchaseInvoiceQuery,
   useGetPurchaseOrderInvoiceDocumentsQuery,
+  useGetPurchaseInvoiceBatchesQuery,
   useGetPurchaseInvoiceDestinationsQuery,
   useGetPurchaseInvoiceCostCentersQuery,
   usePurchaseInvoiceActionMutation,
@@ -51,6 +52,7 @@ import {
   expensesFromInvoice,
   invoiceTotals,
   linesFromInvoice,
+  linesFromBatches,
   linesFromPurchaseOrder,
   purchaseInvoiceSchema,
   toCreateFormData,
@@ -98,6 +100,10 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
 
   // Also read when editing: its payments are shown beside the invoice
   const { data: po, isError: poError } = useGetProcurementPurchaseOrderQuery(purchaseOrderId ?? 0, { skip: purchaseOrderId === null })
+  // A new invoice is raised from batches with a final packaging list: the ones chosen (`?batches=`), else all of them
+  const { data: invoiceable } = useGetPurchaseInvoiceBatchesQuery(purchaseOrderId ?? 0, { skip: editId !== null || purchaseOrderId === null })
+  const chosenBatches = searchParams.get('batches')?.split(',').map(Number)
+  const batches = (invoiceable ?? []).filter((batch) => !chosenBatches || chosenBatches.includes(batch.id))
   const { data: poDocuments } = useGetPurchaseOrderInvoiceDocumentsQuery(purchaseOrderId ?? 0, { skip: !isNew || purchaseOrderId === null })
   const { data: supplierProfile, isError: supplierError } = useGetPartnerQuery(po?.supplier.id ?? 0, { skip: !po })
   // Without access to partner profiles the PO's own supplier record still names the partner
@@ -151,12 +157,12 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
 
   // New: start from the purchase order once its supplier is known
   useEffect(() => {
-    if (!isNew || !po || !supplier || hydrated.current) return
+    if (!isNew || !po || !supplier || !invoiceable || hydrated.current) return
     hydrated.current = true
     if (applyDraft()) return
-    reset({ ...emptyFormValues, partnerId: String(supplier.id), currency: po.currency, lines: linesFromPurchaseOrder(po) })
+    reset({ ...emptyFormValues, partnerId: String(supplier.id), currency: po.currency, lines: linesFromBatches(po, batches) })
     setPartner(toPartnerOption(supplier))
-  }, [isNew, po, supplier, reset])
+  }, [isNew, po, supplier, invoiceable, reset])
 
   // The destination is the PO's, as soon as the destination options have loaded; it cannot be changed here
   useEffect(() => {
@@ -220,7 +226,7 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
         await updateInvoice({ id, body: toUpdateBody(values) }).unwrap()
         if (files.length) await addDocuments({ id, body: filesFormData(files) }).unwrap()
       } else {
-        const created = await createInvoice(toCreateFormData(values, purchaseOrderId, (carried ?? []).map((doc) => doc.id), files)).unwrap()
+        const created = await createInvoice(toCreateFormData(values, purchaseOrderId, batches.map((batch) => batch.id), (carried ?? []).map((doc) => doc.id), files)).unwrap()
         id = created.id
         setSavedId(id)
       }
@@ -340,6 +346,7 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
           poNo={purchaseOrderId ? formatPoNo(purchaseOrderId) : ''}
           invoiceNo={watch('invoiceNo')}
           costCenters={costCenterSource}
+          poLines={po ? linesFromPurchaseOrder(po) : []}
         />
 
         <InvoiceExpensesSection control={control} register={register} errors={errors} costCenters={costCenterSource} />
