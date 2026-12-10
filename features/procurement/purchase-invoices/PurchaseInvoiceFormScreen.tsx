@@ -24,7 +24,8 @@ import { CURRENCIES, currencyOptions } from '@/features/finance/shared/currency'
 import { filesFormData } from '@/features/finance/payment-requests/schema'
 import { useApiFeedback } from '@/hooks/useApiFeedback'
 import { FinanceDocument, PartnerOption, useGetPartnerQuery } from '@/services/api/finance.api'
-import type { InvoiceableBatch } from '@/services/api/procurement.api'
+import { GstTypeField } from '@/features/finance/shared/GstFields'
+import { useDebounce } from '@/utils/debounce'
 import type { CostCenterSource } from '@/features/finance/shared/CostCenterSelect'
 import { withQueryParam } from '@/features/finance/payment-requests/requestDraftStore'
 import { invoiceDraft } from './invoiceDraftStore'
@@ -34,6 +35,10 @@ import {
   useAddPurchaseInvoiceDocumentsMutation,
   useCreatePurchaseInvoiceMutation,
   useGetProcurementPurchaseOrderQuery,
+  useGetProcurementPurchaseOrdersQuery,
+  type InvoiceableBatch,
+  type PoStatus,
+  type PurchaseOrderListItem,
   useGetPurchaseInvoiceQuery,
   useGetPurchaseOrderInvoiceDocumentsQuery,
   useGetPurchaseInvoiceBatchesQuery,
@@ -44,14 +49,17 @@ import {
   useUpdatePurchaseInvoiceMutation,
 } from '@/services/api/procurement.api'
 import { financeDocumentPath } from '@/features/finance/shared/downloadDocument'
-import { PURCHASE_INVOICES_URL, PURCHASE_INVOICE_STATUS_META, formatPoNo } from '../shared/poMeta'
+import { DESTINATION_LABEL, PO_STATUS_META, PURCHASE_INVOICES_URL, PURCHASE_INVOICE_STATUS_META, formatPoNo, isApprovedPo } from '../shared/poMeta'
 import { InvoiceExpensesSection, InvoiceTotalsSection } from './InvoiceExpensesSection'
+import { InvoiceCategoriesSection } from './InvoiceCategoriesSection'
 import { InvoiceItemsSection } from './InvoiceItemsSection'
+import { useInvoiceGst } from './useInvoiceGst'
 import { PoPackagingListsPanel } from '../shared/PoPackagingListsSection'
 import { PoPaymentsPanel } from './PoPaymentsPanel'
 import {
   PurchaseInvoiceFormValues,
   batchSummary,
+  categoriesFromInvoice,
   emptyFormValues,
   expensesFromInvoice,
   invoiceTotals,
@@ -62,6 +70,9 @@ import {
   toCreateFormData,
   toUpdateBody,
 } from './schema'
+
+/** Only an approved purchase order can be invoiced. */
+const APPROVED_STATUSES = (Object.keys(PO_STATUS_META) as PoStatus[]).filter((status) => isApprovedPo({ status }))
 
 const positiveParam = (value: string | null): number | null => {
   const parsed = Number(value)
@@ -74,7 +85,9 @@ const toFormValues = (detail: PurchaseInvoiceDetail): PurchaseInvoiceFormValues 
   invoiceDate: toDateInputValue(detail.invoiceDate),
   marketplaceId: detail.marketplaceId ? String(detail.marketplaceId) : '',
   currency: detail.currency,
+  gstType: detail.gstType,
   lines: linesFromInvoice(detail),
+  categories: categoriesFromInvoice(detail),
   expenses: expensesFromInvoice(detail),
   refunds: expensesFromInvoice(detail, true),
   remarks: detail.remarks ?? '',
@@ -99,7 +112,11 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
   const [savedId, setSavedId] = useState<number | null>(null)
   const invoiceId = editId ?? savedId
   const { data: detail, isLoading: loadingDetail, isError: detailError } = useGetPurchaseInvoiceQuery(invoiceId ?? 0, { skip: invoiceId === null })
-  const purchaseOrderId = detail ? (detail.purchaseOrder?.id ?? null) : positiveParam(searchParams.get('purchaseOrderId'))
+  // /new?purchaseOrderId= starts from that PO (locked); plain /new may still pick one on the form (optional)
+  const urlPurchaseOrderId = positiveParam(searchParams.get('purchaseOrderId'))
+  const [pickedPo, setPickedPo] = useState<PurchaseOrderListItem | null>(null)
+  const [poSearch, setPoSearch] = useState('')
+  const purchaseOrderId = detail ? (detail.purchaseOrder?.id ?? null) : (urlPurchaseOrderId ?? pickedPo?.id ?? null)
   const isNew = editId === null
   // A PI is raised from a purchase order; without one the invoice is a BILL against a partner
   const isBill = detail ? detail.kind === 'BILL' : purchaseOrderId === null
@@ -116,6 +133,9 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
   const supplier = supplierProfile ?? (po && supplierError ? { ...po.supplier, type: 'SUPPLIER' as const } : undefined)
   const { data: costCenters, isFetching: loadingCostCenters } = useGetPurchaseInvoiceCostCentersQuery()
   const { data: marketplaces } = useGetPurchaseInvoiceDestinationsQuery()
+
+  const debouncedPoSearch = useDebounce(poSearch.trim(), 300)
+  const { data: poOptions, isFetching: loadingPos } = useGetProcurementPurchaseOrdersQuery({ page: 1, limit: 20, search: debouncedPoSearch, statuses: APPROVED_STATUSES }, { skip: !isNew || urlPurchaseOrderId !== null || Boolean(savedId) })
 
   const [createInvoice] = useCreatePurchaseInvoiceMutation()
   const [updateInvoice] = useUpdatePurchaseInvoiceMutation()
@@ -177,6 +197,26 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
     setPartner(toPartnerOption(supplier))
   }, [isNew, po, supplier, invoiceable, reset])
 
+  // Plain /new, a PO picked: its supplier, currency and the batches' items replace the bill's, keeping SKUs added by hand
+  const appliedPo = useRef<number | null>(null)
+  useEffect(() => {
+    if (!pickedPo || !po || !supplier || !invoiceable || appliedPo.current === pickedPo.id) return
+    appliedPo.current = pickedPo.id
+    setSkippedBatches([])
+    setPartner(toPartnerOption(supplier))
+    setValue('partnerId', String(supplier.id), { shouldValidate: true })
+    setValue('currency', po.currency, { shouldDirty: true })
+    const batchSkus = new Set(invoiceable.flatMap((batch) => batch.lines.map((line) => line.productId)))
+    const current = getValues('lines')
+    const fromBatches = linesFromBatches(po, invoiceable).map((line) => current.find((row) => row.productId === line.productId) ?? line)
+    setValue('lines', [...fromBatches, ...current.filter((row) => !batchSkus.has(row.productId))], { shouldDirty: true })
+  }, [pickedPo, po, supplier, invoiceable, getValues, setValue])
+
+  const pickPurchaseOrder = (next: PurchaseOrderListItem | null) => {
+    appliedPo.current = null
+    setPickedPo(next)
+  }
+
   // The destination is the PO's, as soon as the destination options have loaded; it cannot be changed here
   useEffect(() => {
     if (!po || !marketplaces || !hydrated.current) return
@@ -211,7 +251,9 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
   const lines = useWatch({ control, name: 'lines' }) ?? []
   const expenses = useWatch({ control, name: 'expenses' }) ?? []
   const refunds = useWatch({ control, name: 'refunds' }) ?? []
-  const totals = invoiceTotals({ lines, expenses, refunds })
+  const categories = useWatch({ control, name: 'categories' }) ?? []
+  const gst = useInvoiceGst(control, setValue)
+  const totals = invoiceTotals({ lines, expenses, refunds, categories, gstType: gst.type }, gst.rates)
   const savedDocuments: FinanceDocument[] = detail?.documents ?? []
   const shownDocuments = isNew && !savedId ? (carried ?? []) : savedDocuments
 
@@ -321,6 +363,40 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
           )}
         </div>
 
+        {isNew && urlPurchaseOrderId === null && !savedId && (
+          <Section title="Purchase order" note="optional; pick one to invoice from its batches, leave it empty for a bill">
+            <FormField label="Purchase order" htmlFor="invoice-po" hint="Its supplier becomes the partner, and you pick the batches to invoice">
+              <SearchableSelect<PurchaseOrderListItem>
+                id="invoice-po"
+                value={pickedPo}
+                onChange={pickPurchaseOrder}
+                options={poOptions?.data ?? []}
+                getKey={(item) => item.id}
+                getLabel={(item) => `${item.poNo} ${item.supplier.name}`}
+                renderOption={(item) => (
+                  <span className="flex items-center justify-between gap-3">
+                    <span className="font-medium">
+                      {item.poNo} <span className="font-normal text-text-secondary">· {item.supplier.name}</span>
+                    </span>
+                    <span className="shrink-0 text-xs text-text-muted">{DESTINATION_LABEL[item.destination]}</span>
+                  </span>
+                )}
+                search={poSearch}
+                onSearchChange={setPoSearch}
+                loading={loadingPos}
+                placeholder="No purchase order"
+                searchPlaceholder="PO number or supplier..."
+                emptyText="No approved purchase order matches."
+                footer={pickedPo ? (close) => (
+                  <button type="button" onClick={() => { close(); pickPurchaseOrder(null) }} className="block w-full rounded-md px-2 pb-1 pt-2 text-left text-sm font-medium text-primary-600 hover:underline">
+                    Clear purchase order
+                  </button>
+                ) : undefined}
+              />
+            </FormField>
+          </Section>
+        )}
+
         <Section title="Partner" note={isBill ? 'who is billing us' : "the purchase order's supplier"}>
           <FormField label="Partner" htmlFor="partner" required error={errors.partnerId?.message}>
             <PartnerSelect id="partner" selected={partner} error={errors.partnerId?.message} onSelect={isBill ? pickPartner : () => undefined} disabled={!isBill} />
@@ -393,6 +469,7 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
                 <Input id="currency" readOnly tabIndex={-1} className="rounded-lg bg-secondary-50" value={currency} />
               )}
             </FormField>
+            <GstTypeField id="invoice" value={gst.type} onChange={gst.changeType} error={errors.gstType?.message} />
           </div>
           <FormField label="Remarks" htmlFor="remarks" className="mt-4" error={errors.remarks?.message}>
             <Textarea id="remarks" rows={2} className="rounded-lg" placeholder="Goods invoice for the September batch." {...register('remarks')} />
@@ -409,7 +486,10 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
           costCenters={costCenterSource}
           poLines={po ? linesFromPurchaseOrder(po) : []}
           platform={po?.platform}
+          gst={gst}
         />
+
+        <InvoiceCategoriesSection control={control} register={register} errors={errors} costCenters={costCenterSource} gst={gst} />
 
         <InvoiceExpensesSection control={control} register={register} errors={errors} costCenters={costCenterSource} />
         <InvoiceExpensesSection kind="refunds" control={control} register={register} errors={errors} costCenters={costCenterSource} />

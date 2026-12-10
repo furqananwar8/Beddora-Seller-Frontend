@@ -131,6 +131,7 @@ const Contents: React.FC<{ detail: PurchaseInvoiceDetail }> = ({ detail }) => (
             <td className="py-1.5">
               <span className="block font-mono text-xs text-text-muted">{line.product.pid}</span>
               {line.product.label}
+              {line.gst.rate !== null && <span className="block text-xs text-text-muted">GST {line.gst.rate}% ({formatMoney(line.gst.amount)})</span>}
             </td>
             <td className="py-1.5 text-right tabular-nums">
               {qty(line.units)} × {formatMoney(line.unitPrice)}
@@ -138,6 +139,32 @@ const Contents: React.FC<{ detail: PurchaseInvoiceDetail }> = ({ detail }) => (
             <td className="py-1.5 text-right tabular-nums font-medium">{formatMoney(line.amount)}</td>
           </tr>
         ))}
+        {detail.categories.length > 0 && (
+          <>
+            <tr className="border-b border-border bg-secondary-50">
+              <th colSpan={3} className="py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-text-muted">
+                Category details
+              </th>
+            </tr>
+            {detail.categories.map((row) => (
+              <tr key={`category-${row.id}`} className="border-b border-border/50">
+                <td className="py-1.5" colSpan={2}>
+                  {row.costCenter?.name ?? '—'}
+                  {row.gst.rate !== null && <span className="text-text-muted"> · GST {row.gst.rate}% ({formatMoney(row.gst.amount)})</span>}
+                </td>
+                <td className="py-1.5 text-right tabular-nums font-medium">{formatMoney(row.amount)}</td>
+              </tr>
+            ))}
+          </>
+        )}
+        {detail.gstType !== 'NOT_APPLICABLE' && (
+          <tr className="border-b border-border/50 text-text-secondary">
+            <td className="py-1.5" colSpan={2}>
+              {detail.gstType === 'INCLUSIVE' ? 'GST (included in the amounts above)' : 'GST (added)'}
+            </td>
+            <td className="py-1.5 text-right tabular-nums">{formatMoney(detail.gstAmount)}</td>
+          </tr>
+        )}
         <ChargeRows title="Additional expenses" rows={detail.expenses} />
         <ChargeRows title="Refund / Return" rows={detail.refunds} />
         <tr className="font-semibold">
