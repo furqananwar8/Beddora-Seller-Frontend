@@ -3,7 +3,7 @@
 import { useScrollbarBelowHeader } from '@/hooks/useFitToViewport'
 import React from 'react'
 import { format, parseISO } from 'date-fns'
-import { Boxes, CalendarDays, Container, Store, Truck, type LucideIcon, Warehouse } from 'lucide-react'
+import { Boxes, CalendarDays, ClipboardList, Container, Info, Store, Truck, type LucideIcon, Warehouse } from 'lucide-react'
 import { Table, TABLE_STATUS_VIEWPORT, TableBody, TableCell, TableHead, TableHeader, TableRow, TableStatusRow } from '@/design-system/tables'
 import type { InvpProjectionCell, InvpReport, InvpRow } from '@/services/api/channelInvp.api'
 import { cn } from '@/utils/cn'
@@ -79,6 +79,7 @@ const ProjectionCellView: React.FC<{ cell: InvpProjectionCell | undefined }> = (
     <TableCell className={cn(WEEK, 'space-y-0.5 border-l border-border', meta.cell)} title={meta.label}>
       <Figure label={<Boxes className="h-3 w-3" aria-label="Total inventory" />} value={units(cell.totalInventory)} title="Total inventory" strong align="right" />
       <Figure label={<Container className="h-3 w-3" aria-label="In transit" />} value={units(cell.inTransit)} title="In transit: container units that set off this week" align="right" />
+      <Figure label={<ClipboardList className="h-3 w-3" aria-label="On order" />} value={units(cell.onOrder)} title="On order: PO units due this week that are not in a container yet" align="right" />
       <Figure label={<CalendarDays className="h-3 w-3" aria-label="Days" />} value={cell.daysOfCover === null ? '∞' : cell.daysOfCover} title="Days this stock lasts at the daily sale" strong align="left" />
     </TableCell>
   )
@@ -89,13 +90,14 @@ interface InvpTableProps {
   isLoading: boolean
   isError: boolean
   onPotentialChange: (productId: number, value: number | null) => void
+  onShowBreakdown: (productId: number) => void
 }
 
 /**
  * Internal SKUs down the side with their live stock and sales rates, then the stock projected from today week by
  * week across, each cell coloured by how long the stock lasts against the 30-day clearance target.
  */
-export const InvpTable: React.FC<InvpTableProps> = ({ report, isLoading, isError, onPotentialChange }) => {
+export const InvpTable: React.FC<InvpTableProps> = ({ report, isLoading, isError, onPotentialChange, onShowBreakdown }) => {
   const weeks = report?.weeks ?? []
   const columns = weeks.length + 2
   const scroll = useScrollbarBelowHeader<HTMLDivElement>()
@@ -130,7 +132,12 @@ export const InvpTable: React.FC<InvpTableProps> = ({ report, isLoading, isError
                 report.data.map((row: InvpRow) => (
                   <TableRow key={row.product.id} className="border-t-2 border-border">
                     <TableCell className={cn(STICKY, 'align-top')}>
-                      <div className="font-semibold text-text-primary">{row.product.sku}</div>
+                      <div className="flex items-center gap-1.5 font-semibold text-text-primary">
+                        {row.product.sku}
+                        <button type="button" onClick={() => onShowBreakdown(row.product.id)} className="text-text-muted hover:text-primary-600" title="How these figures are formed" aria-label={`Show how the figures of ${row.product.sku} are formed`}>
+                          <Info className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                       <div className="truncate text-xs text-text-muted" title={row.asins.join(', ')}>
                         {row.asins.length ? row.asins.join(', ') : 'No ASIN'}
                       </div>
@@ -138,6 +145,7 @@ export const InvpTable: React.FC<InvpTableProps> = ({ report, isLoading, isError
                         <StockFigure icon={Warehouse} title="Warehouse: available in our warehouse now" value={row.stock.warehouse} />
                         <StockFigure icon={Store} title="Platform: available at the channels picked now" value={row.stock.platform} />
                         <StockFigure icon={Truck} title="Shipping: on FBA / WFS shipments in transit" value={row.stock.shipping} />
+                        <StockFigure icon={ClipboardList} title="On order: open PO units not in a container yet" value={row.stock.onOrder} />
                       </div>
                     </TableCell>
                     <TableCell className="space-y-0.5 align-top">
@@ -166,6 +174,9 @@ export const InvpTable: React.FC<InvpTableProps> = ({ report, isLoading, isError
         ))}
         <li className="flex items-center gap-1.5 text-text-muted">
           <Container className="h-4 w-4" aria-hidden /> In transit: container units that set off that week
+        </li>
+        <li className="flex items-center gap-1.5 text-text-muted">
+          <ClipboardList className="h-4 w-4" aria-hidden /> On order: PO units due that week, not in a container yet
         </li>
       </ul>
     </div>
