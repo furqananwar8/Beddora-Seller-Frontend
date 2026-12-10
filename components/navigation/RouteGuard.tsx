@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { addNotification } from '@/store/ui.slice'
@@ -39,8 +39,6 @@ export function RouteGuard({ children }: { children: React.ReactNode }) {
   const ability = useMemo(() => new Ability(rules), [rules])
   const firstAllowedRoute = useMemo(() => getRedirectRoute(rules), [rules])
 
-  // The last page the user was allowed on: a page they cannot open sends them back here, not to the main screen
-  const lastAllowedPath = useRef<string | null>(null)
   const [guardState, setGuardState] = useState<GuardState>('checking')
 
   const isAuthenticated = Boolean(user)
@@ -107,10 +105,10 @@ export function RouteGuard({ children }: { children: React.ReactNode }) {
           setGuardState('denied') // nowhere to send them; redirecting would loop
           return
         }
-        // Say why the page did not open instead of dropping the user on the main screen unexplained
+        // Say why the page did not open, then send the user to their first accessible screen
         dispatch(addNotification({ message: NO_ACCESS_MESSAGE, type: 'error' }))
         setGuardState('redirecting')
-        router.replace(lastAllowedPath.current ?? firstAllowedRoute)
+        router.replace(firstAllowedRoute)
         return
       }
     }
@@ -123,7 +121,6 @@ export function RouteGuard({ children }: { children: React.ReactNode }) {
     }
 
     // 7. All checks passed
-    lastAllowedPath.current = pathname
     setGuardState('allowed')
   }, [
     isAuthLoading,
