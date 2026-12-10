@@ -328,6 +328,31 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
           {partner && <PartnerChips partner={partner} />}
         </Section>
 
+        {!isBill && isNew && !savedId && (
+          <Section title="Batches" note="the batches with a final packaging list to invoice from; units already invoiced are left out">
+            <FormField label="Batches" htmlFor="invoice-batches" hint="Each batch's units come from all of its final packaging lists">
+              <SearchableSelect<InvoiceableBatch>
+                id="invoice-batches"
+                multiple
+                value={batches}
+                onChange={pickBatches}
+                options={invoiceable ?? []}
+                getKey={(batch) => batch.id}
+                getLabel={(batch) => batch.label}
+                renderValue={() => (batches.length ? batches.map((batch) => batch.label).join(', ') : 'Select batches')}
+                renderOption={(batch) => (
+                  <span className="flex items-center justify-between gap-3">
+                    <span className="font-medium">{batch.label}</span>
+                    <span className="text-xs text-text-secondary">{batchSummary(batch)}</span>
+                  </span>
+                )}
+                placeholder="Select batches"
+                emptyText="No batch of this purchase order has a final packaging list left to invoice."
+              />
+            </FormField>
+          </Section>
+        )}
+
         <Section title="Invoice & shipment">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <FormField label="Reference No" htmlFor="invoiceNo" required error={errors.invoiceNo?.message}>
@@ -373,31 +398,6 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
             <Textarea id="remarks" rows={2} className="rounded-lg" placeholder="Goods invoice for the September batch." {...register('remarks')} />
           </FormField>
         </Section>
-
-        {!isBill && isNew && !savedId && (
-          <Section title="Batches" note="the batches with a final packaging list to invoice from; units already invoiced are left out">
-            <FormField label="Batches" htmlFor="invoice-batches" hint="Each batch's units come from all of its final packaging lists">
-              <SearchableSelect<InvoiceableBatch>
-                id="invoice-batches"
-                multiple
-                value={batches}
-                onChange={pickBatches}
-                options={invoiceable ?? []}
-                getKey={(batch) => batch.id}
-                getLabel={(batch) => batch.label}
-                renderValue={() => (batches.length ? batches.map((batch) => batch.label).join(', ') : 'Select batches')}
-                renderOption={(batch) => (
-                  <span className="flex items-center justify-between gap-3">
-                    <span className="font-medium">{batch.label}</span>
-                    <span className="text-xs text-text-secondary">{batchSummary(batch)}</span>
-                  </span>
-                )}
-                placeholder="Select batches"
-                emptyText="No batch of this purchase order has a final packaging list left to invoice."
-              />
-            </FormField>
-          </Section>
-        )}
 
         <InvoiceItemsSection
           control={control}
