@@ -12,6 +12,7 @@ import { StatusBadge } from '@/components/status-badge/StatusBadge'
 import { Button } from '@/design-system/buttons'
 import { Input, Select, Textarea } from '@/design-system/inputs'
 import { Spinner } from '@/design-system/loaders'
+import { SearchableSelect } from '@/components/searchable-select/SearchableSelect'
 import { DocumentChips } from '@/features/finance/shared/DocumentChips'
 import { FormField } from '@/features/finance/shared/FormField'
 import { scrollToFirstFieldError } from '@/components/form-field/FormField'
@@ -23,6 +24,7 @@ import { CURRENCIES, currencyOptions } from '@/features/finance/shared/currency'
 import { filesFormData } from '@/features/finance/payment-requests/schema'
 import { useApiFeedback } from '@/hooks/useApiFeedback'
 import { FinanceDocument, PartnerOption, useGetPartnerQuery } from '@/services/api/finance.api'
+import type { InvoiceableBatch } from '@/services/api/procurement.api'
 import type { CostCenterSource } from '@/features/finance/shared/CostCenterSelect'
 import { withQueryParam } from '@/features/finance/payment-requests/requestDraftStore'
 import { invoiceDraft } from './invoiceDraftStore'
@@ -49,6 +51,7 @@ import { PoPackagingListsPanel } from '../shared/PoPackagingListsSection'
 import { PoPaymentsPanel } from './PoPaymentsPanel'
 import {
   PurchaseInvoiceFormValues,
+  batchSummary,
   emptyFormValues,
   expensesFromInvoice,
   invoiceTotals,
@@ -103,10 +106,10 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
 
   // Also read when editing: its payments are shown beside the invoice
   const { data: po, isError: poError } = useGetProcurementPurchaseOrderQuery(purchaseOrderId ?? 0, { skip: purchaseOrderId === null })
-  // A new invoice is raised from batches with a final packaging list: the ones chosen (`?batches=`), else all of them
+  // A new PI is raised from batches with a final packaging list: all of them to start with, narrowed on the form
   const { data: invoiceable } = useGetPurchaseInvoiceBatchesQuery(purchaseOrderId ?? 0, { skip: editId !== null || purchaseOrderId === null })
-  const chosenBatches = searchParams.get('batches')?.split(',').map(Number)
-  const batches = (invoiceable ?? []).filter((batch) => !chosenBatches || chosenBatches.includes(batch.id))
+  const [skippedBatches, setSkippedBatches] = useState<number[]>([])
+  const batches = (invoiceable ?? []).filter((batch) => !skippedBatches.includes(batch.id))
   const { data: poDocuments } = useGetPurchaseOrderInvoiceDocumentsQuery(purchaseOrderId ?? 0, { skip: !isNew || purchaseOrderId === null })
   const { data: supplierProfile, isError: supplierError } = useGetPartnerQuery(po?.supplier.id ?? 0, { skip: !po })
   // Without access to partner profiles the PO's own supplier record still names the partner
@@ -230,6 +233,16 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
     setPartner(option)
     setValue('partnerId', String(option.id), { shouldValidate: true })
     if (CURRENCIES.includes(option.currency as (typeof CURRENCIES)[number])) setValue('currency', option.currency, { shouldDirty: true })
+  }
+
+  /** Picking batches re-reads the items from them, keeping what was typed for SKUs that stay and the SKUs added by hand. */
+  const pickBatches = (picked: InvoiceableBatch[]) => {
+    if (!po) return
+    setSkippedBatches((invoiceable ?? []).filter((batch) => !picked.some((item) => item.id === batch.id)).map((batch) => batch.id))
+    const batchSkus = new Set((invoiceable ?? []).flatMap((batch) => batch.lines.map((line) => line.productId)))
+    const current = getValues('lines')
+    const fromBatches = linesFromBatches(po, picked).map((line) => current.find((row) => row.productId === line.productId) ?? line)
+    setValue('lines', [...fromBatches, ...current.filter((row) => !batchSkus.has(row.productId))], { shouldDirty: true })
   }
 
   const documentPath = (doc: FinanceDocument) => (invoiceId ? purchaseInvoiceDocumentPath(invoiceId, doc.id) : financeDocumentPath(doc.id))
@@ -360,6 +373,31 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
             <Textarea id="remarks" rows={2} className="rounded-lg" placeholder="Goods invoice for the September batch." {...register('remarks')} />
           </FormField>
         </Section>
+
+        {!isBill && isNew && !savedId && (
+          <Section title="Batches" note="the batches with a final packaging list to invoice from; units already invoiced are left out">
+            <FormField label="Batches" htmlFor="invoice-batches" hint="Each batch's units come from all of its final packaging lists">
+              <SearchableSelect<InvoiceableBatch>
+                id="invoice-batches"
+                multiple
+                value={batches}
+                onChange={pickBatches}
+                options={invoiceable ?? []}
+                getKey={(batch) => batch.id}
+                getLabel={(batch) => batch.label}
+                renderValue={() => (batches.length ? batches.map((batch) => batch.label).join(', ') : 'Select batches')}
+                renderOption={(batch) => (
+                  <span className="flex items-center justify-between gap-3">
+                    <span className="font-medium">{batch.label}</span>
+                    <span className="text-xs text-text-secondary">{batchSummary(batch)}</span>
+                  </span>
+                )}
+                placeholder="Select batches"
+                emptyText="No batch of this purchase order has a final packaging list left to invoice."
+              />
+            </FormField>
+          </Section>
+        )}
 
         <InvoiceItemsSection
           control={control}

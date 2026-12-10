@@ -31,13 +31,12 @@ import {
   type PurchaseOrderListItem,
 } from '@/services/api/procurement.api'
 import { cn } from '@/utils/cn'
-import { DESTINATION_LABEL, PAYMENT_META, PO_STATUS_META, newPaymentRequestHref } from '../shared/poMeta'
+import { DESTINATION_LABEL, PAYMENT_META, PO_STATUS_META, newPaymentRequestHref, newPurchaseInvoiceHref } from '../shared/poMeta'
 import { PoPackagingListsModal } from '../shared/PoPackagingLists'
 import { PoPaymentRequestsModal } from '../shared/PoPaymentRequests'
 import { usePoPdfDownload } from '../shared/usePoPdfDownload'
 import { PO_LEGEND_CLOSED_HEIGHT, PoLegend } from './PoLegend'
 import { poListFromAddress } from './dashboard/poListLink'
-import { NewPurchaseInvoiceModal } from '../purchase-invoices/NewPurchaseInvoiceModal'
 import { PurchaseOrdersTable } from './PurchaseOrdersTable'
 import { usePoActions } from './usePoActions'
 
@@ -106,7 +105,6 @@ export const PoListScreen: React.FC = () => {
   const [rejecting, setRejecting] = useState<PurchaseOrderListItem | null>(null)
   const [paymentsOf, setPaymentsOf] = useState<{ id: number; poNo: string } | null>(null)
   const [listsOf, setListsOf] = useState<{ id: number; poNo: string } | null>(null)
-  const [invoicing, setInvoicing] = useState<{ id: number; poNo: string } | null>(null)
   const [deleting, setDeleting] = useState<PurchaseOrderListItem | null>(null)
   const { success, failure } = useApiFeedback()
 
@@ -276,7 +274,7 @@ export const PoListScreen: React.FC = () => {
             canInvoice={canInvoice}
             canRequestPayments={canRequestPayments}
             onCreatePaymentRequest={(row) => router.push(newPaymentRequestHref(row.id))}
-            onCreatePurchaseInvoice={(row) => setInvoicing({ id: row.id, poNo: row.poNo })}
+            onCreatePurchaseInvoice={(row) => router.push(newPurchaseInvoiceHref(row.id))}
             onViewPackagingLists={(row) => setListsOf({ id: row.id, poNo: row.poNo })}
             onViewPayments={(row) => setPaymentsOf({ id: row.id, poNo: row.poNo })}
             onDownloadPdf={(row) => pdf.download(row.id)}
@@ -357,7 +355,6 @@ export const PoListScreen: React.FC = () => {
       </ConfirmDialog>
       <PoPaymentRequestsModal purchaseOrder={paymentsOf} onClose={() => setPaymentsOf(null)} />
       <PoPackagingListsModal purchaseOrder={listsOf} onClose={() => setListsOf(null)} />
-      <NewPurchaseInvoiceModal purchaseOrder={invoicing} onClose={() => setInvoicing(null)} />
     </Container>
   )
 }
