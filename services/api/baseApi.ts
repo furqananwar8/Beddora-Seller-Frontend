@@ -1,6 +1,7 @@
 import { createApi, fetchBaseQuery, retry, type FetchArgs, type FetchBaseQueryError } from '@reduxjs/toolkit/query/react'
 import type { BaseQueryFn } from '@reduxjs/toolkit/query'
 import { clearCredentials } from '@/store/auth.slice'
+import { reportTiming } from './clientTiming'
 
 /**
  * Base API configuration for RTK Query
@@ -137,7 +138,9 @@ const isCredentialRequest = (args: string | FetchArgs): boolean => {
 
 /** An expired or revoked session answers 401: drop the local user so RouteGuard sends them to login. */
 const baseQueryWithSessionExpiry: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> = async (args, api, extraOptions) => {
+  const startedAt = performance.now()
   const result = await rawBaseQuery(args, api, extraOptions)
+  reportTiming(API_BASE_URL, args, performance.now() - startedAt, result.meta?.response)
   if (result.error?.status === 401 && !isCredentialRequest(args)) {
     api.dispatch(clearCredentials())
   }
