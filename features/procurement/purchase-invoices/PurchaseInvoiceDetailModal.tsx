@@ -98,13 +98,13 @@ const ChargeRows: React.FC<{ title: string; rows: PurchaseInvoiceDetail['expense
   rows.length === 0 ? null : (
     <>
       <tr className="border-b border-border bg-secondary-50">
-        <th colSpan={4} className="py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-text-muted">
+        <th colSpan={3} className="py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-text-muted">
           {title}
         </th>
       </tr>
       {rows.map((row) => (
         <tr key={`${title}-${row.id}`} className="border-b border-border/50">
-          <td className="py-1.5" colSpan={3}>
+          <td className="py-1.5" colSpan={2}>
             {row.name}
             {row.remarks && <span className="text-text-muted"> · {row.remarks}</span>}
           </td>
@@ -114,14 +114,13 @@ const ChargeRows: React.FC<{ title: string; rows: PurchaseInvoiceDetail['expense
     </>
   )
 
-/** The invoiced items next to the PO, and the additional expenses and refunds: what the approver is approving. */
+/** The invoiced items, and the additional expenses and refunds: what the approver is approving. */
 const Contents: React.FC<{ detail: PurchaseInvoiceDetail }> = ({ detail }) => (
   <div className="overflow-x-auto">
     <table className="min-w-[520px] w-full text-sm">
       <thead className="text-xs uppercase tracking-wide text-text-muted">
         <tr className="border-b border-border">
           <th className="py-1.5 text-left font-semibold">Item</th>
-          <th className="py-1.5 text-right font-semibold">PO qty × rate</th>
           <th className="py-1.5 text-right font-semibold">Invoiced qty × rate</th>
           <th className="py-1.5 text-right font-semibold">Amount</th>
         </tr>
@@ -133,9 +132,6 @@ const Contents: React.FC<{ detail: PurchaseInvoiceDetail }> = ({ detail }) => (
               <span className="block font-mono text-xs text-text-muted">{line.product.pid}</span>
               {line.product.label}
             </td>
-            <td className="py-1.5 text-right tabular-nums text-text-secondary">
-              {qty(line.po.units)} × {formatMoney(line.po.unitPrice)}
-            </td>
             <td className="py-1.5 text-right tabular-nums">
               {qty(line.units)} × {formatMoney(line.unitPrice)}
             </td>
@@ -145,7 +141,7 @@ const Contents: React.FC<{ detail: PurchaseInvoiceDetail }> = ({ detail }) => (
         <ChargeRows title="Additional expenses" rows={detail.expenses} />
         <ChargeRows title="Refund / Return" rows={detail.refunds} />
         <tr className="font-semibold">
-          <td className="py-2" colSpan={3}>
+          <td className="py-2" colSpan={2}>
             Total
           </td>
           <td className="py-2 text-right tabular-nums">{formatCurrencyAmount(detail.currency, detail.amount)}</td>
