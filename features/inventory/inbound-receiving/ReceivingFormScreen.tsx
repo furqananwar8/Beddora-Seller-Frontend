@@ -18,7 +18,7 @@ import { cn } from '@/utils/cn'
 import { formatCalendarDay } from '@/utils/format'
 import { NewTabLink } from '@/components/new-tab-link/NewTabLink'
 import { columnHeading } from './columnHeading'
-import { actualOf, defaultsFor, rebalanced, receivingSchema, toUnits, type ReceivingFormValues } from './receivingForm'
+import { actualOf, defaultsFor, overOf, rebalanced, receivingSchema, toUnits, type ReceivingFormValues } from './receivingForm'
 import { ReceivingPdfModal } from './ReceivingPdfModal'
 import { RECEIVING_ROUTES } from './routes'
 
@@ -78,6 +78,7 @@ const ReceivingForm: React.FC<{ detail: ReceivingDetail }> = ({ detail }) => {
   const columns = ['S#', 'SKU', 'Expected (units)', ...(showScan ? ['Scanned so far (units)', 'Left to scan (units)'] : []), 'Good condition (units)', 'Damaged (units)', 'Shortage (units)', 'Actual received (units)']
   const [confirming, setConfirming] = useState(false)
   const [printing, setPrinting] = useState(false)
+  const [confirmingOver, setConfirmingOver] = useState(false)
 
   const form = useForm<ReceivingFormValues>({ resolver: zodResolver(receivingSchema), defaultValues: defaultsFor(detail.lines, detail.scanned.started), mode: 'onChange' })
   const { control, register, handleSubmit, setError, reset, formState } = form
@@ -91,6 +92,7 @@ const ReceivingForm: React.FC<{ detail: ReceivingDetail }> = ({ detail }) => {
       lines: detail.lines.map((line) => ({
         lineId: line.lineId,
         expected: line.expectedUnits,
+        total: line.expectedUnits + line.overUnits,
         good: String(line.goodUnits ?? 0),
         damaged: String(line.damagedUnits ?? 0),
         shortage: String(line.shortageUnits ?? 0),
@@ -109,6 +111,10 @@ const ReceivingForm: React.FC<{ detail: ReceivingDetail }> = ({ detail }) => {
     { expected: 0, good: 0, damaged: 0, shortage: 0 }
   )
 
+  // Lines whose count went past the packaging list: the receiver is asked before these units are received
+  const overLines = (lines ?? []).map((line, index) => ({ line, index, over: overOf(line) })).filter(({ over }) => over > 0)
+  const overTotal = overLines.reduce((sum, { over }) => sum + over, 0)
+
   const confirm = handleSubmit(
     async (values) => {
       try {
@@ -117,18 +123,23 @@ const ReceivingForm: React.FC<{ detail: ReceivingDetail }> = ({ detail }) => {
           body: {
             lines: values.lines.map((line) => ({ lineId: line.lineId, goodUnits: toUnits(line.good), damagedUnits: toUnits(line.damaged), shortageUnits: toUnits(line.shortage) })),
             signature: values.signature,
+            acceptOver: overLines.length > 0,
           },
         }).unwrap()
         success(`${detail.containerNumber ?? detail.containerNo} received`)
         router.push(RECEIVING_ROUTES.list)
       } catch (error) {
         setConfirming(false)
+        setConfirmingOver(false)
         // "lines.3.shortageUnits" from the server lands on that row's shortage cell
         const placed = applyServerIssues(error, setError, (field) => /^lines\.\d+\./.test(field))
         if (!placed) failure(error, 'Could not confirm the receipt')
       }
     },
-    () => setConfirming(false)
+    () => {
+      setConfirming(false)
+      setConfirmingOver(false)
+    }
   )
 
   return (
@@ -155,6 +166,12 @@ const ReceivingForm: React.FC<{ detail: ReceivingDetail }> = ({ detail }) => {
         </div>
       </div>
 
+      {!readOnly && overLines.length > 0 && (
+        <div className="rounded-lg border border-warning-200 bg-warning-50 px-4 py-2 text-sm text-warning-800">
+          <strong>{overLines.length} {overLines.length === 1 ? 'SKU has' : 'SKUs have'} more units than the packaging list (+{qty(overTotal)} in total).</strong> They are marked below. You will be asked to confirm when you press Confirm receipt.
+        </div>
+      )}
+
       <div className="overflow-hidden rounded-lg border border-border shadow-sm">
         <div className="overflow-auto">
           <Table className="min-w-full" wrapperClassName="overflow-visible">
@@ -176,7 +193,7 @@ const ReceivingForm: React.FC<{ detail: ReceivingDetail }> = ({ detail }) => {
                   const errors = formState.errors.lines?.[index]
                   const live = lines?.[index]
                   return (
-                    <TableRow key={field.id}>
+                    <TableRow key={field.id} className={cn(live && overOf(live) > 0 && 'bg-warning-50/60')}>
                       <TableCell className={CELL}>{index + 1}</TableCell>
                       <TableCell className={CELL}>
                         <NewTabLink href={`/dashboard/inventory/warehouse-inventory?search=${encodeURIComponent(line.sku)}`} title="Open this SKU in Warehouse Inventory in a new tab" className="font-semibold">
@@ -189,6 +206,7 @@ const ReceivingForm: React.FC<{ detail: ReceivingDetail }> = ({ detail }) => {
                         <div className="text-xs text-text-muted">
                           {qty(line.expectedCartons)} ctn × {qty(line.unitsPerCarton)}
                         </div>
+                        {readOnly && line.overUnits > 0 && <div className="text-xs font-semibold text-warning-700">+{qty(line.overUnits)} over</div>}
                       </TableCell>
                       {showScan && (
                         <>
@@ -278,13 +296,38 @@ const ReceivingForm: React.FC<{ detail: ReceivingDetail }> = ({ detail }) => {
         {!readOnly && (
           <Button
             type="button"
-            onClick={() => void form.trigger().then((valid) => valid && setConfirming(true))}
+            onClick={() => void form.trigger().then((valid) => valid && (overLines.length > 0 ? setConfirmingOver(true) : setConfirming(true)))}
             disabled={saving}
           >
             Confirm receipt
           </Button>
         )}
       </div>
+
+      <ConfirmDialog isOpen={confirmingOver} title="Received more than the packaging list" confirmLabel="Yes, receive the extra units" cancelLabel="Go back and fix" size="md" onClose={() => setConfirmingOver(false)} onConfirm={() => { setConfirmingOver(false); setConfirming(true) }}>
+        <p>{overLines.length} {overLines.length === 1 ? 'SKU has' : 'SKUs have'} more units than the packaging list expected. Did you enter these numbers by mistake?</p>
+        <Table className="mt-3 min-w-full" wrapperClassName="overflow-visible">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="text-left">SKU</TableHead>
+              <TableHead className="text-center">Packaging list</TableHead>
+              <TableHead className="text-center">Counted</TableHead>
+              <TableHead className="text-center">Extra</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {overLines.map(({ line, index, over }) => (
+              <TableRow key={line.lineId}>
+                <TableCell className="font-semibold">{detail.lines[index].sku}</TableCell>
+                <TableCell className={cn(CELL, 'tabular-nums')}>{qty(line.expected)}</TableCell>
+                <TableCell className={cn(CELL, 'tabular-nums')}>{qty(line.expected + over)}</TableCell>
+                <TableCell className={cn(CELL, 'font-semibold tabular-nums text-warning-700')}>+{qty(over)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        <p className="mt-3">If you continue, the extra units are added to stock as a separate <strong>Excess</strong> entry next to the packaging-list entry (+{qty(overTotal)} units in total).</p>
+      </ConfirmDialog>
 
       <ConfirmDialog isOpen={confirming} title="Confirm receipt" confirmLabel="Confirm" busy={saving} onClose={() => setConfirming(false)} onConfirm={() => void confirm()}>
         <p>
@@ -295,7 +338,7 @@ const ReceivingForm: React.FC<{ detail: ReceivingDetail }> = ({ detail }) => {
         </p>
       </ConfirmDialog>
 
-      <ReceivingPdfModal container={printing ? { id: detail.id, containerNo: detail.containerNo } : null} signed={received} onClose={() => setPrinting(false)} />
+      <ReceivingPdfModal container={printing ? { id: detail.id, containerNo: detail.containerNo } : null} signed={received} lines={(lines ?? []).map((line) => ({ lineId: line.lineId, goodUnits: toUnits(line.good), damagedUnits: toUnits(line.damaged), shortageUnits: toUnits(line.shortage) }))} onClose={() => setPrinting(false)} />
     </form>
   )
 }

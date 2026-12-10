@@ -11,15 +11,17 @@ interface ReceivingPdfModalProps {
   container: { id: number; containerNo: string } | null
   /** The receipt is already signed: the server prints the saved signature, so nobody signs again. */
   signed?: boolean
+  /** The figures on the form right now: an unconfirmed receipt prints these, so the PDF is never a blank sheet. */
+  lines?: Array<{ lineId: number; goodUnits: number; damagedUnits: number; shortageUnits: number }>
   onClose: () => void
 }
 
 /**
- * "Download PDF": a signed receipt downloads straight away with its saved signature; otherwise the receiver signs first.
+ * "Download PDF": a signed receipt downloads straight away with its saved signature; otherwise the receiver signs first and the sheet prints the figures typed on the form, marked as a draft.
  * Either way the server builds it in the background and the file downloads by itself when the server announces it over
  * SSE, with a toast, like every other PDF.
  */
-export const ReceivingPdfModal: React.FC<ReceivingPdfModalProps> = ({ container, signed = false, onClose }) => {
+export const ReceivingPdfModal: React.FC<ReceivingPdfModalProps> = ({ container, signed = false, lines, onClose }) => {
   const { start, isExporting } = useReportExport('inbound-receiving-pdf', { noun: 'PDF' })
   const [signature, setSignature] = useState('')
   const [touched, setTouched] = useState(false)
@@ -41,7 +43,7 @@ export const ReceivingPdfModal: React.FC<ReceivingPdfModalProps> = ({ container,
   const submit = async () => {
     if (!container) return
     if (!signature) return setTouched(true)
-    await start('pdf', { containerId: container.id, signature })
+    await start('pdf', { containerId: container.id, signature, lines })
     onClose()
   }
 
