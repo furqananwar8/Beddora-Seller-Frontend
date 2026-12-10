@@ -9,7 +9,9 @@ import { CostCenterField, type CostCenterSource } from '@/features/finance/share
 import { FormSection as Section } from '@/features/finance/shared/FormSection'
 import { formatMoney } from '@/features/finance/shared/format'
 import { cn } from '@/utils/cn'
-import { InvoiceLineValues, PurchaseInvoiceFormValues, invoiceTotals, lineAmount, poLineAmount, registerNumber } from './schema'
+import type { PoProduct, ProductPlatform } from '@/services/api/procurement.api'
+import { ProductPicker } from '../shared/ProductPicker'
+import { InvoiceLineValues, PurchaseInvoiceFormValues, invoiceTotals, lineAmount, lineFromProduct, poLineAmount, registerNumber } from './schema'
 
 interface InvoiceItemsSectionProps {
   control: Control<PurchaseInvoiceFormValues>
@@ -23,6 +25,8 @@ interface InvoiceItemsSectionProps {
   costCenters: CostCenterSource
   /** The purchase order as ordered, for its modal: unaffected by items taken off this invoice. */
   poLines: InvoiceLineValues[]
+  /** The PO's platform: only its products can be added. A bill has no PO, so any product. */
+  platform?: ProductPlatform
 }
 
 const PO_COLS = 'grid grid-cols-[minmax(0,1fr)_90px_90px_110px] items-center gap-3'
@@ -89,19 +93,29 @@ const PurchaseOrderTable: React.FC<{ lines: InvoiceLineValues[]; poNo: string; c
  * The invoice as the supplier billed it: quantity and rate start at the PO's and are changed when more or less
  * arrived or the price moved; each item is booked to an expense. The PO as ordered opens in a modal.
  */
-export const InvoiceItemsSection: React.FC<InvoiceItemsSectionProps> = ({ control, register, errors, currency, poNo, invoiceNo, costCenters, poLines }) => {
+export const InvoiceItemsSection: React.FC<InvoiceItemsSectionProps> = ({ control, register, errors, currency, poNo, invoiceNo, costCenters, poLines, platform }) => {
   const [showPo, setShowPo] = useState(false)
-  const { fields, remove } = useFieldArray({ control, name: 'lines', keyName: 'key' })
+  const { fields, remove, replace } = useFieldArray({ control, name: 'lines', keyName: 'key' })
   const lines = useWatch({ control, name: 'lines' }) ?? []
   const totals = invoiceTotals({ lines, expenses: [], refunds: [] })
   const rowError = (index: number) => errors.lines?.[index]?.units?.message ?? errors.lines?.[index]?.unitPrice?.message ?? errors.lines?.[index]?.costCenterId?.message
 
+  // The picker only reads a product's id and name, which the form's rows carry
+  const pickedProducts = lines.map((line) => ({ id: line.productId, ref: line.ref, name: line.label, variantName: null }) as PoProduct)
+  /** Ticked products stay (with what was typed for them), new ones are added empty, unticked ones go. */
+  const syncPicked = (products: PoProduct[]) => replace(products.map((product) => lines.find((line) => line.productId === product.id) ?? lineFromProduct(product)))
+
   return (
-    <Section title="Items" note="the batches' final packaging list SKUs; enter what the supplier actually invoiced, or remove an item to invoice it later">
-      <div className="mb-3 flex justify-end">
-        <Button type="button" variant="outline" size="sm" onClick={() => setShowPo(true)}>
-          View purchase order
-        </Button>
+    <Section title="Items" note={poNo ? "the batches' final packaging list SKUs; enter what the supplier invoiced, add other SKUs, or remove an item to invoice it later" : 'the products billed; enter the quantity and rate of each'}>
+      <div className="mb-3 flex flex-wrap items-start gap-3">
+        <div className="min-w-[16rem] flex-1">
+          <ProductPicker id="invoice-products" selected={pickedProducts} onChange={syncPicked} platform={platform} variantsOnly placeholder="Search SKU or name to add items" />
+        </div>
+        {poNo && (
+          <Button type="button" variant="outline" size="sm" onClick={() => setShowPo(true)}>
+            View purchase order
+          </Button>
+        )}
       </div>
       <div className="overflow-x-auto">
         <div className="min-w-[760px]">
@@ -120,21 +134,17 @@ export const InvoiceItemsSection: React.FC<InvoiceItemsSectionProps> = ({ contro
                   <Input aria-label={`Invoiced rate of ${field.ref}`} inputMode="decimal" autoComplete="off" className="h-9 rounded-lg text-right" {...registerNumber(register, `lines.${index}.unitPrice`)} />
                   <span className={cn(NUM, 'pt-2 text-sm font-medium')}>{formatMoney(lineAmount(line))}</span>
                   <CostCenterField control={control} name={`lines.${index}.costCenterId`} id={`lines.${index}.costCenterId`} {...costCenters} />
-                  {fields.length > 1 ? (
-                    <button
-                      type="button"
-                      onClick={() => remove(index)}
-                      title={`Remove ${field.ref} from this invoice (its units stay on the batch for another invoice)`}
-                      aria-label={`Remove ${field.ref} from this invoice`}
-                      className="mt-1.5 rounded p-1 text-text-muted hover:bg-danger-50 hover:text-danger-600"
-                    >
-                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                      </svg>
-                    </button>
-                  ) : (
-                    <span />
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => remove(index)}
+                    title={`Remove ${field.ref} from this invoice${poNo ? " (its units stay on the batch for another invoice)" : ''}`}
+                    aria-label={`Remove ${field.ref} from this invoice`}
+                    className="mt-1.5 rounded p-1 text-text-muted hover:bg-danger-50 hover:text-danger-600"
+                  >
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
                 </div>
                 {rowError(index) && <p className="mt-1 text-right text-xs text-danger-600">{rowError(index)}</p>}
               </div>

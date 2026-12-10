@@ -69,14 +69,15 @@ const BatchRow: React.FC<{ po: PurchaseOrderDetail; batch: PoBatch }> = ({ po, b
       <td className={`${CELL} tabular-nums`}>{units(batch.units)}</td>
       <td className={`${CELL} tabular-nums`}>{units(batch.packed)}</td>
       <td className={CELL}>
-        {batch.packagingList ? (
-          <Link href={`/dashboard/procurement/packaging-lists/${batch.packagingList.id}`} className="font-medium text-primary-600 underline-offset-2 hover:underline">
-            {batch.packagingList.plNo}
-          </Link>
-        ) : (
-          '—'
-        )}
-        {batch.packagingList && <span className="block text-xs text-text-muted">{batch.packagingList.kind === 'TENTATIVE' ? 'Tentative' : 'Final'}</span>}
+        {batch.packagingLists.length === 0 && '—'}
+        {batch.packagingLists.map((list) => (
+          <div key={list.id}>
+            <Link href={`/dashboard/procurement/packaging-lists/${list.id}`} className="font-medium text-primary-600 underline-offset-2 hover:underline">
+              {list.plNo}
+            </Link>
+            <span className="block text-xs text-text-muted">{list.kind === 'TENTATIVE' ? 'Tentative' : 'Final'}</span>
+          </div>
+        ))}
       </td>
     </tr>
   )
@@ -203,7 +204,7 @@ export const PoBatchesPanel: React.FC<PoBatchesPanelProps> = ({ purchaseOrderId,
   if (isLoading) return <div className="flex justify-center py-4"><Spinner /></div>
   if (isError || !po) return <p className="py-3 text-center text-sm text-danger-600">Could not load the batches.</p>
   // A new batch is only for units a finalized packaging list left behind (a later batch gets its own list and container)
-  const allPlsFinal = po.batches.every((batch) => batch.packagingList?.kind === 'FINAL')
+  const allPlsFinal = po.batches.every((batch) => batch.packagingLists.length > 0 && batch.packagingLists.every((list) => list.kind === 'FINAL'))
   return (
     <div className="flex flex-col gap-3 text-left" data-testid={`batches-${po.id}`}>
       <div className="ds-scroll-x rounded-lg border border-border">
@@ -216,7 +217,7 @@ export const PoBatchesPanel: React.FC<PoBatchesPanelProps> = ({ purchaseOrderId,
               <th className={HEAD}>SKUs</th>
               <th className={HEAD}>Units</th>
               <th className={HEAD}>Packed</th>
-              <th className={HEAD}>Packaging list</th>
+              <th className={HEAD}>Packaging lists</th>
             </tr>
           </thead>
           <tbody>

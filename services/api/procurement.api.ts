@@ -345,9 +345,10 @@ export interface PoBatch {
   productionDate: string | null
   status: PoBatchStatus
   units: number
-  /** Units on the batch's packaging list. */
+  /** Units on the batch's packaging lists. */
   packed: number
-  packagingList: { id: number; plNo: string; kind: PackagingListKind; container: ContainerRef | null } | null
+  /** A batch can have several packaging lists (tentative or final), oldest first. */
+  packagingLists: Array<{ id: number; plNo: string; kind: PackagingListKind; container: ContainerRef | null }>
   lines: Array<{ id: number; product: PoProduct; units: number; unitPrice: number | null; /** L × W × H in cm typed on the PO for this batch; null when the product's own apply. */ lengthCm: number | null; widthCm: number | null; heightCm: number | null; packed: number; remaining: number }>
 }
 
@@ -491,6 +492,8 @@ export interface PurchaseInvoiceCan {
   rejectApproved: boolean
 }
 
+export type PurchaseInvoiceKind = 'PI' | 'BILL'
+
 export interface PurchaseInvoiceListItem {
   id: number
   /** Our number, `INV#2411`. */
@@ -498,7 +501,9 @@ export interface PurchaseInvoiceListItem {
   /** The supplier's invoice number. */
   invoiceNo: string
   invoiceDate: string
-  purchaseOrder: { id: number; poNo: string }
+  /** PI: raised from a purchase order's batches. BILL: a billing record against the partner, with no PO. */
+  kind: PurchaseInvoiceKind
+  purchaseOrder: { id: number; poNo: string } | null
   marketplaceId: number | null
   currency: string
   amount: number
@@ -575,7 +580,8 @@ export interface PurchaseInvoiceDetail extends Omit<PurchaseInvoiceListItem, 'pa
 export interface InvoiceableBatch {
   id: number
   label: string
-  plNo: string
+  /** The batch's final packaging lists. */
+  plNos: string[]
   lines: Array<{ productId: number; units: number }>
 }
 

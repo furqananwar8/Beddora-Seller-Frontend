@@ -19,6 +19,7 @@ import { FormSection as Section } from '@/features/finance/shared/FormSection'
 import { SelectShell } from '@/features/finance/shared/SelectShell'
 import { toDateInputValue } from '@/features/finance/shared/format'
 import { PartnerChips, PartnerSelect, toPartnerOption } from '@/features/finance/payment-requests/PartnerSelect'
+import { CURRENCIES, currencyOptions } from '@/features/finance/shared/currency'
 import { filesFormData } from '@/features/finance/payment-requests/schema'
 import { useApiFeedback } from '@/hooks/useApiFeedback'
 import { FinanceDocument, PartnerOption, useGetPartnerQuery } from '@/services/api/finance.api'
@@ -95,8 +96,10 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
   const [savedId, setSavedId] = useState<number | null>(null)
   const invoiceId = editId ?? savedId
   const { data: detail, isLoading: loadingDetail, isError: detailError } = useGetPurchaseInvoiceQuery(invoiceId ?? 0, { skip: invoiceId === null })
-  const purchaseOrderId = detail?.purchaseOrder.id ?? positiveParam(searchParams.get('purchaseOrderId'))
+  const purchaseOrderId = detail ? (detail.purchaseOrder?.id ?? null) : positiveParam(searchParams.get('purchaseOrderId'))
   const isNew = editId === null
+  // A PI is raised from a purchase order; without one the invoice is a BILL against a partner
+  const isBill = detail ? detail.kind === 'BILL' : purchaseOrderId === null
 
   // Also read when editing: its payments are shown beside the invoice
   const { data: po, isError: poError } = useGetProcurementPurchaseOrderQuery(purchaseOrderId ?? 0, { skip: purchaseOrderId === null })
@@ -155,7 +158,14 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
     setPartner(toPartnerOption(detail.partner))
   }, [isNew, detail, reset])
 
-  // New: start from the purchase order once its supplier is known
+  // New bill: nothing to start from but the partner, picked on the form
+  useEffect(() => {
+    if (!isNew || !isBill || hydrated.current) return
+    hydrated.current = true
+    if (!applyDraft()) reset({ ...emptyFormValues, currency: CURRENCIES[0] })
+  }, [isNew, isBill, reset])
+
+  // New PI: start from the purchase order once its supplier is known
   useEffect(() => {
     if (!isNew || !po || !supplier || !invoiceable || hydrated.current) return
     hydrated.current = true
@@ -215,10 +225,16 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
     }
   }
 
+  /** A bill's partner is picked here (a PI's is its PO's supplier); its currency is the starting point. */
+  const pickPartner = (option: PartnerOption) => {
+    setPartner(option)
+    setValue('partnerId', String(option.id), { shouldValidate: true })
+    if (CURRENCIES.includes(option.currency as (typeof CURRENCIES)[number])) setValue('currency', option.currency, { shouldDirty: true })
+  }
+
   const documentPath = (doc: FinanceDocument) => (invoiceId ? purchaseInvoiceDocumentPath(invoiceId, doc.id) : financeDocumentPath(doc.id))
 
   const persist = async (values: PurchaseInvoiceFormValues, submit: boolean) => {
-    if (!purchaseOrderId) return
     setSaving(submit ? 'submit' : 'draft')
     try {
       let id = invoiceId
@@ -226,7 +242,7 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
         await updateInvoice({ id, body: toUpdateBody(values) }).unwrap()
         if (files.length) await addDocuments({ id, body: filesFormData(files) }).unwrap()
       } else {
-        const created = await createInvoice(toCreateFormData(values, purchaseOrderId, batches.map((batch) => batch.id), (carried ?? []).map((doc) => doc.id), files)).unwrap()
+        const created = await createInvoice(toCreateFormData(values, purchaseOrderId, (carried ?? []).map((doc) => doc.id), files)).unwrap()
         id = created.id
         setSavedId(id)
       }
@@ -243,7 +259,7 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
 
   const busy = saving !== null
   /** This form's own address, to come back to from the cost center screen. */
-  const returnHere = editId ? withQueryParam(`${PURCHASE_INVOICES_URL}/new`, 'edit', String(editId)) : withQueryParam(`${PURCHASE_INVOICES_URL}/new`, 'purchaseOrderId', String(purchaseOrderId ?? ''))
+  const returnHere = editId ? withQueryParam(`${PURCHASE_INVOICES_URL}/new`, 'edit', String(editId)) : purchaseOrderId ? withQueryParam(`${PURCHASE_INVOICES_URL}/new`, 'purchaseOrderId', String(purchaseOrderId)) : `${PURCHASE_INVOICES_URL}/new`
   const costCenterSource: CostCenterSource = {
     options: costCenters,
     loading: loadingCostCenters,
@@ -251,14 +267,14 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
     onAdd: () => invoiceDraft.save({ values: getValues(), files, partner, carried }),
   }
   const statusMeta = PURCHASE_INVOICE_STATUS_META[detail?.status ?? 'DRAFT']
-  const loadFailed = isNew ? purchaseOrderId === null || poError : detailError || (detail && !detail.can.edit)
+  const loadFailed = isNew ? poError : detailError || (detail && !detail.can.edit)
 
   if (loadFailed) {
     return (
       <Container size="full" className="py-4 sm:py-8">
         <div className="py-16 text-center">
           <p className="font-medium text-danger-600">
-            {isNew ? 'Open this form from a purchase order (Actions › Create purchase invoice).' : detail ? 'This invoice can no longer be edited.' : 'Could not load this purchase invoice.'}
+            {isNew ? 'Could not load this purchase order.' : detail ? 'This invoice can no longer be edited.' : 'Could not load this purchase invoice.'}
           </p>
           <Link href={PURCHASE_INVOICES_URL} className="mt-3 inline-block text-sm text-primary-600 hover:underline">
             Back to purchase invoices
@@ -268,7 +284,7 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
     )
   }
 
-  if ((!isNew && loadingDetail) || (isNew && !hydrated.current && !(po && supplier))) {
+  if ((!isNew && loadingDetail) || (isNew && !isBill && !hydrated.current && !(po && supplier && invoiceable))) {
     return (
       <Container size="full" className="py-4 sm:py-8">
         <div className="flex justify-center py-24">
@@ -282,8 +298,9 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
     <Container size="full" className="py-4 sm:py-8">
       <form noValidate onSubmit={handleSubmit((values) => persist(values, true), onInvalid)} className="mx-auto max-w-4xl space-y-4">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-xl font-bold text-text-primary sm:text-2xl">Invoice</h1>
+          <h1 className="text-xl font-bold text-text-primary sm:text-2xl">{isBill ? 'Bill' : 'Invoice'}</h1>
           <StatusBadge label={detail ? `${statusMeta.label} · ${detail.invoiceRef}` : 'DRAFT · INV# ASSIGNED ON SAVE'} tone={statusMeta.tone} />
+          <span className="rounded-full bg-secondary-100 px-2.5 py-0.5 text-xs font-semibold text-secondary-700">{isBill ? 'BILL' : 'PI'}</span>
           {purchaseOrderId && (
             <Link href={`/dashboard/procurement/purchase-orders/${purchaseOrderId}`} className="text-sm font-medium text-primary-600 underline-offset-2 hover:underline">
               {formatPoNo(purchaseOrderId)}
@@ -291,9 +308,9 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
           )}
         </div>
 
-        <Section title="Partner" note="the purchase order's supplier">
+        <Section title="Partner" note={isBill ? 'who is billing us' : "the purchase order's supplier"}>
           <FormField label="Partner" htmlFor="partner" required error={errors.partnerId?.message}>
-            <PartnerSelect id="partner" selected={partner} error={errors.partnerId?.message} onSelect={() => undefined} disabled />
+            <PartnerSelect id="partner" selected={partner} error={errors.partnerId?.message} onSelect={isBill ? pickPartner : () => undefined} disabled={!isBill} />
           </FormField>
           {partner && <PartnerChips partner={partner} />}
         </Section>
@@ -317,20 +334,26 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
                 </>
               }
               htmlFor="marketplaceId"
-              hint="Set by the purchase order"
+              hint={isBill ? undefined : 'Set by the purchase order'}
             >
               <SelectShell>
                 <Select
                   id="marketplaceId"
                   className="appearance-none rounded-lg pr-9"
-                  disabled
+                  disabled={!isBill}
                   options={[{ value: '', label: 'Select destination' }, ...(marketplaces ?? []).map((m) => ({ value: String(m.id), label: m.name }))]}
                   {...register('marketplaceId')}
                 />
               </SelectShell>
             </FormField>
-            <FormField label="Currency" htmlFor="currency" hint="Set by the purchase order">
-              <Input id="currency" readOnly tabIndex={-1} className="rounded-lg bg-secondary-50" value={currency} />
+            <FormField label="Currency" htmlFor="currency" hint={isBill ? undefined : 'Set by the purchase order'}>
+              {isBill ? (
+                <SelectShell>
+                  <Select id="currency" className="appearance-none rounded-lg pr-9" options={currencyOptions(currency)} {...register('currency')} />
+                </SelectShell>
+              ) : (
+                <Input id="currency" readOnly tabIndex={-1} className="rounded-lg bg-secondary-50" value={currency} />
+              )}
             </FormField>
           </div>
           <FormField label="Remarks" htmlFor="remarks" className="mt-4" error={errors.remarks?.message}>
@@ -347,6 +370,7 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
           invoiceNo={watch('invoiceNo')}
           costCenters={costCenterSource}
           poLines={po ? linesFromPurchaseOrder(po) : []}
+          platform={po?.platform}
         />
 
         <InvoiceExpensesSection control={control} register={register} errors={errors} costCenters={costCenterSource} />

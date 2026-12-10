@@ -249,7 +249,7 @@ export function fromDetail(po: PurchaseOrderDetail): PoFormValues {
     etd: day(po.etd),
     batches: po.batches.map((batch) => ({
       id: batch.id,
-      locked: batch.packagingList !== null,
+      locked: batch.packagingLists.length > 0,
       lines: batch.lines.map((line) => ({ product: line.product, unitsOrdered: String(line.units), unitPrice: line.unitPrice === null ? '' : String(line.unitPrice), allocated: line.packed, ...savedSize(line) })),
     })),
     samples: po.samples.map((sample) => ({
