@@ -35,7 +35,7 @@ export const REALTIME_TOPICS: Record<string, TagType[]> = {
   'procurement.po-import': [],
   'procurement.purchase-order': ['ProcurementPurchaseOrders'],
   'procurement.purchase-invoice': ['ProcurementPurchaseInvoices'],
-  'procurement.packaging-list': ['ProcurementPackagingLists', 'ProcurementPurchaseOrders', 'ProcurementContainers'],
+  'procurement.packaging-list': ['ProcurementPackagingLists', 'ProcurementPurchaseOrders', 'ProcurementContainers', 'ProcurementPurchaseInvoices'],
   'procurement.container': ['ProcurementContainers', 'ProcurementPackagingLists', 'ProcurementPurchaseOrders'],
   /** Per-file progress, completion and failure of a container's document uploads (addressed to the uploader); `ContainerUploadEventListener` folds them into the upload list. */
   'procurement.container-upload': [],

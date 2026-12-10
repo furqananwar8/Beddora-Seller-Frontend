@@ -21,10 +21,12 @@ interface InvoiceItemsSectionProps {
   invoiceNo: string
   /** Each item is booked to its own expense. */
   costCenters: CostCenterSource
+  /** The purchase order as ordered, for its modal: unaffected by items taken off this invoice. */
+  poLines: InvoiceLineValues[]
 }
 
 const PO_COLS = 'grid grid-cols-[minmax(0,1fr)_90px_90px_110px] items-center gap-3'
-const INVOICE_COLS = 'grid grid-cols-[minmax(0,1fr)_90px_90px_110px_minmax(180px,1fr)] items-start gap-3'
+const INVOICE_COLS = 'grid grid-cols-[minmax(0,1fr)_90px_90px_110px_minmax(180px,1fr)_28px] items-start gap-3'
 const NUM = 'text-right tabular-nums'
 const qty = (value: number) => value.toLocaleString('en-CA')
 
@@ -43,6 +45,7 @@ const Head: React.FC<{ cols: string; withExpense?: boolean }> = ({ cols, withExp
     <span className={NUM}>Rate</span>
     <span className={NUM}>Amount</span>
     {withExpense && <span>Expense</span>}
+    {withExpense && <span />}
   </div>
 )
 
@@ -86,15 +89,15 @@ const PurchaseOrderTable: React.FC<{ lines: InvoiceLineValues[]; poNo: string; c
  * The invoice as the supplier billed it: quantity and rate start at the PO's and are changed when more or less
  * arrived or the price moved; each item is booked to an expense. The PO as ordered opens in a modal.
  */
-export const InvoiceItemsSection: React.FC<InvoiceItemsSectionProps> = ({ control, register, errors, currency, poNo, invoiceNo, costCenters }) => {
+export const InvoiceItemsSection: React.FC<InvoiceItemsSectionProps> = ({ control, register, errors, currency, poNo, invoiceNo, costCenters, poLines }) => {
   const [showPo, setShowPo] = useState(false)
-  const { fields } = useFieldArray({ control, name: 'lines', keyName: 'key' })
+  const { fields, remove } = useFieldArray({ control, name: 'lines', keyName: 'key' })
   const lines = useWatch({ control, name: 'lines' }) ?? []
   const totals = invoiceTotals({ lines, expenses: [], refunds: [] })
   const rowError = (index: number) => errors.lines?.[index]?.units?.message ?? errors.lines?.[index]?.unitPrice?.message ?? errors.lines?.[index]?.costCenterId?.message
 
   return (
-    <Section title="Items" note="the purchase order's SKUs; enter what the supplier actually invoiced">
+    <Section title="Items" note="the batches' final packaging list SKUs; enter what the supplier actually invoiced, or remove an item to invoice it later">
       <div className="mb-3 flex justify-end">
         <Button type="button" variant="outline" size="sm" onClick={() => setShowPo(true)}>
           View purchase order
@@ -117,6 +120,21 @@ export const InvoiceItemsSection: React.FC<InvoiceItemsSectionProps> = ({ contro
                   <Input aria-label={`Invoiced rate of ${field.ref}`} inputMode="decimal" autoComplete="off" className="h-9 rounded-lg text-right" {...registerNumber(register, `lines.${index}.unitPrice`)} />
                   <span className={cn(NUM, 'pt-2 text-sm font-medium')}>{formatMoney(lineAmount(line))}</span>
                   <CostCenterField control={control} name={`lines.${index}.costCenterId`} id={`lines.${index}.costCenterId`} {...costCenters} />
+                  {fields.length > 1 ? (
+                    <button
+                      type="button"
+                      onClick={() => remove(index)}
+                      title={`Remove ${field.ref} from this invoice (its units stay on the batch for another invoice)`}
+                      aria-label={`Remove ${field.ref} from this invoice`}
+                      className="mt-1.5 rounded p-1 text-text-muted hover:bg-danger-50 hover:text-danger-600"
+                    >
+                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  ) : (
+                    <span />
+                  )}
                 </div>
                 {rowError(index) && <p className="mt-1 text-right text-xs text-danger-600">{rowError(index)}</p>}
               </div>
@@ -128,7 +146,7 @@ export const InvoiceItemsSection: React.FC<InvoiceItemsSectionProps> = ({ contro
       {typeof errors.lines?.message === 'string' && <p className="mt-2 text-sm text-danger-600">{errors.lines.message}</p>}
 
       <Modal isOpen={showPo} onClose={() => setShowPo(false)} title={`Purchase order ${poNo}`} size="lg" closeOnEscape closeOnBackdropClick>
-        <PurchaseOrderTable lines={lines} poNo={poNo} currency={currency} />
+        <PurchaseOrderTable lines={poLines} poNo={poNo} currency={currency} />
       </Modal>
     </Section>
   )
