@@ -7,6 +7,7 @@ import { Input } from '@/design-system/inputs'
 import { CostCenterField, type CostCenterSource } from '@/features/finance/shared/CostCenterSelect'
 import { FormSection as Section } from '@/features/finance/shared/FormSection'
 import { formatMoney } from '@/features/finance/shared/format'
+import { useGstRates } from '@/features/finance/shared/GstFields'
 import { MAX_EXPENSES, PurchaseInvoiceFormValues, emptyExpense, invoiceTotals, registerNumber } from './schema'
 
 interface InvoiceExpensesSectionProps {
@@ -86,7 +87,10 @@ export const InvoiceTotalsSection: React.FC<{ control: Control<PurchaseInvoiceFo
   const lines = useWatch({ control, name: 'lines' }) ?? []
   const expenses = useWatch({ control, name: 'expenses' }) ?? []
   const refunds = useWatch({ control, name: 'refunds' }) ?? []
-  const totals = invoiceTotals({ lines, expenses, refunds })
+  const categories = useWatch({ control, name: 'categories' }) ?? []
+  const gstType = useWatch({ control, name: 'gstType' })
+  const { rates } = useGstRates()
+  const totals = invoiceTotals({ lines, expenses, refunds, categories, gstType }, rates)
 
   return (
     <Section title="Invoice total">
@@ -95,6 +99,18 @@ export const InvoiceTotalsSection: React.FC<{ control: Control<PurchaseInvoiceFo
           <dt>Invoiced items</dt>
           <dd className="tabular-nums">{formatMoney(totals.invoice)}</dd>
         </div>
+        {categories.length > 0 && (
+          <div className="flex justify-between text-text-secondary">
+            <dt>Category details</dt>
+            <dd className="tabular-nums">{formatMoney(totals.categories)}</dd>
+          </div>
+        )}
+        {gstType !== 'NOT_APPLICABLE' && (
+          <div className="flex justify-between text-text-secondary">
+            <dt>{gstType === 'INCLUSIVE' ? 'GST (included)' : 'GST'}</dt>
+            <dd className="tabular-nums">{formatMoney(totals.gst)}</dd>
+          </div>
+        )}
         <div className="flex justify-between text-text-secondary">
           <dt>Additional expenses</dt>
           <dd className="tabular-nums">{formatMoney(totals.expenses)}</dd>

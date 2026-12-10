@@ -1,5 +1,5 @@
 import { baseApi } from './baseApi'
-import type { CostCenterOption, FinanceDocument, Page, PageParams, PartnerType, UserRef } from './finance.api'
+import type { CostCenterOption, FinanceDocument, GstType, Page, PageParams, PartnerType, UserRef } from './finance.api'
 
 interface Envelope<T> {
   success: boolean
@@ -541,7 +541,17 @@ export interface PurchaseInvoiceLine {
   units: number
   unitPrice: number
   amount: number
+  /** The GST % picked for the item (null without GST) and the GST on it. */
+  gst: { rateId: number | null; rate: number | null; amount: number }
   /** The expense (L4 cost center) the item is booked to; null on invoices raised before per-item booking. */
+  costCenter: CostCenterOption | null
+}
+
+/** An optional amount booked to an expense on its own ("Category Details"), with its GST. */
+export interface PurchaseInvoiceCategory {
+  id: number
+  amount: number
+  gst: { rateId: number | null; rate: number | null; amount: number }
   costCenter: CostCenterOption | null
 }
 
@@ -555,13 +565,17 @@ export interface PurchaseInvoiceExpense {
 
 export interface PurchaseInvoiceDetail extends Omit<PurchaseInvoiceListItem, 'partner' | 'can'> {
   lines: PurchaseInvoiceLine[]
+  categories: PurchaseInvoiceCategory[]
+  /** How GST applies to the items and category details; `gstAmount` is the GST on them. */
+  gstType: GstType
+  gstAmount: number
   expenses: PurchaseInvoiceExpense[]
   /** Refunds / returns: charges with a negative amount, listed apart from the expenses. */
   refunds: PurchaseInvoiceExpense[]
   /** The PO's packaging lists (tentative and final), with per-SKU units. */
   packagingLists: PoPackagingListSummary[]
-  /** `amount` = invoice + expenses + refunds (refunds is negative). */
-  totals: { po: number; invoice: number; expenses: number; refunds: number; amount: number }
+  /** `amount` = invoice + category details + GST (when exclusive; less it when inclusive) + expenses + refunds (refunds is negative). */
+  totals: { po: number; invoice: number; categories: number; gst: number; expenses: number; refunds: number; amount: number }
   /** What its payment requests have paid so far. */
   payment: {
     paid: number
@@ -594,7 +608,9 @@ export interface PurchaseInvoiceBody {
   currency: string
   remarks: string | null
   /** The invoice amount is worked out from these on the server; each row is booked to its own expense. */
-  lines: Array<{ productId: number; units: number; unitPrice: number; costCenterId: number }>
+  lines: Array<{ productId: number; units: number; unitPrice: number; costCenterId: number; gstRateId: number | null; gstAmount: number | null }>
+  categories: Array<{ amount: number; costCenterId: number; gstRateId: number | null; gstAmount: number | null }>
+  gstType: GstType
   expenses: Array<{ name: string; remarks: string | null; amount: number; costCenterId: number }>
   carriedDocumentIds: string[]
 }

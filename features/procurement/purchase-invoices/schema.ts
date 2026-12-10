@@ -2,6 +2,9 @@ import type { ChangeEvent } from 'react'
 import type { Path, UseFormRegister } from 'react-hook-form'
 import { z } from 'zod'
 import { parseAmount } from '@/features/finance/payment-requests/schema'
+import { splitGst, type GstInput } from '@/features/finance/shared/gst'
+import { formatMoney } from '@/features/finance/shared/format'
+import type { GstRate, GstType } from '@/services/api/finance.api'
 import type { InvoiceableBatch, PoProduct, PurchaseInvoiceBody, PurchaseInvoiceDetail, PurchaseOrderDetail } from '@/services/api/procurement.api'
 
 /** Same cap as the server. */
@@ -30,6 +33,9 @@ export const registerNumber = (register: UseFormRegister<PurchaseInvoiceFormValu
   }
 }
 
+/** The GST % picked for a row and its GST amount (typed over when `gstManual`, worked out from the % otherwise). */
+const gstFields = { gstRateId: z.string(), gstAmount: z.string(), gstManual: z.boolean() }
+
 /** One SKU: the PO's quantity and rate are shown for reference (0 for a SKU the PO does not have), the invoiced ones are typed. */
 const lineSchema = z.object({
   productId: z.number(),
@@ -40,6 +46,7 @@ const lineSchema = z.object({
   units: z.string().refine((value) => /^\d+$/.test(value.trim()), 'Whole number'),
   unitPrice: z.string().refine(isMoney, 'Enter a rate'),
   costCenterId,
+  ...gstFields,
 })
 
 const expenseSchema = z.object({
@@ -60,6 +67,17 @@ const refundSchema = expenseSchema.extend({
     .refine((value) => parseAmount(value) !== 0, 'Must not be zero'),
 })
 
+/** An optional amount booked to an expense on its own, with its own GST. */
+const categorySchema = z.object({
+  amount: z
+    .string()
+    .refine(isMoney, 'Enter an amount')
+    .refine((value) => parseAmount(value) > 0, 'Must be greater than zero'),
+  costCenterId,
+  ...gstFields,
+})
+
+export type InvoiceCategoryValues = z.infer<typeof categorySchema>
 export type InvoiceLineValues = z.infer<typeof lineSchema>
 export type InvoiceExpenseValues = z.infer<typeof expenseSchema>
 
@@ -72,15 +90,25 @@ export const purchaseInvoiceSchema = z
     /** The purchase order's currency. */
     currency: z.string().min(1, 'Choose a currency'),
     remarks: z.string().trim().max(1000, 'Keep it under 1000 characters'),
+    gstType: z.enum(['INCLUSIVE', 'EXCLUSIVE', 'NOT_APPLICABLE']),
     lines: z.array(lineSchema),
+    categories: z.array(categorySchema).max(MAX_EXPENSES, `Up to ${MAX_EXPENSES} category details`),
     expenses: z.array(expenseSchema).max(MAX_EXPENSES, `Up to ${MAX_EXPENSES} additional expenses`),
     refunds: z.array(refundSchema).max(MAX_EXPENSES, `Up to ${MAX_EXPENSES} refunds / returns`),
   })
-  .refine((values) => invoiceTotals(values).amount > 0, { path: ['lines'], message: 'The invoice total must be greater than zero' })
+  .superRefine((values, ctx) => {
+    if (invoiceTotals(values).amount <= 0) ctx.addIssue({ code: 'custom', path: ['lines'], message: 'The invoice total must be greater than zero' })
+    // With GST every item and category detail picks its %
+    if (values.gstType === 'NOT_APPLICABLE') return
+    values.lines.forEach((row, index) => row.gstRateId || ctx.addIssue({ code: 'custom', path: ['lines', index, 'gstRateId'], message: 'Choose a GST %' }))
+    values.categories.forEach((row, index) => row.gstRateId || ctx.addIssue({ code: 'custom', path: ['categories', index, 'gstRateId'], message: 'Choose a GST %' }))
+  })
 
 export type PurchaseInvoiceFormValues = z.infer<typeof purchaseInvoiceSchema>
 
 export const emptyExpense: InvoiceExpenseValues = { name: '', remarks: '', amount: '', costCenterId: '' }
+const noGst = { gstRateId: '', gstAmount: '', gstManual: false }
+export const emptyCategory: InvoiceCategoryValues = { amount: '', costCenterId: '', gstRateId: '', gstAmount: '', gstManual: false }
 
 export const emptyFormValues: PurchaseInvoiceFormValues = {
   partnerId: '',
@@ -89,7 +117,9 @@ export const emptyFormValues: PurchaseInvoiceFormValues = {
   marketplaceId: '',
   currency: '',
   remarks: '',
+  gstType: 'NOT_APPLICABLE',
   lines: [],
+  categories: [],
   expenses: [],
   refunds: [],
 }
@@ -101,13 +131,36 @@ const number = (value: string) => (Number.isFinite(parseAmount(value)) ? parseAm
 export const lineAmount = (line: Pick<InvoiceLineValues, 'units' | 'unitPrice'>) => round(number(line.units) * number(line.unitPrice))
 export const poLineAmount = (line: Pick<InvoiceLineValues, 'poUnits' | 'poUnitPrice'>) => round(line.poUnits * line.poUnitPrice)
 
-/** PO total, invoiced goods, expenses and the invoice amount (goods + expenses), as the server works it out. */
-export function invoiceTotals(values: { lines: InvoiceLineValues[]; expenses: InvoiceExpenseValues[]; refunds: InvoiceExpenseValues[] }) {
+type GstRow = Pick<InvoiceLineValues, 'gstRateId' | 'gstAmount' | 'gstManual'>
+
+/** What each item then category detail was entered as, with its GST % (and the GST typed over it), for the GST split. */
+export const gstInputsOf = (values: { gstType: GstType; lines: InvoiceLineValues[]; categories: InvoiceCategoryValues[] }, rates: GstRate[]): GstInput[] => {
+  const applies = values.gstType !== 'NOT_APPLICABLE'
+  const input = (amount: number, row: GstRow): GstInput => ({
+    amount,
+    rate: applies ? (rates.find((rate) => String(rate.id) === row.gstRateId)?.rate ?? null) : null,
+    gstAmount: applies && row.gstManual ? number(row.gstAmount) : null,
+  })
+  return [...values.lines.map((line) => input(lineAmount(line), line)), ...values.categories.map((category) => input(number(category.amount), category))]
+}
+
+/** The GST a row works out to from its % alone (what its GST field shows until typed over); '' when none applies. */
+export const autoGstText = (amount: number, rate: number | null, type: GstType): string => (type === 'NOT_APPLICABLE' || amount <= 0 ? '' : formatMoney(splitGst([{ amount, rate }], type).gst))
+
+/**
+ * PO total, invoiced goods, category details, the GST on both, expenses and the invoice amount, as the server works it out:
+ * exclusive GST is added on top, inclusive GST is inside the amounts (so what is paid is less it).
+ */
+export function invoiceTotals(values: { lines: InvoiceLineValues[]; expenses: InvoiceExpenseValues[]; refunds: InvoiceExpenseValues[]; gstType?: GstType; categories?: InvoiceCategoryValues[] }, rates: GstRate[] = []) {
+  const gstType = values.gstType ?? 'NOT_APPLICABLE'
+  const categories = values.categories ?? []
   const po = round(values.lines.reduce((sum, line) => sum + poLineAmount(line), 0))
   const invoice = round(values.lines.reduce((sum, line) => sum + lineAmount(line), 0))
+  const categoriesTotal = round(categories.reduce((sum, category) => sum + number(category.amount), 0))
+  const split = splitGst(gstInputsOf({ gstType, lines: values.lines, categories }, rates), gstType)
   const expenses = round(values.expenses.reduce((sum, expense) => sum + number(expense.amount), 0))
   const refunds = 0 - round(values.refunds.reduce((sum, refund) => sum + Math.abs(number(refund.amount)), 0))
-  return { po, invoice, expenses, refunds, amount: round(invoice + expenses + refunds) }
+  return { po, invoice, categories: categoriesTotal, gst: split.gst, expenses, refunds, amount: round(split.total + expenses + refunds) }
 }
 
 /** A new invoice starts as the PO: every SKU at the ordered quantity and rate. */
@@ -121,6 +174,7 @@ export const linesFromPurchaseOrder = (po: PurchaseOrderDetail): InvoiceLineValu
     units: String(line.unitsOrdered),
     unitPrice: line.unitPrice !== null ? String(line.unitPrice) : '',
     costCenterId: '',
+    ...noGst,
   }))
 
 /** A new invoice starts from the chosen batches' final packaging lists: their SKUs at the units still to invoice, at the PO's rates. */
@@ -148,9 +202,16 @@ export const lineFromProduct = (product: PoProduct): InvoiceLineValues => ({
   units: '',
   unitPrice: '',
   costCenterId: '',
+  ...noGst,
 })
 
 const costCenterOf = (row: { costCenter: { id: number } | null }, fallback: { id: number } | null): string => String(row.costCenter?.id ?? fallback?.id ?? '')
+
+/** A saved row's GST as the form holds it: the % picked, and the GST typed over only when it is not what the % gives. */
+const gstOfSaved = (amount: number, gst: { rateId: number | null; rate: number | null; amount: number }, type: GstType) => {
+  const stored = type === 'NOT_APPLICABLE' ? '' : formatMoney(gst.amount)
+  return { gstRateId: gst.rateId ? String(gst.rateId) : '', gstAmount: stored, gstManual: stored !== autoGstText(amount, gst.rate, type) }
+}
 
 export const linesFromInvoice = (detail: PurchaseInvoiceDetail): InvoiceLineValues[] =>
   detail.lines.map((line) => ({
@@ -163,11 +224,19 @@ export const linesFromInvoice = (detail: PurchaseInvoiceDetail): InvoiceLineValu
     unitPrice: String(line.unitPrice),
     // Invoices raised before per-item booking: the invoice's own expense
     costCenterId: costCenterOf(line, detail.costCenter),
+    ...gstOfSaved(line.amount, line.gst, detail.gstType),
   }))
+
+export const categoriesFromInvoice = (detail: PurchaseInvoiceDetail): InvoiceCategoryValues[] =>
+  detail.categories.map((row) => ({ amount: String(row.amount), costCenterId: costCenterOf(row, null), ...gstOfSaved(row.amount, row.gst, detail.gstType) }))
 
 /** The saved additional expenses, or (`refunds`) the refunds / returns, which the form shows as plain amounts. */
 export const expensesFromInvoice = (detail: PurchaseInvoiceDetail, refunds = false): InvoiceExpenseValues[] =>
   (refunds ? detail.refunds : detail.expenses).map((expense) => ({ name: expense.name, remarks: expense.remarks ?? '', amount: String(refunds ? Math.abs(expense.amount) : expense.amount), costCenterId: costCenterOf(expense, detail.costCenter) }))
+
+/** The rate picked and the GST typed over it (null: worked out on the server), or nothing without GST. */
+const gstOf = (type: GstType, row: GstRow) =>
+  type === 'NOT_APPLICABLE' ? { gstRateId: null, gstAmount: null } : { gstRateId: Number(row.gstRateId), gstAmount: row.gstManual ? parseAmount(row.gstAmount) : null }
 
 /** JSON body for PATCH (and, as form fields, for POST). */
 export function toUpdateBody(values: PurchaseInvoiceFormValues): Omit<PurchaseInvoiceBody, 'carriedDocumentIds'> {
@@ -178,7 +247,9 @@ export function toUpdateBody(values: PurchaseInvoiceFormValues): Omit<PurchaseIn
     marketplaceId: values.marketplaceId ? Number(values.marketplaceId) : null,
     currency: values.currency,
     remarks: values.remarks.trim() || null,
-    lines: values.lines.map((line) => ({ productId: line.productId, units: Number(line.units), unitPrice: parseAmount(line.unitPrice), costCenterId: Number(line.costCenterId) })),
+    gstType: values.gstType,
+    lines: values.lines.map((line) => ({ productId: line.productId, units: Number(line.units), unitPrice: parseAmount(line.unitPrice), costCenterId: Number(line.costCenterId), ...gstOf(values.gstType, line) })),
+    categories: values.categories.map((row) => ({ amount: parseAmount(row.amount), costCenterId: Number(row.costCenterId), ...gstOf(values.gstType, row) })),
     expenses: [
       ...values.expenses.map((expense) => ({ expense, amount: parseAmount(expense.amount) })),
       ...values.refunds.map((refund) => ({ expense: refund, amount: -Math.abs(parseAmount(refund.amount)) })),

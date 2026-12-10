@@ -4,6 +4,8 @@ import React, { useState } from 'react'
 import { Control, FieldErrors, UseFormRegister, useFieldArray, useWatch } from 'react-hook-form'
 import { Button } from '@/design-system/buttons'
 import { Input } from '@/design-system/inputs'
+import { AmountInput } from '@/features/finance/shared/AmountInput'
+import { GstRateField } from '@/features/finance/shared/GstFields'
 import { Modal } from '@/design-system/modals'
 import { CostCenterField, type CostCenterSource } from '@/features/finance/shared/CostCenterSelect'
 import { FormSection as Section } from '@/features/finance/shared/FormSection'
@@ -11,6 +13,7 @@ import { formatMoney } from '@/features/finance/shared/format'
 import { cn } from '@/utils/cn'
 import type { PoProduct, ProductPlatform } from '@/services/api/procurement.api'
 import { ProductPicker } from '../shared/ProductPicker'
+import type { InvoiceGst } from './useInvoiceGst'
 import { InvoiceLineValues, PurchaseInvoiceFormValues, invoiceTotals, lineAmount, lineFromProduct, poLineAmount, registerNumber } from './schema'
 
 interface InvoiceItemsSectionProps {
@@ -27,10 +30,14 @@ interface InvoiceItemsSectionProps {
   poLines: InvoiceLineValues[]
   /** The PO's platform: only its products can be added. A bill has no PO, so any product. */
   platform?: ProductPlatform
+  /** GST on each item: its % and amount, when the invoice has GST. */
+  gst: InvoiceGst
 }
 
 const PO_COLS = 'grid grid-cols-[minmax(0,1fr)_90px_90px_110px] items-center gap-3'
+/** With GST each item also shows its % and GST amount after the amount. */
 const INVOICE_COLS = 'grid grid-cols-[minmax(0,1fr)_90px_90px_110px_minmax(180px,1fr)_28px] items-start gap-3'
+const INVOICE_COLS_GST = 'grid grid-cols-[minmax(0,1fr)_90px_90px_110px_110px_110px_minmax(180px,1fr)_28px] items-start gap-3'
 const NUM = 'text-right tabular-nums'
 const qty = (value: number) => value.toLocaleString('en-CA')
 
@@ -42,12 +49,14 @@ const Bar: React.FC<{ title: string; reference?: string }> = ({ title, reference
   </div>
 )
 
-const Head: React.FC<{ cols: string; withExpense?: boolean }> = ({ cols, withExpense }) => (
+const Head: React.FC<{ cols: string; withExpense?: boolean; withGst?: boolean }> = ({ cols, withExpense, withGst }) => (
   <div className={cn(cols, 'border-b border-border px-1 py-2 text-xs font-semibold uppercase tracking-wide text-text-muted')}>
     <span>Item</span>
     <span className={NUM}>Qty</span>
     <span className={NUM}>Rate</span>
     <span className={NUM}>Amount</span>
+    {withGst && <span>GST %</span>}
+    {withGst && <span className={NUM}>GST amount</span>}
     {withExpense && <span>Expense</span>}
     {withExpense && <span />}
   </div>
@@ -93,12 +102,13 @@ const PurchaseOrderTable: React.FC<{ lines: InvoiceLineValues[]; poNo: string; c
  * The invoice as the supplier billed it: quantity and rate start at the PO's and are changed when more or less
  * arrived or the price moved; each item is booked to an expense. The PO as ordered opens in a modal.
  */
-export const InvoiceItemsSection: React.FC<InvoiceItemsSectionProps> = ({ control, register, errors, currency, poNo, invoiceNo, costCenters, poLines, platform }) => {
+export const InvoiceItemsSection: React.FC<InvoiceItemsSectionProps> = ({ control, register, errors, currency, poNo, invoiceNo, costCenters, poLines, platform, gst }) => {
   const [showPo, setShowPo] = useState(false)
   const { fields, remove, replace } = useFieldArray({ control, name: 'lines', keyName: 'key' })
   const lines = useWatch({ control, name: 'lines' }) ?? []
   const totals = invoiceTotals({ lines, expenses: [], refunds: [] })
-  const rowError = (index: number) => errors.lines?.[index]?.units?.message ?? errors.lines?.[index]?.unitPrice?.message ?? errors.lines?.[index]?.costCenterId?.message
+  const cols = gst.applies ? INVOICE_COLS_GST : INVOICE_COLS
+  const rowError = (index: number) => errors.lines?.[index]?.units?.message ?? errors.lines?.[index]?.unitPrice?.message ?? errors.lines?.[index]?.gstRateId?.message ?? errors.lines?.[index]?.costCenterId?.message
 
   // The picker only reads a product's id and name, which the form's rows carry
   const pickedProducts = lines.map((line) => ({ id: line.productId, ref: line.ref, name: line.label, variantName: null }) as PoProduct)
@@ -106,7 +116,7 @@ export const InvoiceItemsSection: React.FC<InvoiceItemsSectionProps> = ({ contro
   const syncPicked = (products: PoProduct[]) => replace(products.map((product) => lines.find((line) => line.productId === product.id) ?? lineFromProduct(product)))
 
   return (
-    <Section title="Items" note={poNo ? "the batches' final packaging list SKUs; enter what the supplier invoiced, add other SKUs, or remove an item to invoice it later" : 'the products billed; enter the quantity and rate of each'}>
+    <Section title="Items Details" note={poNo ? "the batches' final packaging list SKUs; enter what the supplier invoiced, add other SKUs, or remove an item to invoice it later" : 'the products billed; enter the quantity and rate of each'}>
       <div className="mb-3 flex flex-wrap items-start gap-3">
         <div className="min-w-[16rem] flex-1">
           <ProductPicker id="invoice-products" selected={pickedProducts} onChange={syncPicked} platform={platform} variantsOnly placeholder="Search SKU or name to add items" />
@@ -118,21 +128,27 @@ export const InvoiceItemsSection: React.FC<InvoiceItemsSectionProps> = ({ contro
         )}
       </div>
       <div className="overflow-x-auto">
-        <div className="min-w-[760px]">
+        <div className={gst.applies ? 'min-w-[980px]' : 'min-w-[760px]'}>
           <Bar title="Invoice" reference={invoiceNo.trim() || undefined} />
-          <Head cols={INVOICE_COLS} withExpense />
+          <Head cols={cols} withExpense withGst={gst.applies} />
           {fields.map((field, index) => {
             const line = lines[index] ?? field
             const changed = line.units.trim() !== String(field.poUnits) || Number(line.unitPrice) !== field.poUnitPrice
             return (
               <div key={field.key} className={cn('border-b border-border/60 px-1 py-2', changed && 'bg-warning-50/60')}>
-                <div className={INVOICE_COLS}>
+                <div className={cols}>
                   <span className="pt-2">
                     <ItemName line={field} />
                   </span>
                   <Input aria-label={`Invoiced quantity of ${field.ref}`} inputMode="numeric" autoComplete="off" className="h-9 rounded-lg text-right" {...registerNumber(register, `lines.${index}.units`, false)} />
                   <Input aria-label={`Invoiced rate of ${field.ref}`} inputMode="decimal" autoComplete="off" className="h-9 rounded-lg text-right" {...registerNumber(register, `lines.${index}.unitPrice`)} />
                   <span className={cn(NUM, 'pt-2 text-sm font-medium')}>{formatMoney(lineAmount(line))}</span>
+                  {gst.applies && (
+                    <>
+                      <GstRateField id={`lines.${index}.gstRateId`} label="GST %" labelClassName="sr-only" applies value={line.gstRateId} error={errors.lines?.[index]?.gstRateId?.message} onChange={(rateId) => gst.pickRate('lines', index, rateId)} />
+                      <AmountInput aria-label={`GST amount of ${field.ref}`} placeholder="0.00" className="h-9 rounded-lg text-right" value={line.gstAmount} onValueChange={(text) => gst.typeGst('lines', index, text)} />
+                    </>
+                  )}
                   <CostCenterField control={control} name={`lines.${index}.costCenterId`} id={`lines.${index}.costCenterId`} {...costCenters} />
                   <button
                     type="button"
@@ -150,7 +166,7 @@ export const InvoiceItemsSection: React.FC<InvoiceItemsSectionProps> = ({ contro
               </div>
             )
           })}
-          <Total cols={INVOICE_COLS} value={totals.invoice} label={`Total (${currency || '—'})`} />
+          <Total cols={cols} value={totals.invoice} label={`Total (${currency || '—'})`} />
         </div>
       </div>
       {typeof errors.lines?.message === 'string' && <p className="mt-2 text-sm text-danger-600">{errors.lines.message}</p>}
