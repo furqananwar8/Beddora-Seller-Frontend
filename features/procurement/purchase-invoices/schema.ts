@@ -132,6 +132,12 @@ export const linesFromBatches = (po: PurchaseOrderDetail, batches: InvoiceableBa
     .map((line) => ({ ...line, units: String(units.get(line.productId)) }))
 }
 
+/** "x units from n final packaging lists": what is left to invoice from the batch. */
+export const batchSummary = (batch: InvoiceableBatch): string => {
+  const units = batch.lines.reduce((sum, line) => sum + line.units, 0)
+  return `${units.toLocaleString('en-CA')} units from ${batch.plNos.length} final packaging ${batch.plNos.length === 1 ? 'list' : 'lists'}`
+}
+
 /** A SKU added on the invoice itself: nothing ordered, quantity and rate typed. */
 export const lineFromProduct = (product: PoProduct): InvoiceLineValues => ({
   productId: product.id,
