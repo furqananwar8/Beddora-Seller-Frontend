@@ -15,8 +15,8 @@ import { ordersLink, type OrdersLinkFilters } from './ordersLink'
 /** The window's filters, carried onto every link so the Orders tab shows the same slice. */
 type Scope = Omit<OrdersLinkFilters, 'states'>
 
-const CHANNEL_COLOR: Record<string, string> = { amazon: '#f59e0b', walmart: '#2563eb', temu: '#ea580c', shopify: '#16a34a', wayfair: '#7B189F', bestbuy: '#0046BE', manual: '#64748b' }
-const CHANNEL_NAME: Record<string, string> = { amazon: 'Amazon', walmart: 'Walmart', temu: 'Temu', shopify: 'Shopify', wayfair: 'Wayfair', bestbuy: 'Best Buy', manual: 'Manual' }
+const CHANNEL_COLOR: Record<string, string> = { amazon: '#f59e0b', walmart: '#2563eb', temu: '#ea580c', shopify: '#16a34a', wayfair: '#7B189F', bestbuy: '#0046BE', faire: '#1F1F1F', manual: '#64748b' }
+const CHANNEL_NAME: Record<string, string> = { amazon: 'Amazon', walmart: 'Walmart', temu: 'Temu', shopify: 'Shopify', wayfair: 'Wayfair', bestbuy: 'Best Buy', faire: 'Faire', manual: 'Manual' }
 
 /** A KPI that opens the orders behind it when there is a list for it; the work queues are outlined. */
 const Tile: React.FC<{ title: string; value: string | number; subtitle?: string; href?: string; tone?: 'action' | 'danger' }> = ({ title, value, subtitle, href, tone }) => {

@@ -2,7 +2,7 @@ import type { ChangeEvent } from 'react'
 import type { Path, UseFormRegister } from 'react-hook-form'
 import { z } from 'zod'
 import { parseAmount } from '@/features/finance/payment-requests/schema'
-import type { PurchaseInvoiceBody, PurchaseInvoiceDetail, PurchaseOrderDetail } from '@/services/api/procurement.api'
+import type { InvoiceableBatch, PurchaseInvoiceBody, PurchaseInvoiceDetail, PurchaseOrderDetail } from '@/services/api/procurement.api'
 
 /** Same cap as the server. */
 export const MAX_EXPENSES = 20
@@ -72,7 +72,7 @@ export const purchaseInvoiceSchema = z
     /** The purchase order's currency. */
     currency: z.string().min(1, 'Choose a currency'),
     remarks: z.string().trim().max(1000, 'Keep it under 1000 characters'),
-    lines: z.array(lineSchema).min(1, 'The purchase order has no items'),
+    lines: z.array(lineSchema).min(1, 'The invoice needs at least one item'),
     expenses: z.array(expenseSchema).max(MAX_EXPENSES, `Up to ${MAX_EXPENSES} additional expenses`),
     refunds: z.array(refundSchema).max(MAX_EXPENSES, `Up to ${MAX_EXPENSES} refunds / returns`),
   })
@@ -123,6 +123,15 @@ export const linesFromPurchaseOrder = (po: PurchaseOrderDetail): InvoiceLineValu
     costCenterId: '',
   }))
 
+/** A new invoice starts from the chosen batches' final packaging lists: their SKUs at the units still to invoice, at the PO's rates. */
+export const linesFromBatches = (po: PurchaseOrderDetail, batches: InvoiceableBatch[]): InvoiceLineValues[] => {
+  const units = new Map<number, number>()
+  batches.forEach((batch) => batch.lines.forEach((line) => units.set(line.productId, (units.get(line.productId) ?? 0) + line.units)))
+  return linesFromPurchaseOrder(po)
+    .filter((line) => units.has(line.productId))
+    .map((line) => ({ ...line, units: String(units.get(line.productId)) }))
+}
+
 const costCenterOf = (row: { costCenter: { id: number } | null }, fallback: { id: number } | null): string => String(row.costCenter?.id ?? fallback?.id ?? '')
 
 export const linesFromInvoice = (detail: PurchaseInvoiceDetail): InvoiceLineValues[] =>
@@ -160,9 +169,10 @@ export function toUpdateBody(values: PurchaseInvoiceFormValues): Omit<PurchaseIn
 }
 
 /** Multipart body for POST: the fields (lines and expenses as JSON), the PO, the documents carried from it and new uploads. */
-export function toCreateFormData(values: PurchaseInvoiceFormValues, purchaseOrderId: number, carriedDocumentIds: string[], files: File[]): FormData {
+export function toCreateFormData(values: PurchaseInvoiceFormValues, purchaseOrderId: number, batchIds: number[], carriedDocumentIds: string[], files: File[]): FormData {
   const body = new FormData()
   body.append('purchaseOrderId', String(purchaseOrderId))
+  body.append('batchIds', batchIds.join(','))
   Object.entries(toUpdateBody(values)).forEach(([key, value]) => {
     if (value === null) return
     body.append(key, typeof value === 'object' ? JSON.stringify(value) : String(value))

@@ -196,8 +196,9 @@ export const PDF_STATUS_META: Record<PurchaseInvoicePdfStatus, { label: string; 
 
 export const PURCHASE_INVOICES_URL = '/dashboard/procurement/purchase-invoices'
 
-/** New purchase invoice prefilled from one PO. */
-export const newPurchaseInvoiceHref = (purchaseOrderId: number): string => `${PURCHASE_INVOICES_URL}/new?purchaseOrderId=${purchaseOrderId}`
+/** New purchase invoice prefilled from one PO, from the given batches (left out: every batch with a final packaging list). */
+export const newPurchaseInvoiceHref = (purchaseOrderId: number, batchIds?: number[]): string =>
+  `${PURCHASE_INVOICES_URL}/new?purchaseOrderId=${purchaseOrderId}${batchIds ? `&batches=${batchIds.join(',')}` : ''}`
 
 /** Purchase invoices narrowed to one PO. */
 export const poPurchaseInvoicesHref = (purchaseOrderId: number): string => `${PURCHASE_INVOICES_URL}?purchaseOrderId=${purchaseOrderId}`

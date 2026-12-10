@@ -572,6 +572,13 @@ export interface PurchaseInvoiceDetail extends Omit<PurchaseInvoiceListItem, 'pa
   can: PurchaseInvoiceCan
 }
 
+export interface InvoiceableBatch {
+  id: number
+  label: string
+  plNo: string
+  lines: Array<{ productId: number; units: number }>
+}
+
 /** JSON body for edits; creation sends the same fields (plus the PO and files) as multipart form data. */
 export interface PurchaseInvoiceBody {
   partnerId: number
@@ -1647,6 +1654,12 @@ export const procurementApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       providesTags: ['FinanceRequests'],
     }),
+    /** The PO's batches with a final packaging list and the units still to invoice from each: what a new invoice is raised from. */
+    getPurchaseInvoiceBatches: b.query<InvoiceableBatch[], number>({
+      query: (purchaseOrderId) => ({ url: '/procurement/purchase-invoices/po-batches', params: { purchaseOrderId } }),
+      transformResponse: unwrap,
+      providesTags: ['ProcurementPurchaseInvoices'],
+    }),
     createPurchaseInvoice: b.mutation<PurchaseInvoiceDetail, FormData>({
       query: (body) => ({ url: '/procurement/purchase-invoices', method: 'POST', body }),
       transformResponse: unwrap,
@@ -2009,6 +2022,7 @@ export const {
   useGetPurchaseInvoiceSummaryQuery,
   useGetPurchaseInvoiceQuery,
   useGetPurchaseOrderInvoiceDocumentsQuery,
+  useGetPurchaseInvoiceBatchesQuery,
   useGetPurchaseInvoiceDestinationsQuery,
   useGetPurchaseInvoiceCostCentersQuery,
   useCreatePurchaseInvoiceMutation,

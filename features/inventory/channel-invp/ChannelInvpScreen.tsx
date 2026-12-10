@@ -13,6 +13,7 @@ import { useReportExport } from '@/hooks/useReportExport'
 import { SegmentedToggle } from '@/components/segmented-toggle/SegmentedToggle'
 import { useGetChannelInvpQuery, type InvpChannelFilter } from '@/services/api/channelInvp.api'
 import { cn } from '@/utils/cn'
+import { InvpBreakdownModal } from './InvpBreakdownModal'
 import { InvpTable } from './InvpTable'
 import { CHANNEL_OPTIONS, defaultFilters, MARKETPLACE_OPTIONS } from './invpFilters'
 
@@ -39,6 +40,7 @@ export const ChannelInvpScreen: React.FC = () => {
       return value === null ? rest : { ...rest, [productId]: value }
     })
   }, [])
+  const [breakdownId, setBreakdownId] = useState<number | null>(null)
   const debouncedPotentials = useDebounce(potentials, 400)
   const growth = applied.growth.trim() === '' ? undefined : Number(applied.growth)
   const query = {
@@ -115,11 +117,12 @@ export const ChannelInvpScreen: React.FC = () => {
       </div>
 
       <div className={cn(isFetching && !isLoading && 'opacity-70 transition-opacity')}>
-        <InvpTable report={data} isLoading={isLoading} isError={isError} onPotentialChange={editPotential} />
+        <InvpTable report={data} isLoading={isLoading} isError={isError} onPotentialChange={editPotential} onShowBreakdown={setBreakdownId} />
         {data && data.totalRecords > 0 && (
           <PaginationFooter selectablePageSize page={data.page} pageSize={data.limit} totalItems={data.totalRecords} totalPages={data.totalPages} onPageChange={setPage} itemLabel="SKUs" />
         )}
       </div>
+      <InvpBreakdownModal productId={breakdownId} channel={applied.channel} marketplaces={applied.marketplaces} onClose={() => setBreakdownId(null)} />
     </Container>
   )
 }
