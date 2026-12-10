@@ -41,9 +41,9 @@ const INVOICE_COLS_GST = 'grid grid-cols-[minmax(0,1fr)_90px_90px_110px_110px_11
 const NUM = 'text-right tabular-nums'
 const qty = (value: number) => value.toLocaleString('en-CA')
 
-/** A titled bar over each table, with a reference on its right (the PDF's yellow bars). */
+/** A titled bar over each table, with a reference on its right. */
 const Bar: React.FC<{ title: string; reference?: string }> = ({ title, reference }) => (
-  <div className="relative rounded-md bg-warning-100 px-3 py-1.5 text-center text-sm font-semibold text-text-primary">
+  <div className="relative rounded-md bg-secondary-50 px-3 py-1.5 text-center text-sm font-semibold text-text-primary">
     {title}
     {reference && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-text-secondary">{reference}</span>}
   </div>
@@ -133,9 +133,8 @@ export const InvoiceItemsSection: React.FC<InvoiceItemsSectionProps> = ({ contro
           <Head cols={cols} withExpense withGst={gst.applies} />
           {fields.map((field, index) => {
             const line = lines[index] ?? field
-            const changed = line.units.trim() !== String(field.poUnits) || Number(line.unitPrice) !== field.poUnitPrice
             return (
-              <div key={field.key} className={cn('border-b border-border/60 px-1 py-2', changed && 'bg-warning-50/60')}>
+              <div key={field.key} className="border-b border-border/60 px-1 py-2">
                 <div className={cols}>
                   <span className="pt-2">
                     <ItemName line={field} />
