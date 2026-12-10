@@ -1,6 +1,12 @@
 'use client'
 
-import React from 'react'
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/design-system/tables'
+import React, { useEffect, useMemo, useState } from 'react'
+import { PaginationFooter } from '@/components/pagination-footer/PaginationFooter'
+import { usePageSize } from '@/hooks/usePageSize'
+import { dateBounds } from '@/utils/dateRangeFilter'
+import { NO_ENTRY_FILTERS, WarehouseEntriesToolbar, type EntryFilters } from './WarehouseEntriesToolbar'
+import { WarehouseShortTable } from './WarehouseShortTable'
 import { Modal } from '@/design-system/modals'
 import { Spinner } from '@/design-system/loaders'
 import { NewTabLink } from '@/components/new-tab-link/NewTabLink'
@@ -20,7 +26,7 @@ interface WarehouseEntriesModalProps {
 const recordHref = (record: NonNullable<WarehouseEntry['record']>) =>
   record.type === 'container' ? CONTAINER_ROUTES.detail(record.id) : record.type === 'order' ? orderSearchHref(record.id) : `/dashboard/inventory/shipments?search=${encodeURIComponent(`SHP-${record.id.padStart(4, '0')}`)}`
 
-const KIND_LABEL: Record<WarehouseEntryKind, string> = { units: 'Units', return: 'Returns', damaged: 'Damaged', 'platform-ca': 'Platform Canada', 'platform-us': 'Platform USA', 'in-transit': 'Intransit', total: 'Total available', pipeline: 'Total' }
+const KIND_LABEL: Record<WarehouseEntryKind, string> = { units: 'Units', return: 'Returns', damaged: 'Damaged', 'platform-ca': 'Platform Canada', 'platform-us': 'Platform USA', 'in-transit': 'Intransit', total: 'Total available', pipeline: 'Total', short: 'Short' }
 const KIND_SUMMARY: Record<WarehouseEntryKind, string> = {
   units: 'net in our warehouse',
   return: 'added as returns',
@@ -30,6 +36,7 @@ const KIND_SUMMARY: Record<WarehouseEntryKind, string> = {
   'in-transit': 'on their way: containers sailing to us and shipments Amazon or Walmart has not confirmed yet',
   total: 'available in total',
   pipeline: 'in total, available plus on their way',
+  short: 'expected on a packaging list but never arrived (counted once the receipt is signed and confirmed; not part of any stock figure)',
 }
 const KIND_EMPTY: Record<WarehouseEntryKind, string> = {
   units: 'No units have moved in or out of the warehouse for this SKU.',
@@ -40,18 +47,35 @@ const KIND_EMPTY: Record<WarehouseEntryKind, string> = {
   'in-transit': 'Nothing is on its way for this SKU.',
   total: 'No units are available for this SKU.',
   pipeline: 'No units are available or on their way for this SKU.',
+  short: 'No signed receipt came up short for this SKU.',
 }
+
+/** What the search box matches, per history. */
+const SEARCH_HINT: Partial<Record<WarehouseEntryKind, string>> = { short: 'Search container, packaging list or PO', 'in-transit': 'Search container or shipment' }
 
 const WHEN = (iso: string) => new Date(iso).toLocaleString([], { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
 
 /** Every time damaged units (or returns) were added for a SKU: when, how many, the screen (flow), record, direction and the scan session (opens its details in a new tab). */
 export const WarehouseEntriesModal: React.FC<WarehouseEntriesModalProps> = ({ target, onClose, onSwitch }) => {
-  const { data = [], isLoading, isError } = useGetWarehouseEntriesQuery({ productId: target?.product.id ?? 0, kind: target?.kind ?? 'damaged' }, { skip: !target })
   const kind = target?.kind ?? 'damaged'
+  // A breakdown (total, pipeline) is a short list of places: no date range, search or paging
+  const breakdown = kind === 'total' || kind === 'pipeline'
+  const pageSize = usePageSize()
+  const [page, setPage] = useState(1)
+  const [pending, setPending] = useState<EntryFilters>(NO_ENTRY_FILTERS)
+  const [applied, setApplied] = useState<EntryFilters>(NO_ENTRY_FILTERS)
+  // A different SKU or history starts again from the newest entries, unfiltered
+  useEffect(() => {
+    setPage(1)
+    setPending(NO_ENTRY_FILTERS)
+    setApplied(NO_ENTRY_FILTERS)
+  }, [target?.product.id, kind])
+  const bounds = useMemo(() => dateBounds(applied.dateRange), [applied.dateRange])
+  const { data: result, isLoading, isFetching, isError } = useGetWarehouseEntriesQuery({ productId: target?.product.id ?? 0, kind, page, limit: pageSize, search: applied.search.trim() || undefined, ...bounds }, { skip: !target })
+  const data = result?.data ?? []
+  const filtered = applied.search.trim() !== '' || applied.dateRange.startDate !== null
   const label = KIND_LABEL[kind]
-  // A platform count is what Amazon holds now (its current FBA stock) plus receipts it has not shown yet; the ledger days below are movements, not part of the sum
-  const platform = kind === 'platform-ca' || kind === 'platform-us'
-  const units = data.filter((entry) => !platform || !entry.screen.includes('(FBA ledger)')).reduce((sum, entry) => sum + entry.units, 0)
+  const units = result?.totals.units ?? 0
   const signed = kind === 'units' || kind === 'platform-ca' || kind === 'platform-us'
 
   return (
@@ -62,6 +86,23 @@ export const WarehouseEntriesModal: React.FC<WarehouseEntriesModalProps> = ({ ta
           {(kind === 'total' || kind === 'pipeline') ? '. Click a line to see what makes it up.' : ', newest first.'}
         </p>
       )}
+      {!breakdown && (
+        <WarehouseEntriesToolbar
+          pending={pending}
+          applied={applied}
+          searchPlaceholder={SEARCH_HINT[kind] ?? 'Search record, screen or scan session'}
+          onChange={setPending}
+          onApply={() => {
+            setApplied(pending)
+            setPage(1)
+          }}
+          onReset={() => {
+            setPending(NO_ENTRY_FILTERS)
+            setApplied(NO_ENTRY_FILTERS)
+            setPage(1)
+          }}
+        />
+      )}
       {isLoading ? (
         <div className="flex justify-center py-10">
           <Spinner />
@@ -69,28 +110,32 @@ export const WarehouseEntriesModal: React.FC<WarehouseEntriesModalProps> = ({ ta
       ) : isError ? (
         <p className="py-6 text-center text-danger-600">Could not load the entries.</p>
       ) : data.length === 0 ? (
-        <p className="py-6 text-center text-text-muted">{KIND_EMPTY[kind]}</p>
+        <p className="py-6 text-center text-text-muted">{filtered ? 'No entries match this filter.' : KIND_EMPTY[kind]}</p>
       ) : (
+        <div className={isFetching ? 'opacity-70 transition-opacity' : undefined}>
+        {kind === 'short' && result ? (
+          <WarehouseShortTable entries={data} totals={result.totals} totalEntries={result.totalRecords} />
+        ) : (
         <div className="overflow-x-auto rounded-lg border border-border">
-          <table className="min-w-full text-sm">
-            <thead className="bg-secondary-50 text-xs uppercase tracking-wide text-text-muted">
-              <tr>
+          <Table className="min-w-full" wrapperClassName="overflow-visible">
+            <TableHeader className="bg-secondary-50 text-xs uppercase tracking-wide text-text-muted">
+              <TableRow>
                 {['Date', 'Units', 'Screen', 'Record', 'Direction', 'Session', 'Linked', 'By'].map((heading) => (
-                  <th key={heading} className="whitespace-nowrap px-3 py-2 text-center font-semibold">
+                  <TableHead key={heading} className="whitespace-nowrap px-3 py-2 text-center font-semibold">
                     {heading}
-                  </th>
+                  </TableHead>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {data.map((entry) => (
-                <tr key={entry.id} className="border-t border-border text-center">
-                  <td className="whitespace-nowrap px-3 py-2">{WHEN(entry.at)}</td>
-                  <td className={`px-3 py-2 font-semibold tabular-nums ${entry.units < 0 ? 'text-danger-600' : ''}`}>
+                <TableRow key={entry.id} className="border-t border-border text-center">
+                  <TableCell className="whitespace-nowrap px-3 py-2">{WHEN(entry.at)}</TableCell>
+                  <TableCell className={`px-3 py-2 font-semibold tabular-nums ${entry.units < 0 ? 'text-danger-600' : ''}`}>
                     {signed && entry.units > 0 ? '+' : ''}
                     {entry.units.toLocaleString('en-CA')}
-                  </td>
-                  <td className="min-w-[10rem] whitespace-normal break-words px-3 py-2">
+                  </TableCell>
+                  <TableCell className="min-w-[10rem] whitespace-normal break-words px-3 py-2">
                     {entry.opens ? (
                       <button type="button" onClick={() => onSwitch?.(entry.opens!)} title="Show the entries behind this count" className="font-semibold text-primary-600 hover:underline">
                         {entry.screen}
@@ -99,8 +144,8 @@ export const WarehouseEntriesModal: React.FC<WarehouseEntriesModalProps> = ({ ta
                       entry.screen
                     )}
                     {entry.note && !['units', 'damaged', 'return'].includes(kind) && <span className="block text-xs text-text-muted">{entry.note}</span>}
-                  </td>
-                  <td className="min-w-[9rem] max-w-none overflow-visible text-clip whitespace-normal break-all px-3 py-2 font-mono text-xs [&_a]:whitespace-normal [&_a]:break-all">
+                  </TableCell>
+                  <TableCell className="min-w-[9rem] max-w-none overflow-visible text-clip whitespace-normal break-all px-3 py-2 font-mono text-xs [&_a]:whitespace-normal [&_a]:break-all">
                     {entry.ref && entry.record ? (
                       <NewTabLink href={recordHref(entry.record)} title={`Open this ${entry.record.type} in a new tab`}>
                         {entry.ref}
@@ -108,9 +153,9 @@ export const WarehouseEntriesModal: React.FC<WarehouseEntriesModalProps> = ({ ta
                     ) : (
                       entry.ref ?? '—'
                     )}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2">{entry.direction === 'IN' ? 'Inventory In' : entry.direction === 'OUT' ? 'Inventory Out' : '—'}</td>
-                  <td className="whitespace-nowrap px-3 py-2">
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap px-3 py-2">{entry.direction === 'IN' ? 'Inventory In' : entry.direction === 'OUT' ? 'Inventory Out' : '—'}</TableCell>
+                  <TableCell className="whitespace-nowrap px-3 py-2">
                     {entry.sessionId !== null && entry.session ? (
                       <NewTabLink href={`/dashboard/barcode/session/${entry.sessionId}`} title="Open this scan session in a new tab" className="font-mono text-xs font-semibold">
                         {entry.session}
@@ -118,8 +163,8 @@ export const WarehouseEntriesModal: React.FC<WarehouseEntriesModalProps> = ({ ta
                     ) : (
                       '—'
                     )}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2">
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap px-3 py-2">
                     {entry.linked ? (
                       <button
                         type="button"
@@ -132,12 +177,24 @@ export const WarehouseEntriesModal: React.FC<WarehouseEntriesModalProps> = ({ ta
                     ) : (
                       '—'
                     )}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2">{entry.by ?? '—'}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap px-3 py-2">{entry.by ?? '—'}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+            {!breakdown && result && (
+              <TableFooter className="border-t border-border bg-secondary-50 text-center font-semibold">
+                <TableRow>
+                  <TableCell className="px-3 py-2 text-left">Total · {result.totalRecords.toLocaleString('en-CA')} {result.totalRecords === 1 ? 'entry' : 'entries'}</TableCell>
+                  <TableCell className="px-3 py-2 tabular-nums">{result.totals.units.toLocaleString('en-CA')}</TableCell>
+                  <TableCell colSpan={6} />
+                </TableRow>
+              </TableFooter>
+            )}
+          </Table>
+        </div>
+        )}
+        {!breakdown && result && <PaginationFooter selectablePageSize page={result.page} pageSize={result.limit} totalItems={result.totalRecords} totalPages={result.totalPages} onPageChange={setPage} itemLabel="entries" />}
         </div>
       )}
     </Modal>
