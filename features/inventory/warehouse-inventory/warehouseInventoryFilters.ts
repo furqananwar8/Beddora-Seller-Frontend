@@ -70,6 +70,8 @@ export const FIGURE_COLUMNS: FigureColumn[] = [
   stock('own', 'Canada', OUR_WAREHOUSE),
   stock('returns', 'Return', OUR_WAREHOUSE),
   stock('damaged', 'Damaged', OUR_WAREHOUSE),
+  // History only: units expected on a packaging list that never arrived. Not stock, so not part of any total.
+  { key: 'short', label: 'Short', group: OUR_WAREHOUSE, value: (row) => row.short, history: 'short' },
   stock('thirdParty', 'USA', THIRD_PARTY),
   stock('canada', 'Canada', PLATFORM_INVENTORY),
   stock('usa', 'USA', PLATFORM_INVENTORY),

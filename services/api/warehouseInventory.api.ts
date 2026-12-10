@@ -20,6 +20,8 @@ export interface WarehouseInventoryRow {
   costCad: number
   /** Samples received for this SKU: information only, never part of stock, pipeline or cost. */
   samples: number
+  /** Units that came up short on signed container receipts: history only, never part of stock, pipeline or cost. */
+  short: number
 }
 
 export interface WarehouseInventoryReport extends Page<WarehouseInventoryRow> {
@@ -46,10 +48,35 @@ export interface WarehouseEntry {
   note: string | null
   /** A line standing for a whole count (the total's breakdown): the history that lists what makes it up. */
   opens?: WarehouseEntryKind | null
+  /** Short history only: what the packaging list expected and what the receipt counted. */
+  short?: { expected: number; received: number; damaged: number; packagingList: { id: number; label: string }; purchaseOrder: { id: number; label: string } }
+}
+
+/** What a history's footer adds up over every matching entry, not only the page shown. */
+export interface WarehouseEntryTotals {
+  units: number
+  expected?: number
+  received?: number
+  damaged?: number
+}
+
+export interface WarehouseEntriesPage extends Page<WarehouseEntry> {
+  totals: WarehouseEntryTotals
+}
+
+export interface WarehouseEntriesParams {
+  productId: number
+  kind: WarehouseEntryKind
+  page: number
+  limit: number
+  /** ISO bounds of the date range; none means all time. */
+  from?: string
+  to?: string
+  search?: string
 }
 
 /** The counts that open a history: our warehouse, returns, damaged, what a platform holds, what is on its way, the total available. */
-export type WarehouseEntryKind = 'units' | 'damaged' | 'return' | 'platform-ca' | 'platform-us' | 'in-transit' | 'total' | 'pipeline'
+export type WarehouseEntryKind = 'units' | 'damaged' | 'return' | 'platform-ca' | 'platform-us' | 'in-transit' | 'total' | 'pipeline' | 'short'
 
 export interface WarehouseInventoryParams {
   /** YYYY-MM-DD; today when left out. */
@@ -68,9 +95,8 @@ export const warehouseInventoryApi = baseApi.injectEndpoints({
       query: ({ search, asOf, brands, ...rest }) => ({ url: '/inventory/warehouse-inventory', params: { ...rest, asOf: asOf || undefined, search: search || undefined, brands: brands?.length ? brands.join(',') : undefined } }),
       providesTags: ['Inventory'],
     }),
-    getWarehouseEntries: builder.query<WarehouseEntry[], { productId: number; kind: WarehouseEntryKind }>({
-      query: ({ productId, kind }) => ({ url: `/inventory/warehouse-inventory/${productId}/entries`, params: { kind } }),
-      transformResponse: (response: { data: WarehouseEntry[] }) => response.data,
+    getWarehouseEntries: builder.query<WarehouseEntriesPage, WarehouseEntriesParams>({
+      query: ({ productId, search, ...rest }) => ({ url: `/inventory/warehouse-inventory/${productId}/entries`, params: { ...rest, search: search || undefined } }),
       providesTags: ['Inventory'],
     }),
   }),
