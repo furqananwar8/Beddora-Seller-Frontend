@@ -8,7 +8,7 @@ import { PoStatusBadge } from '../shared/poMeta'
 import type { PoStatus } from '@/services/api/procurement.api'
 import { cad, day, pct, VerdictBadge } from './poForecastMeta'
 
-/** Every open Ecommerce · Canada PO with its verdict, so approvers compare before opening one. */
+/** Every open Ecommerce PO with its verdict, so approvers compare before opening one. */
 export const PoForecastOverview: React.FC<{ onOpen: (poId: number) => void }> = ({ onOpen }) => {
   const { data, isLoading, isError } = useGetPoForecastOverviewQuery()
   if (isLoading) return <div className="flex justify-center py-12"><Spinner /></div>
@@ -19,7 +19,7 @@ export const PoForecastOverview: React.FC<{ onOpen: (poId: number) => void }> = 
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-4">
       <section className="rounded-lg border border-border bg-surface p-4 xl:col-span-3">
         <h2 className="font-semibold text-text-primary">Open POs</h2>
-        <p className="mb-2 text-xs text-text-muted">Ecommerce · Canada. Click a PO to open its forecast.</p>
+        <p className="mb-2 text-xs text-text-muted">Ecommerce, Canada and USA. Click a PO to open its forecast.</p>
         <Table>
           <TableHeader>
             <TableRow>
@@ -28,7 +28,7 @@ export const PoForecastOverview: React.FC<{ onOpen: (poId: number) => void }> = 
             </TableRow>
           </TableHeader>
           <TableBody>
-            {data.pos.length === 0 && <TableRow><TableCell colSpan={9} className="py-8 text-center text-text-muted">No open Ecommerce · Canada purchase orders.</TableCell></TableRow>}
+            {data.pos.length === 0 && <TableRow><TableCell colSpan={9} className="py-8 text-center text-text-muted">No open Ecommerce purchase orders.</TableCell></TableRow>}
             {data.pos.map((p) => (
               <TableRow key={p.poId}>
                 <TableCell><button type="button" className="font-medium text-primary-600 hover:underline" onClick={() => onOpen(p.poId)}>{p.poNo}</button></TableCell>
