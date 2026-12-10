@@ -13,6 +13,8 @@ export const REALTIME_TOPICS: Record<string, TagType[]> = {
   export: [],
   /** Settlement figures changed (fee/ad sync, COGS); `useSettlementTileStream` re-streams its cards. */
   'profit.settlement': [],
+  /** Product managers or their SKUs changed; `usePmDashboardStream` re-streams the PM dashboard. */
+  'profit.pm-dashboard': [],
   /** A background booking finished (or failed); `useBookingJob` toasts it and hands over the shipment. */
   'shipping.booking': ['ShippingShipments', 'ShippingChannelOrders'],
   /** The FBM Dashboard's numbers moved (any user's booking, a void, tracking): it re-reads, so the cards update by themselves. */
