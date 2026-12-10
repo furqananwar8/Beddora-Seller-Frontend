@@ -46,6 +46,8 @@ export interface WarehouseEntry {
   record: { type: 'container' | 'shipment' | 'order'; id: string } | null
   by: string | null
   note: string | null
+  /** Units a receiver counted beyond the packaging list and confirmed. */
+  tag?: 'excess'
   /** A line standing for a whole count (the total's breakdown): the history that lists what makes it up. */
   opens?: WarehouseEntryKind | null
   /** Short history only: what the packaging list expected and what the receipt counted. */

@@ -9,11 +9,14 @@ const units = z
   .max(9, 'Too large')
 
 const lineSchema = z
-  .object({ lineId: z.number(), expected: z.number(), good: units, damaged: units, shortage: units })
+  .object({ lineId: z.number(), expected: z.number(), total: z.number(), good: units, damaged: units, shortage: units })
   .superRefine((line, ctx) => {
     const counted = toUnits(line.good) + toUnits(line.damaged) + toUnits(line.shortage)
-    if (counted !== line.expected) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['shortage'], message: `Good, damaged and short must add up to ${line.expected} (now ${counted})` })
+    // More than the packaging list is allowed (the receiver confirms it); fewer than it is not, that is what shortage is for
+    if (counted < line.expected) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['shortage'], message: `Good, damaged and short must add up to at least ${line.expected} (now ${counted})` })
+    } else if (counted > line.expected && toUnits(line.shortage) > 0) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['shortage'], message: 'A line with more units than the packaging list cannot also be short' })
     }
   })
 
@@ -27,7 +30,11 @@ export type ReceivingFormValues = z.infer<typeof receivingSchema>
 
 export const toUnits = (value: string): number => (value === '' ? 0 : Number(value))
 
-type Row = Pick<ReceivingFormValues['lines'][number], 'expected' | 'damaged' | 'shortage'>
+/** `total` is what the row's three cells add up to: the expected units, plus any units scanned over them. */
+type Row = Pick<ReceivingFormValues['lines'][number], 'damaged' | 'shortage'> & { total: number }
+
+/** Units counted beyond the packaging list on one line (0 when it is not over). */
+export const overOf = (line: Pick<ReceivingFormValues['lines'][number], 'expected' | 'good' | 'damaged' | 'shortage'>): number => Math.max(0, toUnits(line.good) + toUnits(line.damaged) + toUnits(line.shortage) - line.expected)
 
 /**
  * The cells a row needs once damaged or shortage is typed, so good + damaged + shortage always equals the expected units
@@ -40,14 +47,14 @@ export function rebalanced(line: Row, edited: 'damaged' | 'shortage'): Partial<R
   let damaged = toUnits(line.damaged)
   let shortage = toUnits(line.shortage)
   if (edited === 'damaged') {
-    damaged = Math.min(damaged, line.expected)
-    shortage = Math.min(shortage, line.expected - damaged)
+    damaged = Math.min(damaged, line.total)
+    shortage = Math.min(shortage, line.total - damaged)
   } else {
-    shortage = Math.min(shortage, line.expected)
-    damaged = Math.min(damaged, line.expected - shortage)
+    shortage = Math.min(shortage, line.total)
+    damaged = Math.min(damaged, line.total - shortage)
   }
   return {
-    good: String(line.expected - damaged - shortage),
+    good: String(line.total - damaged - shortage),
     ...(damaged !== toUnits(line.damaged) && { damaged: String(damaged) }),
     ...(shortage !== toUnits(line.shortage) && { shortage: String(shortage) }),
   }
@@ -62,17 +69,19 @@ export const actualOf = (line: Pick<ReceivingFormValues['lines'][number], 'good'
  * scan everything is assumed good and nothing damaged or short, so the receiver only types the exceptions. Either way the
  * three add up to the expected units.
  */
-export function startingUnits(line: ReceivingLine, scanStarted: boolean): { good: number; damaged: number; shortage: number } {
-  if (!scanStarted) return { good: line.expectedUnits, damaged: 0, shortage: 0 }
-  const damaged = Math.min(line.expectedUnits, line.scanned.damagedUnits)
-  const good = Math.min(line.expectedUnits - damaged, line.scanned.goodUnits)
-  return { good, damaged, shortage: line.expectedUnits - damaged - good }
+export function startingUnits(line: ReceivingLine, scanStarted: boolean): { good: number; damaged: number; shortage: number; total: number } {
+  // Scanned units past the packaging list are part of the count the receiver confirms
+  const total = line.expectedUnits + (scanStarted ? line.scanned.overUnits : 0)
+  if (!scanStarted) return { good: line.expectedUnits, damaged: 0, shortage: 0, total }
+  const damaged = Math.min(total, line.scanned.damagedUnits)
+  const good = Math.min(total - damaged, line.scanned.goodUnits)
+  return { good, damaged, shortage: total - damaged - good, total }
 }
 
 export const defaultsFor = (lines: ReceivingLine[], scanStarted = false): ReceivingFormValues => ({
   lines: lines.map((line) => {
     const start = startingUnits(line, scanStarted)
-    return { lineId: line.lineId, expected: line.expectedUnits, good: String(start.good), damaged: String(start.damaged), shortage: String(start.shortage) }
+    return { lineId: line.lineId, expected: line.expectedUnits, total: start.total, good: String(start.good), damaged: String(start.damaged), shortage: String(start.shortage) }
   }),
   signature: '',
 })

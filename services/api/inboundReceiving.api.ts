@@ -69,6 +69,8 @@ export interface ReceivingLine {
   goodUnits: number | null
   damagedUnits: number | null
   shortageUnits: number | null
+  /** Units counted beyond the packaging list and confirmed by the receiver (0 when none). */
+  overUnits: number
   actualUnits: number | null
   scanned: ReceivingLineScanned
 }
@@ -92,6 +94,8 @@ export interface ConfirmReceivingBody {
   lines: Array<{ lineId: number; goodUnits: number; damagedUnits: number; shortageUnits: number }>
   /** PNG data URL of the drawn signature. */
   signature: string
+  /** The receiver agreed to receive units beyond the packaging list; needed whenever a line is over. */
+  acceptOver?: boolean
 }
 
 export const inboundReceivingApi = baseApi.injectEndpoints({
