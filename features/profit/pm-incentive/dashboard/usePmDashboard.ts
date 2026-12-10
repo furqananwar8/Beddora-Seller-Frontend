@@ -25,6 +25,7 @@ export interface PmRow {
   manager: { id: string; name: string }
   skus: number
   sales: PmSales
+  byMarketplace: Array<{ marketplace: string; salesUsd: number }>
   shareOfSales: number
 }
 
@@ -34,15 +35,15 @@ export type { PmProduct, TilesSection }
  * The numbers of Profit > PM Dashboard for one month, country and (optionally) some managers, streamed section by
  * section from the server (which caches them per selection). A section that has not arrived is `undefined`.
  */
-export function usePmDashboard(month: MonthValue, countryIds: string[], managerIds: string[]) {
+export function usePmDashboard(month: MonthValue, countryIds: string[], managerIds: string[], currency: string) {
   const accountFilter = useAppSelector((state) => state.profit.filters.accountId)
   const { data: accounts } = useGetAccountsQuery()
   const accountId = accountFilter || accounts?.[0]?.id
   const marketplaces = countryIds.length ? countryIds : ALL_MARKETPLACES
-  const stream = usePmDashboardStream(accountId ? { accountId, month, marketplaces, managerIds } : null)
+  const stream = usePmDashboardStream(accountId ? { accountId, month, marketplaces, managerIds, currency } : null)
   const { scorecard, products, tiles, trend } = stream.sections
 
-  const pmRows = useMemo<PmRow[] | undefined>(() => scorecard?.map((r) => ({ manager: { id: r.managerId, name: r.name }, skus: r.skus, sales: r.sales, shareOfSales: r.shareOfSales })), [scorecard])
+  const pmRows = useMemo<PmRow[] | undefined>(() => scorecard?.map((r) => ({ manager: { id: r.managerId, name: r.name }, skus: r.skus, sales: r.sales, byMarketplace: r.byMarketplace, shareOfSales: r.shareOfSales })), [scorecard])
   const months = useMemo<MonthPoint[] | undefined>(
     () => trend?.map((point) => ({ label: monthLabel(point.month).split(' ')[0].slice(0, 3), sales: point.sales, netProfit: point.netProfit })),
     [trend],

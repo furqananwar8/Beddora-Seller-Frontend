@@ -29,3 +29,9 @@ export const marketplaceName = (marketplace?: string | null): string => {
   const key = String(marketplace ?? '').trim().toLowerCase()
   return MARKETPLACES.find((item) => [item.id, item.name, item.code, item.domain].some((value) => value.toLowerCase() === key))?.id ?? String(marketplace ?? '')
 }
+
+/** The country code (CA, US...) of a marketplace given by id, name, code or domain; the input when unknown. */
+export const marketplaceCode = (marketplace?: string | null): string => {
+  const key = String(marketplace ?? '').trim().toLowerCase()
+  return MARKETPLACES.find((item) => [item.id, item.name, item.code, item.domain].some((value) => value.toLowerCase() === key))?.code ?? String(marketplace ?? '')
+}

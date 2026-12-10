@@ -16,6 +16,8 @@ export interface ScorecardSection {
   name: string
   skus: number
   sales: PmSales
+  /** Sales per marketplace (only when several are picked), in the report currency. */
+  byMarketplace: Array<{ marketplace: string; salesUsd: number }>
   shareOfSales: number
 }
 
@@ -72,10 +74,11 @@ export interface PmDashboardStreamParams {
   month: string
   marketplaces: string[]
   managerIds: string[]
+  currency: string
 }
 
-const urlOf = ({ accountId, month, marketplaces, managerIds }: PmDashboardStreamParams) => {
-  const query = new URLSearchParams({ month })
+const urlOf = ({ accountId, month, marketplaces, managerIds, currency }: PmDashboardStreamParams) => {
+  const query = new URLSearchParams({ month, currency })
   if (accountId) query.set('accountId', accountId)
   if (marketplaces.length) query.set('marketplaces', marketplaces.join(','))
   if (managerIds.length) query.set('managerIds', managerIds.join(','))
