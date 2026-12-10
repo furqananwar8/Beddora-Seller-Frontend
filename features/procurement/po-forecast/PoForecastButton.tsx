@@ -7,12 +7,12 @@ import { useAppAbility } from '@/hooks/useAppAbility'
 import { useGetPoForecastQuery } from '@/services/api/poForecast.api'
 import { VerdictBadge } from './poForecastMeta'
 
-/** In a saved PO's header: opens the PO Forecast page for this PO. Hidden without the right to see costs and profit. */
+/** In a saved PO's header: opens the PO Forecast page, which says why when the PO is outside its scope. Hidden without the right to see costs and profit. */
 export const PoForecastButton: React.FC<{ purchaseOrderId: number }> = ({ purchaseOrderId }) => {
   const router = useRouter()
   const allowed = useAppAbility().can('read', 'procurement:dashboard')
   const { data } = useGetPoForecastQuery(purchaseOrderId, { skip: !allowed })
-  if (!allowed || (data && !data.covered)) return null
+  if (!allowed) return null
   return (
     <Button type="button" size="sm" onClick={() => router.push(`/dashboard/procurement/po-forecast?poId=${purchaseOrderId}`)}>
       PO Forecast
