@@ -5,9 +5,9 @@ import { Bar, BarChart, Cell, LabelList, ReferenceLine, ResponsiveContainer, XAx
 import { Card, CardContent, CardHeader, CardTitle } from '@/design-system/cards'
 import { PieChart } from '@/design-system/charts'
 import { Spinner } from '@/design-system/loaders'
-import { PM_COLORS, TACOS_LIMIT_PCT, type MonthPoint, type PmRow } from './usePmDashboard'
+import { PM_COLORS, type MonthPoint, type PmRow } from './usePmDashboard'
 
-const COLORS = { bar: '#818cf8', barNow: '#4f46e5', loss: '#dc2626', profit: '#16a34a', amber: '#f59e0b' }
+const COLORS = { bar: '#818cf8', barNow: '#4f46e5', loss: '#dc2626', profit: '#16a34a' }
 const CHART_HEIGHT = 240
 
 /** `139k` / `-22.9k`: the labels on the bars (the card title names the currency). */
@@ -114,33 +114,6 @@ export const SalesShareChart: React.FC<{ rows?: PmRow[]; totalUsd: number; curre
           ))}
         </ul>
       </div>
-    </ChartCard>
-  )
-}
-
-/** Amber = just over the payout limit, red = well over; within the limit is green. */
-const tacosColor = (pct: number) => (pct <= TACOS_LIMIT_PCT ? COLORS.profit : pct <= TACOS_LIMIT_PCT * 1.1 ? COLORS.amber : COLORS.loss)
-
-export const TacosByPmChart: React.FC<{ rows?: PmRow[] }> = ({ rows }) => {
-  // Keyed by manager id: two managers can share a first name.
-  const data = (rows ?? []).map((row) => ({ id: row.manager.id, name: firstName(row.manager.name), tacos: row.sales.tacosPct }))
-  const nameOf = (id: string) => data.find((point) => point.id === id)?.name ?? id
-  return (
-    <ChartCard title="TACOS by PM vs limit" loading={!rows}>
-      <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
-        <BarChart data={data} layout="vertical" margin={{ top: 8, right: 56, left: 8, bottom: 32 }} barCategoryGap="30%">
-          <XAxis type="number" hide domain={[0, (max: number) => Math.max(max * 1.15, TACOS_LIMIT_PCT * 1.5)]} />
-          <YAxis type="category" dataKey="id" tickFormatter={nameOf} axisLine={false} tickLine={false} width={72} tick={{ fontSize: 12 }} />
-          <ReferenceLine x={TACOS_LIMIT_PCT} stroke="#334155" strokeDasharray="4 3" label={{ value: `Limit ${TACOS_LIMIT_PCT}%`, position: 'insideBottom', dy: 18, fontSize: 11, fill: '#334155' }} />
-          {/* minPointSize keeps a 0% manager visible as a sliver instead of an empty row */}
-          <Bar dataKey="tacos" radius={[2, 2, 2, 2]} minPointSize={3} {...NO_ANIMATION}>
-            {data.map((point) => (
-              <Cell key={point.id} fill={tacosColor(point.tacos)} />
-            ))}
-            <LabelList dataKey="tacos" position="right" formatter={(value: number) => `${value.toFixed(1)}%`} style={{ fontSize: 11, fontWeight: 600 }} />
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
     </ChartCard>
   )
 }

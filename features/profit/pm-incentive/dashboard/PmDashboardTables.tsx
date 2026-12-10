@@ -1,6 +1,7 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
+import { SortHeader, type SortDirection } from '@/components/sort-header/SortHeader'
 import { Card, CardContent, CardHeader, CardTitle } from '@/design-system/cards'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow, TableStatusRow, TABLE_STATUS_VIEWPORT } from '@/design-system/tables'
 import { cn } from '@/utils/cn'
@@ -45,12 +46,8 @@ const SectionCard: React.FC<{ title: string; note?: string; footnote?: string; c
   </Card>
 )
 
-export interface ScorecardRow extends PmRow {
-  incentivePkr: number
-}
-
 /** `rows` is undefined until the scorecard section arrives over SSE: the table shows its loader. */
-export const PmScorecardTable: React.FC<{ rows?: ScorecardRow[]; currency: string }> = ({ rows: loaded, currency }) => {
+export const PmScorecardTable: React.FC<{ rows?: PmRow[]; currency: string }> = ({ rows: loaded, currency }) => {
   const rows = loaded ?? []
   const loading = !loaded
   const [split, setSplit] = useState<{ title: string; parts: MarketplaceSales[] } | null>(null)
@@ -70,11 +67,10 @@ export const PmScorecardTable: React.FC<{ rows?: ScorecardRow[]; currency: strin
             <TableHead className="text-center">Share of sales</TableHead>
             <TableHead className="text-center">TACOS</TableHead>
             <TableHead className="text-center">ACOS</TableHead>
-            <TableHead className="text-center">Incentive (PKR)</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {(loading || rows.length === 0) && <TableStatusRow colSpan={7} loading={loading}>No product managers yet.</TableStatusRow>}
+          {(loading || rows.length === 0) && <TableStatusRow colSpan={6} loading={loading}>No product managers yet.</TableStatusRow>}
           {rows.map((r) => (
             <TableRow key={r.manager.id}>
               <TableCell className="text-left font-semibold">{r.manager.name}</TableCell>
@@ -83,7 +79,6 @@ export const PmScorecardTable: React.FC<{ rows?: ScorecardRow[]; currency: strin
               <TableCell className={num}>{percent(r.shareOfSales, 1)}</TableCell>
               <TableCell><LimitBar value={r.sales.tacosPct} limit={TACOS_LIMIT_PCT} /></TableCell>
               <TableCell><LimitBar value={r.sales.acosPct} limit={ACOS_LIMIT_PCT} /></TableCell>
-              <TableCell className={num}>{formatAmount(r.incentivePkr)}</TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -96,7 +91,6 @@ export const PmScorecardTable: React.FC<{ rows?: ScorecardRow[]; currency: strin
               <TableCell className={num}>100%</TableCell>
               <TableCell className={num}>{percent(pct(adSpend, totalSales), 1)}</TableCell>
               <TableCell className={num}>{percent(pct(adSpend, adSales), 1)}</TableCell>
-              <TableCell className={num}>{formatAmount(rows.reduce((sum, r) => sum + r.incentivePkr, 0))}</TableCell>
             </TableRow>
           </TableFooter>
         )}
@@ -107,6 +101,30 @@ export const PmScorecardTable: React.FC<{ rows?: ScorecardRow[]; currency: strin
 }
 
 const pctOf = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : 0)
+
+type ProductSort = 'product' | 'manager' | 'sales' | 'units' | 'margin' | 'netProfit' | 'tacos' | 'acos'
+
+/** What each column orders by; text columns compare as text, the rest as numbers. */
+const SORT_VALUE: Record<ProductSort, (product: PmProduct, managers: Map<string, ManagerInfo>) => string | number> = {
+  product: (p) => (p.productTitle || p.sku).toLowerCase(),
+  manager: (p, managers) => p.managerIds.map((id) => managers.get(id)?.name ?? '').sort()[0]?.toLowerCase() ?? '',
+  sales: (p) => p.salesRevenue,
+  units: (p) => p.unitsSold,
+  margin: (p) => p.margin,
+  netProfit: (p) => p.netProfit - p.storage,
+  tacos: (p) => pctOf(Math.abs(p.advertisingCost), p.salesRevenue),
+  acos: (p) => pctOf(Math.abs(p.advertisingCost), p.advertisingSales),
+}
+
+const sortProducts = (rows: PmProduct[], column: ProductSort, order: SortDirection, managers: Map<string, ManagerInfo>): PmProduct[] => {
+  const value = SORT_VALUE[column]
+  const sign = order === 'asc' ? 1 : -1
+  return [...rows].sort((a, b) => {
+    const x = value(a, managers)
+    const y = value(b, managers)
+    return sign * (typeof x === 'string' ? x.localeCompare(y as string) : x - (y as number))
+  })
+}
 
 const ProductRowView: React.FC<{ product: PmProduct; managers: Map<string, ManagerInfo>; currency: string; isChild?: boolean; expanded?: boolean; onToggle?: () => void }> = ({ product, managers: managerInfo, currency, isChild, expanded, onToggle }) => {
   const afterStorage = product.netProfit - product.storage
@@ -133,23 +151,31 @@ const ProductRowView: React.FC<{ product: PmProduct; managers: Map<string, Manag
 /** Products parent-wise, as on the Profit dashboard: a parent row with its SKUs under it. `rows` is undefined until the section arrives. */
 export const PmProductsTable: React.FC<{ rows?: PmProduct[]; managers: Map<string, ManagerInfo>; currency: string }> = ({ rows, managers, currency }) => {
   const [open, setOpen] = useState<Set<string>>(new Set())
+  // Sales, largest first, is how the server sends them
+  const [sort, setSort] = useState<{ column: ProductSort; order: SortDirection }>({ column: 'sales', order: 'desc' })
+  const toggleSort = (column: ProductSort) => setSort((current) => (current.column === column ? { column, order: current.order === 'asc' ? 'desc' : 'asc' } : { column, order: column === 'product' || column === 'manager' ? 'asc' : 'desc' }))
+  const head = (column: ProductSort, label: React.ReactNode, className = 'text-center') => (
+    <TableHead className={className}>
+      <SortHeader direction={sort.column === column ? sort.order : null} onClick={() => toggleSort(column)}>{label}</SortHeader>
+    </TableHead>
+  )
   const toggle = (key: string) => setOpen((previous) => { const next = new Set(previous); if (!next.delete(key)) next.add(key); return next })
   const loading = !rows
-  const list = rows ?? []
+  const list = useMemo(() => sortProducts(rows ?? [], sort.column, sort.order, managers), [rows, sort, managers])
   const skuCount = list.reduce((sum, row) => sum + (row.children.length || 1), 0)
   return (
     <SectionCard title="Products – all managers (MTD, Settlement)" note={loading ? undefined : `${list.length} parents • ${skuCount} SKUs`} footnote="Selecting a specific PM in the filter shows only that PM's tiles, scorecard row and products.">
       <Table wrapperClassName={TABLE_STATUS_VIEWPORT}>
         <TableHeader>
           <TableRow>
-            <TableHead className="text-left">Product</TableHead>
-            <TableHead className="text-center">PM manager</TableHead>
-            <TableHead className="text-center">Sales</TableHead>
-            <TableHead className="text-center">Units</TableHead>
-            <TableHead className="text-center">Margin</TableHead>
-            <TableHead className="text-center"><span className="mx-auto block max-w-[6.5rem] whitespace-normal">Net profit after storage</span></TableHead>
-            <TableHead className="text-center">TACOS</TableHead>
-            <TableHead className="text-center">ACOS</TableHead>
+            {head('product', 'Product', 'text-left')}
+            {head('manager', 'PM manager')}
+            {head('sales', 'Sales')}
+            {head('units', 'Units')}
+            {head('margin', 'Margin')}
+            {head('netProfit', <span className="block max-w-[6.5rem] whitespace-normal text-center">Net profit after storage</span>)}
+            {head('tacos', 'TACOS')}
+            {head('acos', 'ACOS')}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -160,7 +186,7 @@ export const PmProductsTable: React.FC<{ rows?: PmProduct[]; managers: Map<strin
             return (
               <React.Fragment key={key}>
                 <ProductRowView product={row} managers={managers} currency={currency} expanded={expanded} onToggle={() => toggle(key)} />
-                {expanded && row.children.map((child) => <ProductRowView key={`${key}/${child.sku}-${child.marketplace ?? ''}`} product={child} managers={managers} currency={currency} isChild />)}
+                {expanded && sortProducts(row.children, sort.column, sort.order, managers).map((child) => <ProductRowView key={`${key}/${child.sku}-${child.marketplace ?? ''}`} product={child} managers={managers} currency={currency} isChild />)}
               </React.Fragment>
             )
           })}

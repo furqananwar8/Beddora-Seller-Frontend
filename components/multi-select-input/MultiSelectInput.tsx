@@ -206,7 +206,7 @@ export const MultiSelectInput: React.FC<
        * lengths. This is safer if options ever change.
        */
       if (allSelected) {
-        return `All ${title}s`
+        return allLabel ?? `All ${title}s`
       }
 
       return `${value.length} selected`
@@ -217,6 +217,7 @@ export const MultiSelectInput: React.FC<
       title,
       single,
       allSelected,
+      allLabel,
     ])
 
   return (

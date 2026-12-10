@@ -8,8 +8,8 @@ import { MARKETPLACES } from '@/utils/marketplaces'
 import { INCENTIVE_PLAN } from '../plan/incentivePlan'
 import { usePmDashboardStream, type PmProduct, type PmSales, type TilesSection } from './usePmDashboardStream'
 
-/** The Country filter's options; none picked means every marketplace. */
-export const COUNTRY_OPTIONS = MARKETPLACES.map(({ id, name }) => ({ id, name }))
+/** The Marketplace filter's options; none picked means every marketplace. */
+export const MARKETPLACE_OPTIONS = MARKETPLACES.map(({ id, name }) => ({ id, name }))
 
 /** The payout limits the mockup's bars are drawn against: the plan's best (target achieved) tier. */
 export const TACOS_LIMIT_PCT = INCENTIVE_PLAN.tacosTierMaxPct[INCENTIVE_PLAN.tacosTierMaxPct.length - 1]
@@ -43,14 +43,14 @@ export interface PmRow {
 export type { PmProduct, TilesSection }
 
 /**
- * The numbers of Profit > PM Dashboard for one month, country and (optionally) some managers, streamed section by
+ * The numbers of Profit > PM Dashboard for one month, marketplace and (optionally) some managers, streamed section by
  * section from the server (which caches them per selection). A section that has not arrived is `undefined`.
  */
-export function usePmDashboard(month: MonthValue, countryIds: string[], managerIds: string[], currency: string) {
+export function usePmDashboard(month: MonthValue, marketplaceIds: string[], managerIds: string[], currency: string) {
   const accountFilter = useAppSelector((state) => state.profit.filters.accountId)
   const { data: accounts } = useGetAccountsQuery()
   const accountId = accountFilter || accounts?.[0]?.id
-  const marketplaces = countryIds.length ? countryIds : ALL_MARKETPLACES
+  const marketplaces = marketplaceIds.length ? marketplaceIds : ALL_MARKETPLACES
   const stream = usePmDashboardStream(accountId ? { accountId, month, marketplaces, managerIds, currency } : null)
   const { scorecard, products, tiles, trend } = stream.sections
 
