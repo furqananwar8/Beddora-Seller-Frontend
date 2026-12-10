@@ -85,3 +85,26 @@ export const MiniBars: React.FC<{ values: number[]; label: string; color?: strin
     </div>
   )
 }
+
+export interface SeriesLine {
+  key: string
+  label: string
+  color: string
+}
+
+/** Several named lines over time (one row per reading, `at` is the label), for the Performance tab. */
+export const SeriesChart: React.FC<{ data: Array<Record<string, number | string>>; lines: SeriesLine[]; unit: string; label: string; height?: number }> = ({ data, lines, unit, label, height = 180 }) => (
+  <div className="w-full" style={{ height }} role="img" aria-label={label}>
+    <ResponsiveContainer width="100%" height="100%">
+      <AreaChart data={data} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--chart-neutral)" strokeOpacity={0.25} />
+        <XAxis dataKey="at" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={40} />
+        <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} allowDecimals={false} unit={unit} />
+        <Tooltip />
+        {lines.map((line) => (
+          <Area key={line.key} type="monotone" dataKey={line.key} name={line.label} stroke={line.color} fill={line.color} fillOpacity={0.12} strokeWidth={2} isAnimationActive={false} />
+        ))}
+      </AreaChart>
+    </ResponsiveContainer>
+  </div>
+)

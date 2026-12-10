@@ -196,6 +196,19 @@ export interface QueueJobsParams {
 
 const PATH = '/system/monitor'
 
+export interface SystemSample { t: number; lagP99Ms: number; lagMaxMs: number; cpuPct: number; rssMb: number; heapMb: number; inflight: number; hostCpuPct: number; stealPct: number | null; hostMemPct: number }
+export interface HostStats { cpuCores: number; cpuPct: number; stealPct: number | null; load1: number | null; memUsedPct: number; diskUsedPct: number | null; uptimeHours: number }
+export interface DbHealth { maxConnections: number; total: number; active: number; idleInTransaction: number; waitingOnLock: number; longest: { seconds: number; query: string } | null }
+export interface RedisHealth { pingMs: number; opsPerSec: number; hitRate: number | null; usedMb: number; slow: Array<{ at: number; ms: number; command: string }> }
+export interface ConnectionsView { total: number; people: number; byTopic: Array<{ topic: string; connections: number; sentLastHour: number }> }
+export interface PersonRow extends PerfRow { name: string; feltAvgMs: number | null }
+export interface FeltRow extends PerfRow { serverAvgMs: number | null; waitAvgMs: number | null; people: number; topPeople: Array<{ name: string; count: number }> }
+export interface StallIncident { t: number; stalledMs: number; requests: string[]; jobs: string[] }
+export interface PerfRow { key: string; count: number; totalMs: number; avgMs: number; p95Ms: number; maxMs: number }
+export interface JobPerfRow extends PerfRow { failed: number }
+export interface PerfHint { severity: 'danger' | 'warning' | 'info'; subject: string; advice: string }
+export interface PerfSnapshot { minutes: number; host: HostStats; db: DbHealth | null; redis: RedisHealth | null; connections: ConnectionsView; felt: FeltRow[]; people: PersonRow[]; incidents: StallIncident[]; now: SystemSample | null; series: SystemSample[]; http: PerfRow[]; queries: PerfRow[]; jobs: JobPerfRow[]; hints: PerfHint[]; note: string }
+
 export interface KeySample {
   key: string
   type: string
@@ -282,6 +295,7 @@ export const systemMonitorApi = baseApi.injectEndpoints({
       query: ({ family, key }) => ({ url: `${PATH}/redis/families/${encodeURIComponent(family)}/keys`, method: 'DELETE', body: { key } }),
       transformResponse: unwrap,
     }),
+    getPerf: b.query<PerfSnapshot, number>({ query: (minutes) => `${PATH}/perf?minutes=${minutes}`, transformResponse: unwrap, keepUnusedDataFor: 0 }),
     getRedisFamilies: b.query<RedisFamily[], void>({ query: () => `${PATH}/redis/families`, transformResponse: unwrap, keepUnusedDataFor: 30, providesTags: [{ type: 'SystemMonitor' as const, id: 'FAMILIES' }] }),
   }),
 })
@@ -307,4 +321,5 @@ export const {
   useGetKeySamplesQuery,
   useDeleteFamilyKeyMutation,
   useGetRedisFamiliesQuery,
+  useGetPerfQuery,
 } = systemMonitorApi

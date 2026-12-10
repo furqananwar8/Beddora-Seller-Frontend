@@ -6,9 +6,10 @@ import { EmptyState } from '@/components/data-display/EmptyState'
 import { Tabs } from '@/design-system/tabs'
 import { useGetMonitorAccessQuery } from '@/services/api/systemMonitor.api'
 import { JobsTab } from './JobsTab'
+import { PerformanceTab } from './PerformanceTab'
 import { RedisTab } from './RedisTab'
 
-type MonitorTab = 'jobs' | 'redis'
+type MonitorTab = 'jobs' | 'redis' | 'performance'
 
 /**
  * System > Jobs & Redis: the background jobs and the fast short-term memory behind the app, in plain words, live.
@@ -32,9 +33,9 @@ export const MonitorScreen: React.FC = () => {
       ) : access?.allowed ? (
         <>
           <div className="mb-4 max-w-full overflow-x-auto">
-            <Tabs items={[{ id: 'jobs', label: 'Jobs' }, { id: 'redis', label: 'Redis' }]} activeTab={tab} onChange={(id) => setTab(id as MonitorTab)} />
+            <Tabs items={[{ id: 'jobs', label: 'Jobs' }, { id: 'redis', label: 'Redis' }, { id: 'performance', label: 'Performance' }]} activeTab={tab} onChange={(id) => setTab(id as MonitorTab)} />
           </div>
-          {tab === 'jobs' ? <JobsTab /> : <RedisTab />}
+          {tab === 'jobs' ? <JobsTab /> : tab === 'redis' ? <RedisTab /> : <PerformanceTab />}
         </>
       ) : (
         <EmptyState title="You do not have access to this screen" description="Ask an admin if you need to see the background jobs and Redis." />
