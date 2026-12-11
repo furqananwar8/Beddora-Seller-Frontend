@@ -27,7 +27,7 @@ import { applyServerIssues } from '@/utils/apiErrors'
 import { formatCalendarDay } from '@/utils/format'
 import { isApprovedPo, PaymentBadge, PoStatusBadge } from '../shared/poMeta'
 import { DownloadPoPdfButton } from '../shared/DownloadPoPdfButton'
-import { ApprovalPanel, ApprovalRemarks } from './ApprovalPanel'
+import { ApprovalPanel, ApprovalRemarks, RejectionHistory, rejectionsOf } from './ApprovalPanel'
 import { emptyPoValues, formPathOf, fromDetail, fromDuplicate, fromRemaining, poFormSchema, toPoBody, type PoFormValues } from './poForm'
 import { PoOrderDetailsSection, PoSupplierSection } from './PoDetailsSections'
 import { Card, CardContent, CardHeader, CardTitle } from '@/design-system/cards/Card'
@@ -219,9 +219,16 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
         )}
         {po && isApprovedPo(po) && <ApprovalRemarks approval={po.approval} />}
         {po && po.status === 'DRAFT' && po.rejectionReason && (
-          <p role="status" className="rounded-lg border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">
-            <strong>Rejected by {po.decidedBy?.name ?? 'an approver'}:</strong> “{po.rejectionReason}”. It is back in draft: update it and submit it for approval again.
-          </p>
+          rejectionsOf(po.events).length > 0 ? (
+            <>
+              <RejectionHistory rejections={rejectionsOf(po.events)} />
+              <p role="status" className="text-sm text-danger-700">It is back in draft: update it and submit it for approval again.</p>
+            </>
+          ) : (
+            <p role="status" className="rounded-lg border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">
+              <strong>Rejected by {po.decidedBy?.name ?? 'an approver'}:</strong> “{po.rejectionReason}”. It is back in draft: update it and submit it for approval again.
+            </p>
+          )
         )}
 
         <PoSupplierSection form={form} readOnly={readOnly} supplierLocked={Boolean(fromSource)} />

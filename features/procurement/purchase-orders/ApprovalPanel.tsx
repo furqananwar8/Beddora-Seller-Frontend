@@ -6,7 +6,7 @@ import { cn } from '@/utils/cn'
 import { ApprovalStepper } from '@/components/approval-stepper/ApprovalStepper'
 import { fieldClass } from '@/components/form-field/FormField'
 import { Button } from '@/design-system/buttons'
-import type { PurchaseOrderDetail } from '@/services/api/procurement.api'
+import type { PoEvent, PurchaseOrderDetail } from '@/services/api/procurement.api'
 import { formatCalendarDay } from '@/utils/format'
 
 interface ApprovalPanelProps {
@@ -95,14 +95,18 @@ const AVATAR_GRADIENTS = [
 /** Same person, same colour on every PO: picked from a hash of the user id. */
 const GradientAvatar: React.FC<{ seed: string | number; className?: string }> = ({ seed, className }) => {
   const hash = [...String(seed)].reduce((sum, char) => sum + char.charCodeAt(0), 0)
-  return <span aria-hidden className={cn('inline-block h-7 w-7 shrink-0 rounded-full bg-gradient-to-br', AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length], className)} />
+  return <span aria-hidden className={cn('ds-circle inline-block h-7 w-7 shrink-0 bg-gradient-to-br', AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length], className)} />
 }
 
-/** What each approver wrote when they approved (or rejected) the PO, step by step: shown while pending and after approval. Collapsible, open by default. */
+const remarksOf = (approval: PurchaseOrderDetail['approval']) => {
+  const people = (approval?.steps ?? []).flatMap((step) => step.people.map((person) => ({ ...person, step: step.position })))
+  return { people, remarks: people.filter((person) => person.note && (person.status === 'APPROVED' || person.status === 'REJECTED')) }
+}
+
+/** What each approver wrote when they approved (or rejected) the PO, step by step: shown while pending, after approval and after a rejection. Collapsible, open by default. */
 export const ApprovalRemarks: React.FC<{ approval: PurchaseOrderDetail['approval'] }> = ({ approval }) => {
   const [open, setOpen] = useState(true)
-  const people = (approval?.steps ?? []).flatMap((step) => step.people.map((person) => ({ ...person, step: step.position })))
-  const remarks = people.filter((person) => person.note && (person.status === 'APPROVED' || person.status === 'REJECTED'))
+  const { people, remarks } = remarksOf(approval)
   if (remarks.length === 0) return null
   const approved = people.filter((person) => person.status === 'APPROVED').length
   const rejected = remarks.some((person) => person.status === 'REJECTED')
@@ -116,10 +120,16 @@ export const ApprovalRemarks: React.FC<{ approval: PurchaseOrderDetail['approval
           ))}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-text-primary">
+          <span className="flex items-center gap-2 text-sm font-semibold text-text-primary">
             {rejected ? 'Rejected' : `Approved by ${approved} of ${people.length}`}
+            {!rejected && approved === people.length && <span className="rounded bg-success-50 px-1.5 text-[10px] font-semibold text-success-700">Fully approved</span>}
           </span>
           <span className="block truncate text-sm text-text-muted">Latest · {latest.name}: “{latest.note}”</span>
+          <span className="mt-1 flex gap-1" aria-hidden>
+            {people.map((person) => (
+              <i key={`${person.step}-${person.userId}`} className={cn('h-1 w-7', person.status === 'APPROVED' ? 'bg-success-600' : person.status === 'REJECTED' ? 'bg-danger-500' : 'bg-border')} />
+            ))}
+          </span>
         </span>
         <ChevronDown className={cn('h-4 w-4 shrink-0 text-text-muted transition-transform', open && 'rotate-180')} aria-hidden />
       </button>
@@ -136,6 +146,56 @@ export const ApprovalRemarks: React.FC<{ approval: PurchaseOrderDetail['approval
               </div>
               <p className={cn('text-text-secondary', person.status === 'REJECTED' && 'text-danger-700')}>
                 {person.note}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/** Every rejection of the PO, oldest first, with the submission it ended: the approval chain only holds the latest submission, the timeline keeps them all. */
+export const rejectionsOf = (events: PoEvent[]) => {
+  let submissions = 0
+  return events.flatMap((event) => {
+    if (event.type === 'SUBMITTED' || event.type === 'RESUBMITTED') submissions += 1
+    return event.type === 'REJECTED' && typeof event.payload?.reason === 'string' ? [{ id: event.id, by: event.actor, at: event.createdAt, reason: event.payload.reason, submission: submissions }] : []
+  })
+}
+
+/** All the times this PO was sent back, one by one, in the same card as {@link ApprovalRemarks}. */
+export const RejectionHistory: React.FC<{ rejections: ReturnType<typeof rejectionsOf> }> = ({ rejections }) => {
+  const [open, setOpen] = useState(true)
+  if (rejections.length === 0) return null
+  const latest = rejections[rejections.length - 1]
+  return (
+    <div className="mt-4 rounded-lg border border-border bg-surface" aria-label="Rejections">
+      <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} className="flex w-full items-center gap-3 px-4 py-3 text-left">
+        <span className="flex shrink-0">
+          {rejections.map((rejection) => (
+            <GradientAvatar key={rejection.id} seed={rejection.by?.id ?? 0} className="-ml-2 border-2 border-surface first:ml-0" />
+          ))}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-text-primary">{rejections.length === 1 ? 'Rejected' : `Rejected ${rejections.length} times`}</span>
+          <span className="block truncate text-sm text-text-muted">Latest · {latest.by?.name ?? 'An approver'}: “{latest.reason}”</span>
+        </span>
+        <ChevronDown className={cn('h-4 w-4 shrink-0 text-text-muted transition-transform', open && 'rotate-180')} aria-hidden />
+      </button>
+      {open && (
+        <ul className="divide-y divide-dashed divide-border border-t border-border px-4">
+          {rejections.map((rejection) => (
+            <li key={rejection.id} className="grid grid-cols-[1.75rem_8rem_1fr] gap-x-3 py-2.5 text-sm">
+              <GradientAvatar seed={rejection.by?.id ?? 0} />
+              <div>
+                <div className="font-medium text-text-primary">{rejection.by?.name ?? 'An approver'}</div>
+                <div className="text-xs text-text-muted">
+                  Submission {rejection.submission} · {formatCalendarDay(rejection.at)}
+                </div>
+              </div>
+              <p className="text-danger-700">
+                {rejection.reason}
               </p>
             </li>
           ))}
