@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>PO approval remarks - 3 variants</title>
+<style>
+:root{--ink:#111827;--mut:#6b7280;--line:#e5e7eb;--bg:#f6f7f9;--ok:#15803d;--okbg:#ecfdf5;--warn:#b45309;--warnbg:#fffbeb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:13px/1.45 Inter,system-ui,sans-serif;color:var(--ink);padding:32px}
+h1{font-size:18px;margin:0 0 4px}.sub{color:var(--mut);margin-bottom:28px}
+.v{max-width:780px;margin:0 auto 44px}.lbl{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mut);margin-bottom:8px}
+.lbl b{color:var(--ink)}.why{color:var(--mut);font-size:12px;margin-top:8px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px}
+.av{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#818cf8,#c084fc);display:inline-block;flex:none}
+.av.b{background:linear-gradient(135deg,#f472b6,#fb923c)}.av.g{background:linear-gradient(135deg,#34d399,#22d3ee)}
+.mut{color:var(--mut)}.chip{font-size:10px;font-weight:600;color:var(--ok);background:var(--okbg);padding:1px 7px;border-radius:99px}
+.note{background:var(--warnbg);border:1px solid #fde68a;color:#78350f;border-radius:6px;padding:6px 8px;font-size:12px;margin-top:6px}
+.note b{color:var(--warn);font-size:10px;letter-spacing:.06em}
+
+/* A timeline */
+.a{padding:16px 20px}.a h3,.b h3,.c h3{margin:0 0 12px;font-size:13px}
+.tl{position:relative;margin-left:13px;border-left:2px solid var(--line);padding-left:22px}
+.tl .it{position:relative;padding-bottom:16px}.tl .it:last-child{padding-bottom:0}
+.tl .dot{position:absolute;left:-36px;top:0;width:26px;height:26px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;font-size:12px;border:3px solid #fff;box-sizing:content-box}
+.hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.q{margin-top:4px;color:#374151}
+
+/* B collapsible */
+.b .sum{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer}
+.stack{display:flex}.stack .av{border:2px solid #fff;margin-left:-8px}.stack .av:first-child{margin-left:0}
+.sum .t{flex:1;min-width:0}.sum .t div:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut)}
+.prog{display:flex;gap:3px;margin-top:5px}.prog i{height:4px;width:28px;border-radius:2px;background:var(--ok)}
+.body{border-top:1px solid var(--line);padding:4px 16px 8px}
+.row{display:grid;grid-template-columns:28px 130px 1fr;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)}.row:last-child{border:0}
+
+/* C cards */
+.c{padding:16px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sc{border:1px solid var(--line);border-radius:8px;padding:12px;position:relative;border-top:3px solid var(--ok)}
+.sc .n{font-size:10px;font-weight:700;color:var(--ok);letter-spacing:.06em}
+.sc .who{display:flex;gap:8px;align-items:center;margin:6px 0 8px}.sc .q{font-size:12.5px;margin:0}
+.sc.hl{grid-column:1/-1;order:-1;background:var(--warnbg);border-color:#fde68a;border-top-color:var(--warn)}
+</style></head><body>
+<h1>PO approval remarks: 3 variants</h1>
+<div class="sub">Same data as PO-1271 (3 steps, all approved). Replaces the plain text block.</div>
+
+<div class="v"><div class="lbl"><b>A</b> · APPROVAL TIMELINE</div>
+<div class="card a"><h3>Approval remarks</h3><div class="tl">
+ <div class="it"><span class="dot">✓</span><div class="hd"><span class="av"></span><b>Khanjan Thaker</b><span class="mut">Step 1 · 09 Dec 2026</span></div>
+  <div class="q">Approved. Rates match TC Terrytex final offer dated Nov 24, 2026.</div>
+  <div class="note"><b>NOTE</b> 2-pk SKU/colour labels swapped (GREY-CAN shows White, WHITE-CAN shows Grey) - receiving to follow correct SKU/colour.</div></div>
+ <div class="it"><span class="dot">✓</span><div class="hd"><span class="av b"></span><b>Radhika</b><span class="mut">Step 2 · 09 Dec 2026</span></div><div class="q">Checked previous prices, approved</div></div>
+ <div class="it"><span class="dot">✓</span><div class="hd"><span class="av g"></span><b>Salman Rehan</b><span class="mut">Step 3 · 09 Dec 2026</span></div><div class="q">OK to proceed</div></div>
+</div></div><div class="why">Best when the order of steps matters. Familiar pattern, scales to rejected/pending steps (grey or red dot). Tallest.</div></div>
+
+<div class="v"><div class="lbl"><b>B</b> · COLLAPSIBLE SUMMARY STRIP (expanded shown)</div>
+<div class="card b"><div class="sum"><div class="stack"><span class="av"></span><span class="av b"></span><span class="av g"></span></div>
+ <div class="t"><div><b>Approved by 3 of 3</b> <span class="chip">Fully approved</span></div><div>Latest · Salman Rehan: "OK to proceed"</div>
+ <div class="prog"><i></i><i></i><i></i></div></div><span class="mut">▾</span></div>
+ <div class="body">
+  <div class="row"><span class="av"></span><div><b>Khanjan Thaker</b><div class="mut">Step 1 · 09 Dec</div></div><div>Approved. Rates match TC Terrytex final offer dated Nov 24, 2026.<div class="note"><b>NOTE</b> 2-pk SKU/colour labels swapped (GREY-CAN shows White, WHITE-CAN shows Grey) - receiving to follow correct SKU/colour.</div></div></div>
+  <div class="row"><span class="av b"></span><div><b>Radhika</b><div class="mut">Step 2 · 09 Dec</div></div><div>Checked previous prices, approved</div></div>
+  <div class="row"><span class="av g"></span><div><b>Salman Rehan</b><div class="mut">Step 3 · 09 Dec</div></div><div>OK to proceed</div></div>
+ </div></div><div class="why">Best for page space: the PO form stays the focus, collapsed by default to one line. Compact table-like rows when opened.</div></div>
+
+<div class="v"><div class="lbl"><b>C</b> · STEP CARDS WITH HIGHLIGHTED NOTE</div>
+<div class="card c"><h3>Approval remarks <span class="chip">3/3 approved</span></h3><div class="grid">
+ <div class="sc hl"><div class="n" style="color:var(--warn)">⚠ ATTENTION · KHANJAN THAKER, STEP 1</div><p class="q" style="margin-top:4px">2-pk SKU/colour labels swapped (GREY-CAN shows White, WHITE-CAN shows Grey) - receiving to follow correct SKU/colour.</p></div>
+ <div class="sc"><div class="n">STEP 1 ✓</div><div class="who"><span class="av"></span><div><b>Khanjan</b><div class="mut">09 Dec</div></div></div><p class="q">Approved. Rates match TC Terrytex final offer dated Nov 24, 2026.</p></div>
+ <div class="sc"><div class="n">STEP 2 ✓</div><div class="who"><span class="av b"></span><div><b>Radhika</b><div class="mut">09 Dec</div></div></div><p class="q">Checked previous prices, approved</p></div>
+ <div class="sc"><div class="n">STEP 3 ✓</div><div class="who"><span class="av g"></span><div><b>Salman Rehan</b><div class="mut">09 Dec</div></div></div><p class="q">OK to proceed</p></div>
+</div></div><div class="why">Best for scanning: warnings that affect receiving get pulled out on top, routine "approved" remarks stay quiet. Needs a way to flag a remark as a note (or keyword/pin).</div></div>
+</body></html>

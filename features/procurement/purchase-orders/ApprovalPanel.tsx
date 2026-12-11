@@ -1,6 +1,8 @@
 'use client'
 
 import React, { useState } from 'react'
+import { ChevronDown } from 'lucide-react'
+import { cn } from '@/utils/cn'
 import { ApprovalStepper } from '@/components/approval-stepper/ApprovalStepper'
 import { fieldClass } from '@/components/form-field/FormField'
 import { Button } from '@/design-system/buttons'
@@ -82,23 +84,64 @@ export const ApprovalPanel: React.FC<ApprovalPanelProps> = ({ po, busy, onApprov
   )
 }
 
-/** What each approver wrote when they approved (or rejected) the PO, step by step: shown while pending and after approval. */
+const AVATAR_GRADIENTS = [
+  'from-indigo-400 to-purple-400',
+  'from-pink-400 to-orange-400',
+  'from-emerald-400 to-cyan-400',
+  'from-sky-400 to-blue-500',
+  'from-amber-400 to-rose-400',
+]
+
+/** Same person, same colour on every PO: picked from a hash of the user id. */
+const GradientAvatar: React.FC<{ seed: string | number; className?: string }> = ({ seed, className }) => {
+  const hash = [...String(seed)].reduce((sum, char) => sum + char.charCodeAt(0), 0)
+  return <span aria-hidden className={cn('inline-block h-7 w-7 shrink-0 rounded-full bg-gradient-to-br', AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length], className)} />
+}
+
+/** What each approver wrote when they approved (or rejected) the PO, step by step: shown while pending and after approval. Collapsible, open by default. */
 export const ApprovalRemarks: React.FC<{ approval: PurchaseOrderDetail['approval'] }> = ({ approval }) => {
-  const remarks = (approval?.steps ?? []).flatMap((step) =>
-    step.people.filter((person) => person.note && (person.status === 'APPROVED' || person.status === 'REJECTED')).map((person) => ({ ...person, step: step.position }))
-  )
+  const [open, setOpen] = useState(true)
+  const people = (approval?.steps ?? []).flatMap((step) => step.people.map((person) => ({ ...person, step: step.position })))
+  const remarks = people.filter((person) => person.note && (person.status === 'APPROVED' || person.status === 'REJECTED'))
   if (remarks.length === 0) return null
+  const approved = people.filter((person) => person.status === 'APPROVED').length
+  const rejected = remarks.some((person) => person.status === 'REJECTED')
+  const latest = remarks[remarks.length - 1]
   return (
-    <div className="mt-4 rounded-md border border-border bg-surface px-3 py-2.5" aria-label="Approval remarks">
-      <h3 className="text-sm font-semibold text-text-primary">Approval remarks</h3>
-      <ul className="mt-1.5 space-y-1.5">
-        {remarks.map((person) => (
-          <li key={`${person.step}-${person.userId}`} className="text-sm text-text-secondary">
-            <strong className="font-medium text-text-primary">{person.name}</strong> <span className="text-text-muted">· step {person.step} · {person.status === 'APPROVED' ? 'approved' : 'rejected'}{person.decidedAt ? ` ${formatCalendarDay(person.decidedAt)}` : ''}</span>
-            <p className="mt-0.5">“{person.note}”</p>
-          </li>
-        ))}
-      </ul>
+    <div className="mt-4 rounded-lg border border-border bg-surface" aria-label="Approval remarks">
+      <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} className="flex w-full items-center gap-3 px-4 py-3 text-left">
+        <span className="flex shrink-0">
+          {remarks.map((person) => (
+            <GradientAvatar key={`${person.step}-${person.userId}`} seed={person.userId} className="-ml-2 border-2 border-surface first:ml-0" />
+          ))}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-text-primary">
+            {rejected ? 'Rejected' : `Approved by ${approved} of ${people.length}`}
+          </span>
+          <span className="block truncate text-sm text-text-muted">Latest · {latest.name}: “{latest.note}”</span>
+        </span>
+        <ChevronDown className={cn('h-4 w-4 shrink-0 text-text-muted transition-transform', open && 'rotate-180')} aria-hidden />
+      </button>
+      {open && (
+        <ul className="divide-y divide-dashed divide-border border-t border-border px-4">
+          {remarks.map((person) => (
+            <li key={`${person.step}-${person.userId}`} className="grid grid-cols-[1.75rem_8rem_1fr] gap-x-3 py-2.5 text-sm">
+              <GradientAvatar seed={person.userId} />
+              <div>
+                <div className="font-medium text-text-primary">{person.name}</div>
+                <div className="text-xs text-text-muted">
+                  Step {person.step}{person.decidedAt ? ` · ${formatCalendarDay(person.decidedAt)}` : ''}
+                </div>
+              </div>
+              <p className={cn('text-text-secondary', person.status === 'REJECTED' && 'text-danger-700')}>
+                {person.status === 'REJECTED' && <strong>Rejected: </strong>}
+                {person.note}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
