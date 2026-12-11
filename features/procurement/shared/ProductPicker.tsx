@@ -5,7 +5,7 @@ import { SearchableSelect } from '@/components/searchable-select/SearchableSelec
 import { useGetPoProductOptionsQuery, type PoProduct, type ProductPlatform } from '@/services/api/procurement.api'
 import { useDebounce } from '@/utils/debounce'
 import { QuickProductModal } from '../products/QuickProductModal'
-import { MarketplaceTags } from './MarketplaceTags'
+import { MarketplaceTags, skuFor } from './MarketplaceTags'
 import { ProductTagBadge } from './ProductTagBadge'
 
 interface ProductPickerProps {
@@ -24,15 +24,33 @@ interface ProductPickerProps {
   variantsOnly?: boolean
 }
 
+interface MarketplacePickerProps extends Omit<ProductPickerProps, 'selected' | 'onChange'> {
+  /** Products already on the form, each with the marketplace SKU it was picked for. */
+  selected: PickedProduct[]
+  onChange: (products: PickedProduct[]) => void
+}
+
+/** A product picked for one of its marketplace SKUs (null: its main SKU). */
+export type PickedProduct = PoProduct & { pickedMarketplace: string | null }
+
+/** One row per marketplace SKU of each product (the first SKU of a marketplace stands for it); a product without marketplace SKUs is one row. */
+const perMarketplaceRows = (products: PoProduct[]): PickedProduct[] =>
+  products.flatMap((product): PickedProduct[] => {
+    const markets = [...new Set((product.skus ?? []).filter((entry) => entry.sku).map((entry) => entry.marketplace))]
+    return markets.length === 0 ? [{ ...product, pickedMarketplace: null }] : markets.map((market) => ({ ...product, pickedMarketplace: market }))
+  })
+
+const pickKey = (product: PickedProduct) => `${product.id}:${product.pickedMarketplace ?? ''}`
+
 export const productLabel = (product: Pick<PoProduct, 'name' | 'variantName'>): string => product.variantName ?? product.name
 
 /** One product option in every procurement product dropdown: the whole SKU with its markets and tag, the name under it. */
-const ProductOption: React.FC<{ product: PoProduct; note?: React.ReactNode }> = ({ product, note }) => (
+const ProductOption: React.FC<{ product: PoProduct; note?: React.ReactNode; marketplace?: string | null }> = ({ product, note, marketplace }) => (
   <span className="flex items-start gap-3">
     <span className="min-w-0 flex-1">
       <span className="flex items-center gap-2">
-        <span className="break-all font-mono text-xs leading-tight">{product.ref}</span>
-        <MarketplaceTags product={product} />
+        <span className="break-all font-mono text-xs leading-tight">{skuFor(product, marketplace)}</span>
+        <MarketplaceTags product={marketplace ? { marketplace, skus: [] } : product} />
       </span>
       <span className="mt-0.5 block break-words text-xs leading-tight text-text-secondary">{productLabel(product)}</span>
     </span>
@@ -117,6 +135,58 @@ export const ProductSelect: React.FC<ProductSelectProps> = ({ id, value, onChang
         ) : undefined
       }
     />
+  )
+}
+
+/**
+ * The PO's picker: every marketplace SKU of a product is its own row (CA and US apart), so the user picks the one the PO orders.
+ * A product is on a PO once, so once one of its rows is ticked the others are disabled.
+ */
+export const MarketplaceProductPicker: React.FC<MarketplacePickerProps> = ({ id, selected, onChange, canCreate, disabled, error, placeholder = 'Search SKU or name to add products', platform, variantsOnly }) => {
+  const lookup = useProductOptions(false, platform, variantsOnly)
+  const [creating, setCreating] = useState(false)
+  const pickedMarket = new Map(selected.map((product) => [product.id, product.pickedMarketplace]))
+  return (
+    <>
+      <SearchableSelect<PickedProduct>
+        id={id}
+        multiple
+        value={selected}
+        onChange={onChange}
+        options={perMarketplaceRows(lookup.options)}
+        getKey={pickKey}
+        getLabel={(product) => `${skuFor(product, product.pickedMarketplace)} ${productLabel(product)}`}
+        renderValue={() => placeholder}
+        renderOption={(product) => <ProductOption product={product} marketplace={product.pickedMarketplace} note={pickedMarket.get(product.id) === product.pickedMarketplace && pickedMarket.has(product.id) ? 'Added' : undefined} />}
+        disabledReason={(product) => pickedMarket.has(product.id) && pickedMarket.get(product.id) !== product.pickedMarketplace && `Added as ${pickedMarket.get(product.id) ?? 'main SKU'}`}
+        search={lookup.search}
+        onSearchChange={lookup.setSearch}
+        onOpenChange={lookup.setOpen}
+        loading={lookup.isFetching}
+        placeholder={placeholder}
+        searchPlaceholder="SKU or product name..."
+        emptyText="No product matches."
+        error={error}
+        disabled={disabled}
+        footer={
+          canCreate
+            ? (close) => (
+                <button
+                  type="button"
+                  onClick={() => {
+                    close()
+                    setCreating(true)
+                  }}
+                  className="block w-full rounded-md px-2 pb-1 pt-2 text-left text-sm font-medium text-primary-600 hover:underline"
+                >
+                  + Add new product
+                </button>
+              )
+            : undefined
+        }
+      />
+      {canCreate && <QuickProductModal isOpen={creating} onClose={() => setCreating(false)} onCreated={(product) => onChange([...selected, ...perMarketplaceRows([product]).slice(0, 1)])} />}
+    </>
   )
 }
 

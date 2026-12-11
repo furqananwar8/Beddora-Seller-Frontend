@@ -17,6 +17,8 @@ const unitRate = z
 
 export const poLineSchema = z.object({
   product: z.custom<PoProduct>(),
+  /** Which of the product's marketplace SKUs this line orders; null is its main SKU. */
+  marketplace: z.string().nullable().optional(),
   unitsOrdered: wholeUnits,
   /** Rate per unit as typed; the amount is units x rate. */
   unitPrice: unitRate,
@@ -155,7 +157,7 @@ export const emptyPoValues: PoFormValues = {
 }
 
 /** A fresh line for a picked product. */
-export const newLine = (product: PoProduct): PoLineValues => ({ product, unitsOrdered: '', unitPrice: '', allocated: 0, ...productSize(product) })
+export const newLine = (product: PoProduct, marketplace: string | null = null): PoLineValues => ({ product, marketplace, unitsOrdered: '', unitPrice: '', allocated: 0, ...productSize(product) })
 
 /** A new sample of a picked product, free until it is marked paid. */
 export const newSample = (product: PoProduct): PoSampleValues => ({ product, units: '', paid: false, unitPrice: '', fixed: false })
@@ -209,7 +211,7 @@ export function toPoBody(values: PoFormValues, extras: { sourcePurchaseOrderId?:
     warehouseId: values.warehouseId ? Number(values.warehouseId) : null,
     currency: values.currency as PoCurrency,
     etd: values.etd,
-    batches: values.batches.map((batch) => ({ ...(batch.id && { id: batch.id }), lines: batch.lines.map((line) => ({ productId: line.product.id, unitsOrdered: Number(line.unitsOrdered), unitPrice: Number(line.unitPrice), ...sizeBody(line) })) })),
+    batches: values.batches.map((batch) => ({ ...(batch.id && { id: batch.id }), lines: batch.lines.map((line) => ({ productId: line.product.id, marketplace: line.marketplace ?? null, unitsOrdered: Number(line.unitsOrdered), unitPrice: Number(line.unitPrice), ...sizeBody(line) })) })),
     samples: values.samples.map((sample) => ({ ...(sample.id && { id: sample.id }), productId: sample.product.id, units: Number(sample.units), unitPrice: sample.paid ? Number(sample.unitPrice) : 0 })),
     ...(extras.sourcePurchaseOrderId && { sourcePurchaseOrderId: extras.sourcePurchaseOrderId }),
     ...(extras.expectedUpdatedAt && { expectedUpdatedAt: extras.expectedUpdatedAt }),
@@ -250,7 +252,7 @@ export function fromDetail(po: PurchaseOrderDetail): PoFormValues {
     batches: po.batches.map((batch) => ({
       id: batch.id,
       locked: batch.packagingLists.length > 0,
-      lines: batch.lines.map((line) => ({ product: line.product, unitsOrdered: String(line.units), unitPrice: line.unitPrice === null ? '' : String(line.unitPrice), allocated: line.packed, ...savedSize(line) })),
+      lines: batch.lines.map((line) => ({ product: line.product, marketplace: line.marketplace ?? null, unitsOrdered: String(line.units), unitPrice: line.unitPrice === null ? '' : String(line.unitPrice), allocated: line.packed, ...savedSize(line) })),
     })),
     samples: po.samples.map((sample) => ({
       id: sample.id,
@@ -273,7 +275,7 @@ export function fromRemaining(draft: RemainingDraft): PoFormValues {
     destination: draft.destination,
     platform: draft.platform,
     currency: draft.currency,
-    batches: [{ lines: draft.lines.map((line) => ({ product: line.product, unitsOrdered: String(line.unitsOrdered), unitPrice: line.unitPrice === null ? '' : String(line.unitPrice), allocated: 0, maxUnits: line.unitsOrdered, ...productSize(line.product) })) }],
+    batches: [{ lines: draft.lines.map((line) => ({ product: line.product, marketplace: line.marketplace ?? null, unitsOrdered: String(line.unitsOrdered), unitPrice: line.unitPrice === null ? '' : String(line.unitPrice), allocated: 0, maxUnits: line.unitsOrdered, ...productSize(line.product) })) }],
   }
 }
 

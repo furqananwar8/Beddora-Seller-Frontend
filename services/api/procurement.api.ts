@@ -261,6 +261,8 @@ export interface PurchaseOrderListParams extends PageParams {
 export interface PoLine {
   id: number
   product: PoProduct
+  /** The marketplace SKU of the product this line orders (CA, US, MX); null is its main SKU. */
+  marketplace: string | null
   unitsOrdered: number
   /** Rate per unit in the PO's currency; null on lines saved before rates were captured. */
   unitPrice: number | null
@@ -349,7 +351,7 @@ export interface PoBatch {
   packed: number
   /** A batch can have several packaging lists (tentative or final), oldest first. */
   packagingLists: Array<{ id: number; plNo: string; kind: PackagingListKind; container: ContainerRef | null }>
-  lines: Array<{ id: number; product: PoProduct; units: number; unitPrice: number | null; /** L × W × H in cm typed on the PO for this batch; null when the product's own apply. */ lengthCm: number | null; widthCm: number | null; heightCm: number | null; packed: number; remaining: number }>
+  lines: Array<{ id: number; product: PoProduct; marketplace: string | null; units: number; unitPrice: number | null; /** L × W × H in cm typed on the PO for this batch; null when the product's own apply. */ lengthCm: number | null; widthCm: number | null; heightCm: number | null; packed: number; remaining: number }>
 }
 
 export interface AddBatchBody {
@@ -434,7 +436,7 @@ export interface PurchaseOrderBody {
   currency: PoCurrency
   etd: string
   /** The PO's batches; each has its own products. `id` is a saved batch being edited. */
-  batches: Array<{ id?: number; lines: Array<{ productId: number; unitsOrdered: number; unitPrice: number; lengthCm: number | null; widthCm: number | null; heightCm: number | null }> }>
+  batches: Array<{ id?: number; lines: Array<{ productId: number; marketplace: string | null; unitsOrdered: number; unitPrice: number; lengthCm: number | null; widthCm: number | null; heightCm: number | null }> }>
   /** Samples on the PO: an `id` links an existing sample, none creates a new one; a unit price of 0 means free. */
   samples: Array<{ id?: number; productId: number; units: number; unitPrice: number }>
   sourcePurchaseOrderId?: number
@@ -449,7 +451,7 @@ export interface RemainingDraft {
   destination: PoDestination
   platform: ProductPlatform
   currency: PoCurrency
-  lines: Array<{ product: PoProduct; unitsOrdered: number; unitPrice: number | null }>
+  lines: Array<{ product: PoProduct; marketplace: string | null; unitsOrdered: number; unitPrice: number | null }>
 }
 
 /** The line of the most recently created PO that had a product (any status), for the PO form's Last Purchase Price column. */

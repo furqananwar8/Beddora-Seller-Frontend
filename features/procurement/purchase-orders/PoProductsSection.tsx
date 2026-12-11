@@ -10,8 +10,8 @@ import { useGetPurchaseOrderLastPurchasesQuery, type PoLastPurchase, type PoProd
 import { LastPurchaseModal } from './LastPurchaseModal'
 import { cn } from '@/utils/cn'
 import { formatCurrency, formatDate } from '@/utils/format'
-import { MarketplaceTags } from '../shared/MarketplaceTags'
-import { ProductPicker, productLabel } from '../shared/ProductPicker'
+import { MarketplaceTags, skuFor } from '../shared/MarketplaceTags'
+import { MarketplaceProductPicker, productLabel, type PickedProduct } from '../shared/ProductPicker'
 import { ExpandToggle, ProductSpecs, useExpandedRows } from '../shared/ProductSpecs'
 import { ProductTagBadge } from '../shared/ProductTagBadge'
 import { PlatformBadge } from '../shared/platformMeta'
@@ -82,11 +82,11 @@ const PoBatchCard: React.FC<PoBatchCardProps> = ({ form, readOnly, fixedProducts
   const lastOf = (productId: number) => lastPurchases?.find((entry) => entry.productId === productId)
 
   // Ticking a product in the picker adds a line; unticking it drops the line
-  const syncPicked = (picked: PoProduct[]) => {
+  const syncPicked = (picked: PickedProduct[]) => {
     const pickedIds = new Set(picked.map((product) => product.id))
     for (let index = lines.length - 1; index >= 0; index--) if (!pickedIds.has(lines[index].product.id)) remove(index)
     const present = new Set(lines.map((line) => line.product.id))
-    picked.filter((product) => !present.has(product.id)).forEach((product) => append(newLine(product), { shouldFocus: false }))
+    picked.filter((product) => !present.has(product.id)).forEach((product) => append(newLine(product, product.pickedMarketplace), { shouldFocus: false }))
   }
 
   const { products } = summarize(lines, [])
@@ -108,7 +108,7 @@ const PoBatchCard: React.FC<PoBatchCardProps> = ({ form, readOnly, fixedProducts
             <label htmlFor={`po-products-${batchIndex}`} className="ds-input-label">
               Add products
             </label>
-            <ProductPicker id={`po-products-${batchIndex}`} selected={lines.map((line) => line.product)} onChange={syncPicked} canCreate platform={platform} variantsOnly />
+            <MarketplaceProductPicker id={`po-products-${batchIndex}`} selected={lines.map((line) => ({ ...line.product, pickedMarketplace: line.marketplace ?? null }))} onChange={syncPicked} canCreate platform={platform} variantsOnly />
           </div>
         )}
         {fixedProducts && !readOnly && <p className="text-xs text-text-muted">This PO takes over units left on another PO, so its products are fixed. Lower a quantity or remove a line if needed.</p>}
@@ -157,8 +157,8 @@ const PoBatchCard: React.FC<PoBatchCardProps> = ({ form, readOnly, fixedProducts
                         </td>
                         <td className={cn(CELL, '!pr-10 font-mono text-xs')}>
                           <span className="flex items-center justify-center gap-2">
-                            <span className="whitespace-nowrap">{product.ref}</span>
-                            <MarketplaceTags product={product} />
+                            <span className="whitespace-nowrap">{skuFor(product, line.marketplace)}</span>
+                            <MarketplaceTags product={line.marketplace ? { marketplace: line.marketplace, skus: [] } : product} />
                           </span>
                         </td>
                         <td className={cn(CELL, '!pl-8')}>{productLabel(product)}</td>
@@ -185,7 +185,7 @@ const PoBatchCard: React.FC<PoBatchCardProps> = ({ form, readOnly, fixedProducts
                                   {position > 0 && <span className="text-text-muted" aria-hidden>×</span>}
                                   <NumericInput
                                     decimal
-                                    aria-label={`${name} of ${product.ref} in ${product.dimensionUnit.toLowerCase()}`}
+                                    aria-label={`${name} of ${skuFor(product, line.marketplace)} in ${product.dimensionUnit.toLowerCase()}`}
                                     className={cn(fieldClass(batchErrors?.lines?.[index]?.[field]?.message), 'h-9 w-16 px-2 py-1 text-right tabular-nums')}
                                     disabled={readOnly}
                                     {...register(`batches.${batchIndex}.lines.${index}.${field}`)}
@@ -202,7 +202,7 @@ const PoBatchCard: React.FC<PoBatchCardProps> = ({ form, readOnly, fixedProducts
                         <td className={CELL}>
                           <CellField error={unitsError} hint={line.maxUnits !== undefined ? `max ${units(line.maxUnits)}` : undefined}>
                             <NumericInput
-                              aria-label={`Units ordered for ${product.ref}`}
+                              aria-label={`Units ordered for ${skuFor(product, line.marketplace)}`}
                               className={cn(fieldClass(unitsError), 'mx-auto h-9 w-28 py-1 text-right tabular-nums')}
                               disabled={readOnly}
                               {...register(`batches.${batchIndex}.lines.${index}.unitsOrdered`)}
@@ -213,7 +213,7 @@ const PoBatchCard: React.FC<PoBatchCardProps> = ({ form, readOnly, fixedProducts
                           <CellField error={rateError}>
                             <NumericInput
                               decimal
-                              aria-label={`Unit rate for ${product.ref}`}
+                              aria-label={`Unit rate for ${skuFor(product, line.marketplace)}`}
                               className={cn(fieldClass(rateError), 'mx-auto h-9 w-28 py-1 text-right tabular-nums')}
                               disabled={readOnly}
                               {...register(`batches.${batchIndex}.lines.${index}.unitPrice`)}
@@ -227,7 +227,7 @@ const PoBatchCard: React.FC<PoBatchCardProps> = ({ form, readOnly, fixedProducts
                           <td className={CELL}>
                             <button
                               type="button"
-                              aria-label={`Remove ${product.ref}`}
+                              aria-label={`Remove ${skuFor(product, line.marketplace)}`}
                               onClick={() => remove(index)}
                               className="rounded p-1.5 text-text-muted hover:bg-danger-50 hover:text-danger-600"
                             >

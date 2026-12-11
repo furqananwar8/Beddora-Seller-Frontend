@@ -8,6 +8,10 @@ export const marketplacesOf = (product: Pick<PoProduct, 'marketplace' | 'skus'>)
   return [...new Set(codes.filter(Boolean))]
 }
 
+/** The SKU a PO line orders: the variation's SKU in the marketplace picked for it, else its main one (`ref`). */
+export const skuFor = (product: Pick<PoProduct, 'ref' | 'skus'>, marketplace?: string | null): string =>
+  (marketplace && product.skus?.find((entry) => entry.marketplace === marketplace && entry.sku)?.sku) || product.ref
+
 /** Small CA / US / MX badges, so a product shows which market it is for wherever it is picked or listed. */
 export const MarketplaceTags: React.FC<{ product: Pick<PoProduct, 'marketplace' | 'skus'> }> = ({ product }) => (
   <span className="flex shrink-0 items-center gap-1">
