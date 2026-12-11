@@ -135,7 +135,6 @@ export const ApprovalRemarks: React.FC<{ approval: PurchaseOrderDetail['approval
                 </div>
               </div>
               <p className={cn('text-text-secondary', person.status === 'REJECTED' && 'text-danger-700')}>
-                {person.status === 'REJECTED' && <strong>Rejected: </strong>}
                 {person.note}
               </p>
             </li>
