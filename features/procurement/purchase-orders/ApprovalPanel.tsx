@@ -95,7 +95,7 @@ const AVATAR_GRADIENTS = [
 /** Same person, same colour on every PO: picked from a hash of the user id. */
 const GradientAvatar: React.FC<{ seed: string | number; className?: string }> = ({ seed, className }) => {
   const hash = [...String(seed)].reduce((sum, char) => sum + char.charCodeAt(0), 0)
-  return <span aria-hidden className={cn('inline-block h-7 w-7 shrink-0 rounded-full bg-gradient-to-br', AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length], className)} />
+  return <span aria-hidden className={cn('ds-circle inline-block h-7 w-7 shrink-0 bg-gradient-to-br', AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length], className)} />
 }
 
 /** What each approver wrote when they approved (or rejected) the PO, step by step: shown while pending and after approval. Collapsible, open by default. */
@@ -116,10 +116,16 @@ export const ApprovalRemarks: React.FC<{ approval: PurchaseOrderDetail['approval
           ))}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-text-primary">
+          <span className="flex items-center gap-2 text-sm font-semibold text-text-primary">
             {rejected ? 'Rejected' : `Approved by ${approved} of ${people.length}`}
+            {!rejected && approved === people.length && <span className="rounded bg-success-50 px-1.5 text-[10px] font-semibold text-success-700">Fully approved</span>}
           </span>
           <span className="block truncate text-sm text-text-muted">Latest · {latest.name}: “{latest.note}”</span>
+          <span className="mt-1 flex gap-1" aria-hidden>
+            {people.map((person) => (
+              <i key={`${person.step}-${person.userId}`} className={cn('h-1 w-7', person.status === 'APPROVED' ? 'bg-success-600' : person.status === 'REJECTED' ? 'bg-danger-500' : 'bg-border')} />
+            ))}
+          </span>
         </span>
         <ChevronDown className={cn('h-4 w-4 shrink-0 text-text-muted transition-transform', open && 'rotate-180')} aria-hidden />
       </button>
