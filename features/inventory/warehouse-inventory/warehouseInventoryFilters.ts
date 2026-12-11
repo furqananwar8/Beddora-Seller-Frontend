@@ -40,6 +40,8 @@ export interface FigureColumn {
   opensSamples?: boolean
   /** The history a click on the count opens (the entries that make it up). */
   history?: WarehouseEntryKind
+  /** Units of the count that came up short: shown as a note under it, never part of it. */
+  short?: (row: WarehouseInventoryRow) => number
 }
 
 /** Where the stock sits, so each place has its own colour: our warehouse, the 3PL, the sales platforms. */
@@ -56,7 +58,7 @@ export const TONE_CLASSES: Record<PlaceTone, { header: string; cell: string }> =
 
 const HISTORY_OF: Partial<Record<StockColumn, WarehouseEntryKind>> = { own: 'units', returns: 'return', damaged: 'damaged', canada: 'platform-ca', usa: 'platform-us' }
 
-const stock = (source: StockColumn, label: string, group: string): FigureColumn => ({ key: `${group}:${source}`, label, group, source, value: (row) => row.stock[source], history: HISTORY_OF[source] })
+const stock = (source: StockColumn, label: string, group: string, short?: FigureColumn['short']): FigureColumn => ({ key: `${group}:${source}`, label, group, source, value: (row) => row.stock[source], history: HISTORY_OF[source], short })
 
 const OUR_WAREHOUSE = 'Our Warehouse'
 const THIRD_PARTY = '3PL'
@@ -67,11 +69,10 @@ const PLATFORM_INVENTORY = 'Platform Inventory'
  * available and what is on its way. The two totals have no group, so their header spans both header rows.
  */
 export const FIGURE_COLUMNS: FigureColumn[] = [
-  stock('own', 'Canada', OUR_WAREHOUSE),
+  // Short units were expected on a packaging list but never arrived: a note under Canada, not stock, so not part of any total
+  stock('own', 'Canada', OUR_WAREHOUSE, (row) => row.short),
   stock('returns', 'Return', OUR_WAREHOUSE),
   stock('damaged', 'Damaged', OUR_WAREHOUSE),
-  // History only: units expected on a packaging list that never arrived. Not stock, so not part of any total.
-  { key: 'short', label: 'Short', group: OUR_WAREHOUSE, value: (row) => row.short, history: 'short' },
   stock('thirdParty', 'USA', THIRD_PARTY),
   stock('canada', 'Canada', PLATFORM_INVENTORY),
   stock('usa', 'USA', PLATFORM_INVENTORY),

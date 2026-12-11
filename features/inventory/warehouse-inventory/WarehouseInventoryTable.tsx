@@ -124,13 +124,14 @@ export const WarehouseInventoryTable: React.FC<WarehouseInventoryTableProps> = (
                         <button type="button" className="font-semibold text-primary-600 hover:underline" onClick={() => onOpenSamples(row.product)}>
                           {row.samples.toLocaleString()}
                         </button>
-                      ) : onOpenEntries && column.history && (column.value(row) ?? 0) > 0 ? (
+                      ) : onOpenEntries && column.history && ((column.value(row) ?? 0) > 0 || (column.short?.(row) ?? 0) > 0) ? (
                         <button type="button" className="font-semibold text-primary-600 hover:underline" onClick={() => onOpenEntries(row.product, column.history!)}>
                           {figure(column, row)}
                         </button>
                       ) : (
                         figure(column, row)
                       )}
+                      {(column.short?.(row) ?? 0) > 0 && <span className="block text-xs font-semibold text-warning-700">{column.short!(row).toLocaleString()} short</span>}
                     </TableCell>
                   ))}
                 </TableRow>

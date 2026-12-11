@@ -50,16 +50,15 @@ export interface WarehouseEntry {
   tag?: 'excess'
   /** A line standing for a whole count (the total's breakdown): the history that lists what makes it up. */
   opens?: WarehouseEntryKind | null
-  /** Short history only: what the packaging list expected and what the receipt counted. */
+  /** Set on the entries of units that came up short (our warehouse history): what the packaging list expected and what the receipt counted. */
   short?: { expected: number; received: number; damaged: number; packagingList: { id: number; label: string }; purchaseOrder: { id: number; label: string } }
 }
 
 /** What a history's footer adds up over every matching entry, not only the page shown. */
 export interface WarehouseEntryTotals {
   units: number
-  expected?: number
-  received?: number
-  damaged?: number
+  /** Our warehouse history: units that came up short over the same entries; not part of `units`. */
+  short?: number
 }
 
 export interface WarehouseEntriesPage extends Page<WarehouseEntry> {
@@ -75,10 +74,15 @@ export interface WarehouseEntriesParams {
   from?: string
   to?: string
   search?: string
+  /** Our warehouse history only: received units, short units, or both. */
+  entry?: WarehouseEntryChoice
 }
 
+/** Which entries of our warehouse history to list. */
+export type WarehouseEntryChoice = 'all' | 'received' | 'short'
+
 /** The counts that open a history: our warehouse, returns, damaged, what a platform holds, what is on its way, the total available. */
-export type WarehouseEntryKind = 'units' | 'damaged' | 'return' | 'platform-ca' | 'platform-us' | 'in-transit' | 'total' | 'pipeline' | 'short'
+export type WarehouseEntryKind = 'units' | 'damaged' | 'return' | 'platform-ca' | 'platform-us' | 'in-transit' | 'total' | 'pipeline'
 
 export interface WarehouseInventoryParams {
   /** YYYY-MM-DD; today when left out. */
