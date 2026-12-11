@@ -715,6 +715,14 @@ export const PaymentRequestFormScreen: React.FC = () => {
                       `, less ${formatCurrencyAmount(purchaseInvoice.currency, Math.round((purchaseInvoice.amount - purchaseInvoice.leftToRequest) * 100) / 100)} already requested or paid on it and its purchase order`}
                     .
                   </span>
+                  {purchaseInvoice.poBalance && purchaseInvoice.purchaseOrder && (
+                    <span className="mt-2 block border-t border-success-200 pt-2 text-sm">
+                      <strong>
+                        {formatCurrencyAmount(purchaseInvoice.currency, Math.max(0, Math.round((purchaseInvoice.poBalance.leftToRequest - total) * 100) / 100))}
+                      </strong>{' '}
+                      left on {purchaseInvoice.purchaseOrder.poNo} (worth {formatCurrencyAmount(purchaseInvoice.currency, purchaseInvoice.poBalance.amount)}) after this request; {formatCurrencyAmount(purchaseInvoice.currency, purchaseInvoice.poBalance.leftToRequest)} before it.
+                    </span>
+                  )}
                 </>
               )}
             </p>

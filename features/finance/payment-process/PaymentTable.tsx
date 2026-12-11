@@ -100,7 +100,13 @@ export const PaymentTable: React.FC<PaymentTableProps> = ({ page, isLoading, isF
                       </Link>
                     </TableCell>
                     <TableCell {...frozen.cell(2)} className={cn(CELL, frozen.cell(2).className)}>
-                      <div className="break-words text-text-primary">{row.reference.value || '—'}</div>
+                      {row.reference.label !== 'Invoice' && row.purchaseOrderId ? (
+                        <Link href={`/dashboard/procurement/purchase-orders/${row.purchaseOrderId}`} target="_blank" rel="noopener noreferrer" className="break-words text-primary-600 underline-offset-2 hover:underline">
+                          {row.reference.value}
+                        </Link>
+                      ) : (
+                        <div className="break-words text-text-primary">{row.reference.value || '—'}</div>
+                      )}
                       {row.containerNo && <div className="break-words text-xs text-text-muted">{row.containerNo}</div>}
                     </TableCell>
                     <TableCell className={cn(CELL, 'text-left')}>{toProperName(row.partner.name)}</TableCell>

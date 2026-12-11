@@ -67,14 +67,15 @@ export function computeLine(line: PackableLine, value: LineValue | undefined, al
   const safeUnits = Number.isFinite(units) ? units : 0
   const safeCartons = Number.isFinite(cartons) ? cartons : 0
   const productNet = productNetKg(line.product, safeUnits)
-  const net = Number.isFinite(typedNet) && typedNet >= 0 ? typedNet : productNet
+  const net = Number.isFinite(typedNet) && typedNet > 0 ? typedNet : productNet
   const errors: { units?: string; cartons?: string; carton?: string; net?: string; gross?: string } = {}
   if (!Number.isFinite(units)) errors.units = 'Whole units only'
   else if (!allowOver && units > line.available) errors.units = `Only ${line.available.toLocaleString('en-CA')} still unpacked in the batch`
   if (safeUnits > 0 && !(cartons >= 1)) errors.cartons = 'Required'
   if (safeUnits > 0 && !hasCarton) errors.carton = 'Enter L, W and H'
-  if (value?.net.trim() && (!Number.isFinite(typedNet) || typedNet < 0)) errors.net = 'Not a weight'
-  if (value?.gross.trim() && (!Number.isFinite(gross) || gross < 0)) errors.gross = 'Not a weight'
+  if (value?.net.trim() && (!Number.isFinite(typedNet) || typedNet <= 0)) errors.net = 'Must be above 0'
+  else if (safeUnits > 0 && !(net > 0)) errors.net = 'Enter a weight above 0'
+  if (value?.gross.trim() && (!Number.isFinite(gross) || gross <= 0)) errors.gross = 'Must be above 0'
   else if (Number.isFinite(gross) && gross < net) errors.gross = `Below net ${net} kg`
   return {
     units: safeUnits,

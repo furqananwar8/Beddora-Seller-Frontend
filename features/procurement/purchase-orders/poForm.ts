@@ -88,6 +88,7 @@ export const poFormSchema = z
       batch.lines.forEach((line, index) => {
         const at = ['batches', batchIndex, 'lines', index]
         if (line.unitPrice === '') ctx.addIssue({ code: 'custom', path: [...at, 'unitPrice'], message: 'Enter a unit rate' })
+        else if (!(Number(line.unitPrice) > 0)) ctx.addIssue({ code: 'custom', path: [...at, 'unitPrice'], message: 'Unit rate must be above 0' })
         else if (rates.has(line.product.id) && Number(rates.get(line.product.id)) !== Number(line.unitPrice)) ctx.addIssue({ code: 'custom', path: [...at, 'unitPrice'], message: 'One rate per product: same as in the other batch' })
         rates.set(line.product.id, line.unitPrice)
         const typed = SIZE_PARTS.filter((part) => line[part] !== '')

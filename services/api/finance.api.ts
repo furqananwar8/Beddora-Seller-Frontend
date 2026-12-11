@@ -267,6 +267,8 @@ export interface PurchaseInvoiceForPayment {
   marketplaceId: number | null
   /** The PO the invoice was raised from; its earlier payments are shown on the form. */
   purchaseOrder: PoRef | null
+  /** The PO's price and what is left of it after every request on it, advances and invoices alike. */
+  poBalance: { amount: number; leftToRequest: number } | null
   /** The brand of that PO. */
   platform: ProductPlatform | null
   /** Not yet asked for by pending or approved requests: the most this request may ask for. */
@@ -603,6 +605,7 @@ export interface PaymentDocumentListItem {
   expenseType: string
   invoiceNo: string | null
   reference: PaymentReference
+  purchaseOrderId: number | null
   containerNo: string | null
   remarks: string | null
   requestedBy: UserRef

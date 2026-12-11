@@ -40,7 +40,7 @@ const CELL = 'px-3 py-2 text-center align-middle'
 const units = (value: number) => value.toLocaleString('en-CA')
 
 /** The batch's SKUs: the first few inline, the rest behind "Show more" so the row stays tidy. */
-const SkuCell: React.FC<{ batch: PoBatch }> = ({ batch }) => <NamesPreview items={batch.lines.map((line) => ({ label: `${line.product.ref} × ${units(line.units)}` }))} title={`${batch.label} · SKUs`} max={2} itemClassName="font-mono whitespace-nowrap" />
+const SkuCell: React.FC<{ batch: PoBatch }> = ({ batch }) => <NamesPreview items={batch.lines.map((line) => ({ label: line.product.ref, quantity: line.units }))} title={`${batch.label} · SKUs`} max={2} itemClassName="font-mono" />
 
 const BatchRow: React.FC<{ po: PurchaseOrderDetail; batch: PoBatch }> = ({ po, batch }) => {
   const [setDate] = useSetPurchaseOrderBatchProductionDateMutation()
