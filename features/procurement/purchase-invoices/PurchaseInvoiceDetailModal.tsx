@@ -246,9 +246,12 @@ const DetailBody: React.FC<{ detail: PurchaseInvoiceDetail; onClose: () => void 
           )}
         </section>
 
-        <section className="flex max-h-[360px] min-w-0 flex-col rounded-xl border border-border lg:max-h-[480px]">
-          <h3 className="sticky top-0 z-10 rounded-t-xl border-b border-border bg-surface px-4 py-3 text-sm font-semibold text-text-primary">Approval progress</h3>
-          <ApprovalTimeline events={detail.events} status={detail.status} />
+        {/* On desktop the inner box is absolute, so the row height comes from the summary and the timeline scrolls inside it. */}
+        <section className="relative min-w-0 rounded-xl border border-border">
+          <div className="flex max-h-[360px] flex-col lg:absolute lg:inset-0 lg:max-h-none">
+            <h3 className="sticky top-0 z-10 rounded-t-xl border-b border-border bg-surface px-4 py-3 text-sm font-semibold text-text-primary">Approval progress</h3>
+            <ApprovalTimeline events={detail.events} status={detail.status} />
+          </div>
         </section>
       </div>
 
