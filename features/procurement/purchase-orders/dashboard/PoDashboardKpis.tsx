@@ -57,7 +57,7 @@ export const PoDashboardKpis: React.FC<{ data: PoDashboardData }> = ({ data }) =
       <Tile title="Paid" ready={!!kpis}>
         {kpis && <MoneyLines money={kpis.paid} />}
       </Tile>
-      <Tile title="Still to pay" ready={!!kpis} link={{ paymentStatuses: ['UNPAID', 'PARTIALLY_PAID'], open: 'OPEN' }} tone={kpis && kpis.toPay.pos > 0 ? 'bad' : undefined} subtitle={kpis && `${kpis.toPay.pos} POs unpaid or partial`}>
+      <Tile title="Still to pay" ready={!!kpis} link={{ paymentStatuses: ['NONE', 'UNPAID', 'PARTIALLY_PAID'], open: 'OPEN' }} tone={kpis && kpis.toPay.pos > 0 ? 'bad' : undefined} subtitle={kpis && `${kpis.toPay.pos} POs unpaid or partial`}>
         {kpis && <MoneyLines money={kpis.toPay.money} />}
       </Tile>
       <Tile title="ETD overdue" ready={!!kpis} link={{ etdAlerts: ['OVERDUE'] }} tone={kpis && kpis.etdOverdue.count > 0 ? 'bad' : undefined} subtitle={kpis && `${kpis.etdOverdue.notInProduction} not yet in production`}>

@@ -1,11 +1,11 @@
-import type { PaymentState, PoDestination, PoStatus } from '@/services/api/procurement.api'
+import type { PaymentFilterState, PoDestination, PoStatus } from '@/services/api/procurement.api'
 
 const LIST = '/dashboard/procurement/purchase-orders'
 
 /** The list filters a dashboard card can open the list with. */
 export interface PoListLink {
   statuses?: PoStatus[]
-  paymentStatuses?: PaymentState[]
+  paymentStatuses?: PaymentFilterState[]
   etdAlerts?: Array<'OVERDUE' | 'SOON' | 'OK'>
   destinations?: PoDestination[]
   supplierIds?: number[]

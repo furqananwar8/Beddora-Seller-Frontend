@@ -131,21 +131,18 @@ export function addReferenceIssues(values: ReferenceFields, ctx: z.RefinementCtx
   }
 }
 
-/** Schema depends on the picked PO: its open balance caps the request's amount before GST (the GST rates tell what that is). */
-export const makePaymentRequestSchema = (poLimit: PoLimit | null, gstRates: GstRate[] = [], sampleTotal: number | null = null) =>
+/** Schema: sample totals and reference rules. A PO request over what the PO has left is confirmed on submit, not refused here. */
+export const makePaymentRequestSchema = (gstRates: GstRate[] = [], sampleTotal: number | null = null) =>
   baseSchema.superRefine((values, ctx) => {
     addReferenceIssues(values, ctx)
     // A sample request pays exactly the ticked samples, so its amounts (before GST) must add up to them
     if (values.referenceType === 'SAMPLE' && sampleTotal !== null && sampleTotal > 0 && Math.abs(gstSplitOf(values, gstRates).net - sampleTotal) >= 0.005) {
       ctx.addIssue({ code: 'custom', path: ['lines'], message: `The amounts must add up to ${formatMoney(sampleTotal)}, the ticked samples` })
     }
-    if (values.referenceType === 'PURCHASE_ORDER' && poLimit && gstSplitOf(values, gstRates).net > poLimit.leftToRequest) {
-      ctx.addIssue({ code: 'custom', path: ['lines'], message: poLimitMessage(poLimit) })
-    }
   })
 
 export const poLimitMessage = ({ currency, amount, leftToRequest }: PoLimit): string =>
-  `The PO is worth ${formatCurrencyAmount(currency, amount)}; at most ${formatCurrencyAmount(currency, leftToRequest)} is left to request`
+  `The PO is worth ${formatCurrencyAmount(currency, amount)}; ${formatCurrencyAmount(currency, leftToRequest)} is left to request`
 
 export const emptyFormValues: PaymentRequestFormValues = {
   partnerId: '',

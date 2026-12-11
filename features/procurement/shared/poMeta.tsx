@@ -1,6 +1,6 @@
 import React from 'react'
 import { StatusBadge, type StatusTone } from '@/components/status-badge/StatusBadge'
-import type { ContainerItem, ContainerStatus, EtdAlert, FinalContainerStatus, PaymentState, PoDestination, PoPayment, PoStatus, PurchaseInvoicePdfStatus, PurchaseInvoiceStatus } from '@/services/api/procurement.api'
+import type { ContainerItem, ContainerStatus, EtdAlert, FinalContainerStatus, PaymentFilterState, PaymentState, PoDestination, PoPayment, PoStatus, PurchaseInvoicePdfStatus, PurchaseInvoiceStatus } from '@/services/api/procurement.api'
 import { cn } from '@/utils/cn'
 import { formatCalendarDay } from '@/utils/format'
 
@@ -14,9 +14,9 @@ export const newPaymentRequestHref = (id: number): string => `/dashboard/finance
 /** A payment request paying one purchase invoice, started with its supplier, number, date and expense. */
 export const newPaymentRequestForInvoiceHref = (purchaseInvoiceId: number): string => `/dashboard/finance/payment-request/new?purchaseInvoiceId=${purchaseInvoiceId}`
 
-/** A PO takes a new payment request while in progress, open and not yet paid in full. */
+/** A PO takes a new payment request while in progress and open. How much it still takes is capped when the request is made. */
 export const canRequestPayment = (po: { status: PoStatus; isOpen: boolean; payment: PoPayment }): boolean =>
-  po.status !== 'DRAFT' && po.status !== 'PENDING_APPROVAL' && po.isOpen && po.payment.status !== 'PAID'
+  po.status !== 'DRAFT' && po.status !== 'PENDING_APPROVAL' && po.isOpen
 
 export const DESTINATION_LABEL: Record<PoDestination, string> = { US: 'USA', CA: 'CANADA' }
 
@@ -49,11 +49,14 @@ export const PAYMENT_META: Record<PaymentState, { label: string; tone: StatusTon
   PAID: { label: 'PAID', tone: 'success' },
 }
 
+/** The payment filter's options: each state, and the POs with no request of their own. */
+export const PAYMENT_FILTER_META: Record<PaymentFilterState, { label: string }> = { NONE: { label: 'NO REQUEST' }, ...PAYMENT_META }
+
 export const PoStatusBadge: React.FC<{ status: PoStatus }> = ({ status }) => <StatusBadge label={PO_STATUS_META[status].label} tone={PO_STATUS_META[status].tone} />
 
 export const PaymentBadge: React.FC<{ payment: PoPayment; withPercent?: boolean }> = ({ payment, withPercent }) => (
   <span className="inline-flex flex-col items-center gap-0.5">
-    <StatusBadge label={PAYMENT_META[payment.status].label} tone={PAYMENT_META[payment.status].tone} />
+    {payment.status ? <StatusBadge label={PAYMENT_META[payment.status].label} tone={PAYMENT_META[payment.status].tone} /> : <span className="text-text-muted">-</span>}
     {withPercent && payment.status === 'PARTIALLY_PAID' && (
       <span className="text-xs text-text-muted">{payment.paidPercent >= 100 ? 'Paid in full · awaiting confirmation' : `${payment.paidPercent}% paid`}</span>
     )}

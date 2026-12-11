@@ -25,13 +25,13 @@ import {
   useGetProcurementPurchaseOrderSummaryQuery,
   useSetPurchaseOrderOpenMutation,
   type EtdAlertLevel,
-  type PaymentState,
+  type PaymentFilterState,
   type PoDestination,
   type PoStatus,
   type PurchaseOrderListItem,
 } from '@/services/api/procurement.api'
 import { cn } from '@/utils/cn'
-import { DESTINATION_LABEL, PAYMENT_META, PO_STATUS_META, newPaymentRequestHref, newPurchaseInvoiceHref } from '../shared/poMeta'
+import { DESTINATION_LABEL, PAYMENT_FILTER_META, PO_STATUS_META, newPaymentRequestHref, newPurchaseInvoiceHref } from '../shared/poMeta'
 import { PoPackagingListsModal } from '../shared/PoPackagingLists'
 import { PoPaymentRequestsModal } from '../shared/PoPaymentRequests'
 import { usePoPdfDownload } from '../shared/usePoPdfDownload'
@@ -53,7 +53,7 @@ interface Filters extends Record<string, unknown> {
   supplierIds: number[]
   destinations: PoDestination[]
   statuses: PoStatus[]
-  paymentStatuses: PaymentState[]
+  paymentStatuses: PaymentFilterState[]
   etd: DateRangeValue
   etdAlerts: AlertFilter[]
   open: OpenFilter
@@ -74,7 +74,7 @@ const DEFAULT_FILTERS: Filters = {
 const strings = (values: string[] = []): FilterOption[] => values.map((value) => ({ value, label: value }))
 const DESTINATIONS: FilterOption<PoDestination>[] = (['US', 'CA'] as const).map((value) => ({ value, label: DESTINATION_LABEL[value] }))
 const STATUSES = (Object.keys(PO_STATUS_META) as PoStatus[]).map((value) => ({ value, label: PO_STATUS_META[value].label }))
-const PAYMENTS = (Object.keys(PAYMENT_META) as PaymentState[]).map((value) => ({ value, label: PAYMENT_META[value].label }))
+const PAYMENTS = (Object.keys(PAYMENT_FILTER_META) as PaymentFilterState[]).map((value) => ({ value, label: PAYMENT_FILTER_META[value].label }))
 const ALERTS: FilterOption<AlertFilter>[] = [
   { value: 'OVERDUE', label: 'Overdue' },
   { value: 'SOON', label: '≤ 10 days' },

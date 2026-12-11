@@ -236,10 +236,10 @@ export const PurchaseOrdersTable: React.FC<PurchaseOrdersTableProps> = ({ rows, 
             <TableCell className={cn(CELL, 'tabular-nums')}>
               {actions.canViewPayments && row.payment.requestCount > 0 ? (
                 <button type="button" onClick={() => actions.onViewPayments(row)} className="font-medium text-primary-600 underline-offset-2 hover:underline">
-                  {row.payment.requestCount}
+                  {row.payment.directRequestCount || '-'}
                 </button>
               ) : (
-                row.payment.requestCount
+                row.payment.directRequestCount || '-'
               )}
             </TableCell>
             <TableCell className={CELL}>

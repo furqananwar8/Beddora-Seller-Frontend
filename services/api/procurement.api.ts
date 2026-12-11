@@ -196,6 +196,8 @@ export type PoStatus =
   | 'RECEIVED'
 export type EtdAlertLevel = 'OVERDUE' | 'SOON' | 'OK' | 'NONE'
 export type PaymentState = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID'
+/** What the PO list filters by: a payment state, or `NONE` for a PO with no payment request of its own. */
+export type PaymentFilterState = PaymentState | 'NONE'
 
 export interface EtdAlert {
   level: EtdAlertLevel
@@ -205,8 +207,12 @@ export interface EtdAlert {
 }
 
 export interface PoPayment {
-  status: PaymentState
+  /** From the requests raised on the PO itself, not its invoices'; null when it has none. */
+  status: PaymentState | null
   paidPercent: number
+  /** The PO's own payment requests (the list column). */
+  directRequestCount: number
+  /** Every counted request, the invoices' included. */
   requestCount: number
   /** Sum of the counted requests, and what has been paid on them. */
   requestedAmount: number
@@ -249,7 +255,7 @@ export interface PurchaseOrderListItem {
 export interface PurchaseOrderListParams extends PageParams {
   destinations?: PoDestination[]
   statuses?: PoStatus[]
-  paymentStatuses?: PaymentState[]
+  paymentStatuses?: PaymentFilterState[]
   etdAlerts?: Array<Exclude<EtdAlertLevel, 'NONE'>>
   colors?: string[]
   supplierIds?: number[]

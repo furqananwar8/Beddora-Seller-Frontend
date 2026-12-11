@@ -40,7 +40,7 @@ import {
   useUpdatePaymentRequestMutation,
 } from '@/services/api/finance.api'
 import { useGetProcurementPurchaseOrderQuery, useGetPurchaseInvoiceQuery, type ContainerItem } from '@/services/api/procurement.api'
-import { FormField } from '../shared/FormField'
+import { FormField, scrollToFirstFieldError } from '../shared/FormField'
 import { FormSection as Section } from '../shared/FormSection'
 import { currencyOptions } from '../shared/currency'
 import { formatCurrencyAmount, formatRequestNo, toDateInputValue } from '../shared/format'
@@ -119,7 +119,7 @@ export const PaymentRequestFormScreen: React.FC = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const editId = positiveParam(searchParams.get('edit'))
-  const { success, failure } = useFinanceFeedback()
+  const { success, failure, error: errorToast } = useFinanceFeedback()
   const newPartnerId = positiveParam(searchParams.get('partnerId'))
   /** Opened from a purchase order: prefill it, and "Back" returns there. */
   const fromPoId = editId === null ? positiveParam(searchParams.get('purchaseOrderId')) : null
@@ -167,7 +167,7 @@ export const PaymentRequestFormScreen: React.FC = () => {
     watch,
     formState: { errors },
   } = useForm<PaymentRequestFormValues>({
-    resolver: (values, context, options) => zodResolver(makePaymentRequestSchema(poLimit, gstRates, sampleTotal))(values, context, options),
+    resolver: (values, context, options) => zodResolver(makePaymentRequestSchema(gstRates, sampleTotal))(values, context, options),
     defaultValues: emptyFormValues,
   })
 
@@ -451,9 +451,11 @@ export const PaymentRequestFormScreen: React.FC = () => {
     }
   }
 
-  /** What this request asks for beyond what the invoice has left (its earlier requests and PO advances taken off). */
-  const excessOver = (values: PaymentRequestFormValues): number =>
-    invoiceLocked && purchaseInvoice ? Math.max(0, Math.round((gstSplitOf(values, gstRates).net - purchaseInvoice.leftToRequest) * 100) / 100) : 0
+  /** What this request asks for beyond what its invoice (earlier requests and PO advances taken off) or its PO has left. */
+  const excessOver = (values: PaymentRequestFormValues): number => {
+    const left = invoiceLocked && purchaseInvoice ? purchaseInvoice.leftToRequest : byPurchaseOrder && poLimit ? poLimit.leftToRequest : null
+    return left === null ? 0 : Math.max(0, Math.round((gstSplitOf(values, gstRates).net - left) * 100) / 100)
+  }
 
   /** Sending for approval more than the invoice has left asks first; saving a draft does not. */
   const submitForApproval = (values: PaymentRequestFormValues) => {
@@ -493,7 +495,12 @@ export const PaymentRequestFormScreen: React.FC = () => {
     }
   }
 
-  const invalidFiles = () => setFileError(undefined)
+  /** A failed validation says so and takes the user to the first field that needs fixing. */
+  const invalidFiles = () => {
+    setFileError(undefined)
+    errorToast('Fill in all required fields')
+    scrollToFirstFieldError()
+  }
   const busy = saving !== null
   /** Paying one of our purchase invoices that is not approved yet, or already fully paid: the server refuses it too. */
   const invoiceBlocked = (referenceType !== 'PURCHASE_ORDER' && Boolean(purchaseInvoice?.blockedReason)) || fromPoUnpayable
@@ -789,7 +796,7 @@ export const PaymentRequestFormScreen: React.FC = () => {
             variant="outline"
             disabled={busy || invoiceBlocked}
             isLoading={saving === 'draft'}
-            onClick={handleSubmit((values) => persist(values, false))}
+            onClick={handleSubmit((values) => persist(values, false), invalidFiles)}
           >
             Save draft
           </Button>
@@ -810,6 +817,12 @@ export const PaymentRequestFormScreen: React.FC = () => {
           void persist(values, true, true).finally(() => setExcessPending(null))
         }}
       >
+        {excessPending && !purchaseInvoice && poLimit && (
+          <>
+            {formatCurrencyAmount(poLimit.currency, poLimit.leftToRequest)} is left to request on this purchase order, worth {formatCurrencyAmount(poLimit.currency, poLimit.amount)}. This request is for{' '}
+            {formatCurrencyAmount(excessPending.currency, gstSplitOf(excessPending, gstRates).net)}, an excess of {formatCurrencyAmount(poLimit.currency, excessOver(excessPending))}. Would you like to continue?
+          </>
+        )}
         {excessPending && purchaseInvoice && (
           <>
             Only {formatCurrencyAmount(purchaseInvoice.currency, purchaseInvoice.leftToRequest)} is left to pay on {purchaseInvoice.invoiceRef}. This request is for{' '}

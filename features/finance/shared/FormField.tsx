@@ -1,1 +1,1 @@
-export { FormField, fieldClass, selectClass } from '@/components/form-field/FormField'
+export { FormField, fieldClass, scrollToFirstFieldError, selectClass } from '@/components/form-field/FormField'
