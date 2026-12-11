@@ -1,5 +1,6 @@
 'use client'
 
+import { SHOW_PO_FORECAST } from '@/features/procurement/po-forecast/visibility'
 import React, { useMemo, useState, Suspense } from 'react'
 import { Sidebar, Header, ProtectedRoute } from '@/components/navigation'
 import { useAppSelector, useAppDispatch } from '@/store/hooks'
@@ -348,7 +349,7 @@ export default function DashboardLayout({
               { label: 'Dashboard', subject: 'procurement:dashboard', action: 'read', href: '/dashboard/procurement/dashboard' },
               { label: 'Products', subject: 'procurement:products', action: 'read', href: '/dashboard/procurement/products' },
               { label: 'Purchase Orders', subject: 'procurement:purchase-orders', action: 'read', href: '/dashboard/procurement/purchase-orders' },
-              { label: 'PO Forecast', subject: 'procurement:dashboard', action: 'read', href: '/dashboard/procurement/po-forecast' },
+              ...(SHOW_PO_FORECAST ? [{ label: 'PO Forecast', subject: 'procurement:dashboard', action: 'read', href: '/dashboard/procurement/po-forecast' }] : []),
               { label: 'Purchase Invoices', subject: 'procurement:purchase-invoices', action: 'read', href: '/dashboard/procurement/purchase-invoices' },
               { label: 'Packaging Lists', subject: 'procurement:packaging-lists', action: 'read', href: '/dashboard/procurement/packaging-lists' },
               { label: 'Price Analysis', subject: 'procurement:price-analysis', action: 'read', href: '/dashboard/procurement/price-analysis' },
