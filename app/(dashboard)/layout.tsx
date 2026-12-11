@@ -36,6 +36,7 @@ const FIT_BELOW_HEADER_ROUTES = [
 const FIT_BELOW_HEADER_EXACT = [
   '/dashboard/finance/payment-request',
   '/dashboard/finance/partner-aging',
+  '/dashboard/finance/general-ledger',
   '/dashboard/finance/cashflow-planning',
   '/dashboard/inventory/shipments',
   '/dashboard/inventory/adjustments',
@@ -329,6 +330,13 @@ export default function DashboardLayout({
                 subject: 'finance:payment-process',
                 action: 'read',
                 href: '/dashboard/finance/partner-aging',
+              },
+              {
+                // Read from the payments being processed, so it shares their permission
+                label: 'General Ledger',
+                subject: 'finance:payment-process',
+                action: 'read',
+                href: '/dashboard/finance/general-ledger',
               },
               {
                 label: 'Cashflow Planning',

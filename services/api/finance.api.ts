@@ -187,6 +187,39 @@ export interface PartnerAgingParams {
   currencies?: string[]
 }
 
+/* ─────────────── General ledger ─────────────── */
+
+export interface LedgerLine {
+  date: string
+  voucher: string
+  detail: string
+  debit: number
+  credit: number
+  /** Positive is owed to the supplier (Cr), negative is overpaid (Dr). */
+  balance: number
+}
+
+export interface CurrencyLedger {
+  currency: string
+  opening: number
+  lines: LedgerLine[]
+  totalDebit: number
+  totalCredit: number
+  closing: number
+}
+
+export interface GeneralLedger {
+  partner: { id: number; name: string; type: PartnerType }
+  ledgers: CurrencyLedger[]
+}
+
+export interface GeneralLedgerParams {
+  partnerId: number
+  /** YYYY-MM-DD; either end may be left out. */
+  from?: string
+  to?: string
+}
+
 /* ─────────────── Cashflow planning ─────────────── */
 
 export type CashflowGrouping = 'day' | 'week' | 'month'
@@ -1054,6 +1087,13 @@ export const financeApi = baseApi.injectEndpoints({
       providesTags: ['FinanceRequests', 'FinanceProcess'],
     }),
 
+    /* general ledger */
+    getGeneralLedger: b.query<GeneralLedger, GeneralLedgerParams>({
+      query: (params) => ({ url: '/finance/general-ledger', params }),
+      transformResponse: unwrap,
+      providesTags: ['FinanceRequests', 'FinanceProcess'],
+    }),
+
     /* payment process */
     getPaymentDocuments: b.query<Page<PaymentDocumentListItem>, PageParams & { statuses?: DocStatus[] }>({
       query: ({ search, statuses, ...params }) => ({ url: '/finance/payment-documents', params: { ...params, search: search || undefined, statuses: statuses?.length ? statuses.join(',') : undefined } }),
@@ -1111,6 +1151,7 @@ export const financeApi = baseApi.injectEndpoints({
 export const {
   useGetPartnersQuery,
   useGetPartnerOptionsQuery,
+  useGetGeneralLedgerQuery,
   useGetPaymentTermsQuery,
   useAddPaymentTermMutation,
   useGetPartnerQuery,
