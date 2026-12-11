@@ -169,6 +169,11 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
 
   return (
     <Container size="full" className="py-4 sm:py-8">
+      <div className="mb-4">
+        <Button type="button" variant="outline" onClick={() => router.push(LIST)} disabled={Boolean(saving)}>
+          Back to purchase orders
+        </Button>
+      </div>
       <form onSubmit={(event) => (event.preventDefault(), void save(false))} noValidate className="mx-auto flex w-full max-w-5xl flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
@@ -294,9 +299,11 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
               Delete PO
             </Button>
           )}
-          <Button type="button" variant="outline" onClick={() => router.push(LIST)} disabled={Boolean(saving)}>
-            {readOnly ? 'Back' : 'Cancel'}
-          </Button>
+          {!readOnly && (
+            <Button type="button" variant="outline" onClick={() => router.push(LIST)} disabled={Boolean(saving)}>
+              Cancel
+            </Button>
+          )}
           {editable && (isNew || po?.status === 'DRAFT') && (
             <>
               <Button type="button" variant="outline" isLoading={saving === 'save'} disabled={Boolean(saving) || (!isNew && !formState.isDirty)} onClick={() => void save(false)}>

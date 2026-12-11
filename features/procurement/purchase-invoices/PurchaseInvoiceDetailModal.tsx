@@ -178,13 +178,27 @@ const Contents: React.FC<{ detail: PurchaseInvoiceDetail }> = ({ detail }) => (
   </div>
 )
 
+/** The invoice number, status and PDF link: kept in the modal's fixed header so the body scrolls underneath it. */
+const DetailHeader: React.FC<{ detail: PurchaseInvoiceDetail }> = ({ detail }) => {
+  const actions = usePurchaseInvoiceActions()
+  const meta = PURCHASE_INVOICE_STATUS_META[detail.status]
+  const pdf = PDF_STATUS_META[detail.pdfStatus]
+  return (
+    <div className="flex flex-wrap items-center gap-3 border-b border-border pb-3 pr-8">
+      <h2 className="text-xl font-bold text-text-primary">{detail.invoiceRef}</h2>
+      <StatusBadge label={meta.label} tone={meta.tone} />
+      <button type="button" onClick={() => void actions.downloadPdf(detail)} className="ml-auto text-sm font-medium text-primary-600 hover:underline">
+        Download PDF <span className="text-xs font-normal text-text-muted">({pdf.label.toLowerCase()})</span>
+      </button>
+    </div>
+  )
+}
+
 const DetailBody: React.FC<{ detail: PurchaseInvoiceDetail; onClose: () => void }> = ({ detail, onClose }) => {
   const actions = usePurchaseInvoiceActions()
   const [note, setNote] = useState('')
   const [rejecting, setRejecting] = useState(false)
   const [rejectingApproved, setRejectingApproved] = useState(false)
-  const meta = PURCHASE_INVOICE_STATUS_META[detail.status]
-  const pdf = PDF_STATUS_META[detail.pdfStatus]
   const { can } = detail
   const busy = actions.busy !== null
   const decide = async (run: () => Promise<boolean>) => {
@@ -193,14 +207,6 @@ const DetailBody: React.FC<{ detail: PurchaseInvoiceDetail; onClose: () => void 
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center gap-3 pr-8">
-        <h2 className="text-xl font-bold text-text-primary">{detail.invoiceRef}</h2>
-        <StatusBadge label={meta.label} tone={meta.tone} />
-        <button type="button" onClick={() => void actions.downloadPdf(detail)} className="ml-auto text-sm font-medium text-primary-600 hover:underline">
-          Download PDF <span className="text-xs font-normal text-text-muted">({pdf.label.toLowerCase()})</span>
-        </button>
-      </div>
-
       {detail.status === 'REJECTED' && (
         <div className="mb-4 rounded-lg border border-danger-200 bg-danger-50 p-3 text-sm text-danger-700">
           <p className="font-semibold">Rejected{detail.decidedBy?.name ? ` by ${detail.decidedBy.name}` : ''}</p>
@@ -246,9 +252,12 @@ const DetailBody: React.FC<{ detail: PurchaseInvoiceDetail; onClose: () => void 
           )}
         </section>
 
-        <section className="flex max-h-[360px] min-w-0 flex-col rounded-xl border border-border lg:max-h-[480px]">
-          <h3 className="sticky top-0 z-10 rounded-t-xl border-b border-border bg-surface px-4 py-3 text-sm font-semibold text-text-primary">Approval progress</h3>
-          <ApprovalTimeline events={detail.events} status={detail.status} />
+        {/* On desktop the inner box is absolute, so the row height comes from the summary and the timeline scrolls inside it. */}
+        <section className="relative min-w-0 rounded-xl border border-border">
+          <div className="flex max-h-[360px] flex-col lg:absolute lg:inset-0 lg:max-h-none">
+            <h3 className="shrink-0 rounded-t-xl border-b border-primary-600 bg-primary-600 px-4 py-3 text-sm font-semibold text-white">Approval progress</h3>
+            <ApprovalTimeline events={detail.events} status={detail.status} />
+          </div>
         </section>
       </div>
 
@@ -322,7 +331,7 @@ export const PurchaseInvoiceDetailModal: React.FC<{ invoiceId: number | null; on
   const { data, isLoading, isError, error } = useGetPurchaseInvoiceQuery(invoiceId ?? 0, { skip: invoiceId === null })
 
   return (
-    <Modal isOpen={invoiceId !== null} onClose={onClose} size="xl">
+    <Modal isOpen={invoiceId !== null} onClose={onClose} size="xl" header={data ? <DetailHeader detail={data} /> : undefined}>
       {isLoading ? (
         <div className="flex justify-center py-16">
           <Spinner />
