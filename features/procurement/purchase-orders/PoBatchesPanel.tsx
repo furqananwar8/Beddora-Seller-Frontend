@@ -21,6 +21,7 @@ import {
   type PurchaseOrderDetail,
 } from '@/services/api/procurement.api'
 import { formatCalendarDay } from '@/utils/format'
+import { skuFor } from '../shared/MarketplaceTags'
 import { NamesPreview } from '../shared/NamesPreview'
 import { PoDateCell, toDay } from './PoDateCell'
 
@@ -85,7 +86,7 @@ const BatchRow: React.FC<{ po: PurchaseOrderDetail; batch: PoBatch }> = ({ po, b
 
 interface NewBatchValues {
   date: string
-  lines: Array<{ productId: number; units: string }>
+  lines: Array<{ productId: number; marketplace: string | null; units: string }>
 }
 
 /** A new batch of an approved PO: units of SKUs no batch holds (what a short packaging list left behind). No approval needed. */
@@ -100,6 +101,7 @@ const AddBatchModal: React.FC<{ po: PurchaseOrderDetail; isOpen: boolean; onClos
           .array(
             z.object({
               productId: z.number(),
+              marketplace: z.string().nullable(),
               units: z.string().trim(),
             })
           )
@@ -122,14 +124,14 @@ const AddBatchModal: React.FC<{ po: PurchaseOrderDetail; isOpen: boolean; onClos
 
   // Start empty each time it opens: one row per SKU still left to batch
   useEffect(() => {
-    if (isOpen) reset({ date: '', lines: po.unbatched.map((item) => ({ productId: item.product.id, units: '' })) })
+    if (isOpen) reset({ date: '', lines: po.unbatched.map((item) => ({ productId: item.product.id, marketplace: item.marketplace, units: '' })) })
   }, [isOpen, po.unbatched, reset])
 
   const submit = handleSubmit(async (values) => {
     try {
       const saved = await addBatch({
         id: po.id,
-        body: { ...(values.date && { productionDate: values.date }), lines: values.lines.filter((line) => line.units !== '').map((line) => ({ productId: line.productId, units: Number(line.units) })) },
+        body: { ...(values.date && { productionDate: values.date }), lines: values.lines.filter((line) => line.units !== '').map((line) => ({ productId: line.productId, marketplace: line.marketplace, units: Number(line.units) })) },
       }).unwrap()
       success(`${saved.poNo} batch ${saved.batches.length} added`)
       onClose()
@@ -152,8 +154,8 @@ const AddBatchModal: React.FC<{ po: PurchaseOrderDetail; isOpen: boolean; onClos
           </thead>
           <tbody>
             {po.unbatched.map((item, index) => (
-              <tr key={item.product.id} className="border-t border-border">
-                <td className={`${CELL} font-mono text-xs`}>{item.product.ref}</td>
+              <tr key={`${item.product.id}:${item.marketplace ?? ''}`} className="border-t border-border">
+                <td className={`${CELL} font-mono text-xs`}>{skuFor(item.product, item.marketplace)}</td>
                 <td className={`${CELL} tabular-nums`}>{units(item.units)}</td>
                 <td className={CELL}>
                   <Controller

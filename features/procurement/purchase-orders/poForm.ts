@@ -62,6 +62,9 @@ export const poSampleSchema = z.object({
   fromPo: z.string().nullable().optional(),
 })
 
+/** A PO line is a product in one marketplace SKU (none: its main SKU). */
+const rateKey = (line: { product: { id: number }; marketplace?: string | null }) => `${line.product.id}:${line.marketplace ?? ''}`
+
 export const poFormSchema = z
   .object({
     supplier: z.custom<SupplierRef | null>(),
@@ -84,14 +87,14 @@ export const poFormSchema = z
   .superRefine((values, ctx) => {
     if (!values.supplier) ctx.addIssue({ code: 'custom', path: ['supplier'], message: 'Supplier is required' })
     if (values.batches.every((batch) => batch.lines.length === 0)) ctx.addIssue({ code: 'custom', path: ['batches'], message: 'Add at least one product; samples alone do not make a PO' })
-    const rates = new Map<number, string>()
+    const rates = new Map<string, string>()
     values.batches.forEach((batch, batchIndex) => {
       if (batch.lines.length === 0 && values.batches.length > 1) ctx.addIssue({ code: 'custom', path: ['batches', batchIndex, 'lines'], message: 'Add at least one product to this batch, or remove the batch' })
       batch.lines.forEach((line, index) => {
         const at = ['batches', batchIndex, 'lines', index]
         if (line.unitPrice === '') ctx.addIssue({ code: 'custom', path: [...at, 'unitPrice'], message: 'Enter a unit rate' })
-        else if (rates.has(line.product.id) && Number(rates.get(line.product.id)) !== Number(line.unitPrice)) ctx.addIssue({ code: 'custom', path: [...at, 'unitPrice'], message: 'One rate per product: same as in the other batch' })
-        rates.set(line.product.id, line.unitPrice)
+        else if (rates.has(rateKey(line)) && Number(rates.get(rateKey(line))) !== Number(line.unitPrice)) ctx.addIssue({ code: 'custom', path: [...at, 'unitPrice'], message: 'One rate per product SKU: same as in the other batch' })
+        rates.set(rateKey(line), line.unitPrice)
         const typed = SIZE_PARTS.filter((part) => line[part] !== '')
         SIZE_PARTS.forEach((part) => {
           if (line[part] !== '' && !isSize(line[part])) ctx.addIssue({ code: 'custom', path: [...at, part], message: 'Must be a number above 0' })

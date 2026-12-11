@@ -14,6 +14,7 @@ import { formatDimensions } from '../shared/units'
 import { useFrozenColumns } from '@/hooks/useFrozenColumns'
 import { ColumnResizeHandle } from '@/components/column-resize-handle/ColumnResizeHandle'
 import { computeLine, EMPTY_LINE, lineKey, type LineValue } from './packingLine'
+import { skuFor } from '../shared/MarketplaceTags'
 
 interface PackingLinesTableProps {
   groups: PackableBatchLines[]
@@ -81,7 +82,7 @@ export const PackingLinesTable: React.FC<PackingLinesTableProps> = ({ groups, va
   const { frozen, resize: frozenBlock } = useFrozenColumns(FROZEN_WIDTHS, 'packing-lines-frozen-width', 1)
   const removable = Boolean(onRemove) && !readOnly
   const columns = BASE_COLUMNS + (draftedUnits ? 1 : 0) + (removable ? 1 : 0)
-  const all = groups.flatMap((group) => group.lines.map((line) => ({ key: lineKey(group.batch.id, line.product.id), line, figures: computeLine(line, values.get(lineKey(group.batch.id, line.product.id)), allowOverAllocation) })))
+  const all = groups.flatMap((group) => group.lines.map((line) => ({ key: lineKey(group.batch.id, line.product.id, line.marketplace), line, figures: computeLine(line, values.get(lineKey(group.batch.id, line.product.id, line.marketplace)), allowOverAllocation) })))
   const total = (pick: (row: (typeof all)[number]) => number) => all.reduce((sum, row) => sum + pick(row), 0)
 
   return (
@@ -122,7 +123,7 @@ export const PackingLinesTable: React.FC<PackingLinesTableProps> = ({ groups, va
                 </td>
               </tr>
               {group.lines.map((line) => {
-                const key = lineKey(group.batch.id, line.product.id)
+                const key = lineKey(group.batch.id, line.product.id, line.marketplace)
                 const value = values.get(key) ?? EMPTY_LINE
                 const figures = computeLine(line, value, allowOverAllocation)
                 // Validation is for typing; a saved list shown read-only is displayed as it was saved
@@ -139,7 +140,7 @@ export const PackingLinesTable: React.FC<PackingLinesTableProps> = ({ groups, va
                         </Value>
                       </td>
                       <td {...frozen.cell(1)} className={cn(CELL, 'text-left', frozen.cell(1).className)}>
-                        <p className="font-mono text-xs font-semibold text-text-primary">{line.product.ref}</p>
+                        <p className="font-mono text-xs font-semibold text-text-primary">{skuFor(line.product, line.marketplace)}</p>
                         <p className="text-xs text-text-secondary">{productLabel(line.product)}</p>
                         {line.product.color && <p className="text-xs text-text-muted">{line.product.color}</p>}
                       </td>
@@ -159,7 +160,7 @@ export const PackingLinesTable: React.FC<PackingLinesTableProps> = ({ groups, va
                       )}
                       <td className={CELL}>
                         <NumberCell
-                          label={`${draftedUnits ? 'Final quantity' : 'Quantity'} of ${line.product.ref} to be shipped`}
+                          label={`${draftedUnits ? 'Final quantity' : 'Quantity'} of ${skuFor(line.product, line.marketplace)} to be shipped`}
                           value={value.units}
                           onChange={(next) => onChange(key, 'units', next)}
                           error={unitsError}
@@ -171,7 +172,7 @@ export const PackingLinesTable: React.FC<PackingLinesTableProps> = ({ groups, va
                         <Value>{qty(figures.remaining)}</Value>
                       </td>
                       <td className={CELL}>
-                        <NumberCell label={`Cartons of ${line.product.ref}`} value={value.cartons} onChange={(next) => onChange(key, 'cartons', next)} error={errors.cartons} readOnly={readOnly} />
+                        <NumberCell label={`Cartons of ${skuFor(line.product, line.marketplace)}`} value={value.cartons} onChange={(next) => onChange(key, 'cartons', next)} error={errors.cartons} readOnly={readOnly} />
                       </td>
                       <td className={CELL}>
                         <CellField error={errors.carton}>
@@ -187,7 +188,7 @@ export const PackingLinesTable: React.FC<PackingLinesTableProps> = ({ groups, va
                               {index > 0 && <span className="text-text-muted" aria-hidden>×</span>}
                               <NumericInput
                                 decimal
-                                aria-label={`Carton ${name.toLowerCase()} of ${line.product.ref} in cm`}
+                                aria-label={`Carton ${name.toLowerCase()} of ${skuFor(line.product, line.marketplace)} in cm`}
                                 value={value[field]}
                                 readOnly={readOnly}
                                 onChange={(event) => onChange(key, field, event.target.value)}
@@ -210,7 +211,7 @@ export const PackingLinesTable: React.FC<PackingLinesTableProps> = ({ groups, va
                       <td className={CELL}>
                         <NumberCell
                           decimal
-                          label={`Net weight of ${line.product.ref} in kg`}
+                          label={`Net weight of ${skuFor(line.product, line.marketplace)} in kg`}
                           value={value.net}
                           onChange={(next) => onChange(key, 'net', next)}
                           error={errors.net}
@@ -222,7 +223,7 @@ export const PackingLinesTable: React.FC<PackingLinesTableProps> = ({ groups, va
                       <td className={CELL}>
                         <NumberCell
                           decimal
-                          label={`Gross weight of ${line.product.ref} in kg`}
+                          label={`Gross weight of ${skuFor(line.product, line.marketplace)} in kg`}
                           value={value.gross}
                           onChange={(next) => onChange(key, 'gross', next)}
                           error={errors.gross}
@@ -236,8 +237,8 @@ export const PackingLinesTable: React.FC<PackingLinesTableProps> = ({ groups, va
                             <button
                               type="button"
                               onClick={() => onRemove?.(key)}
-                              title={`Remove ${line.product.ref} from this list (its units stay in ${group.batch.label})`}
-                              aria-label={`Remove ${line.product.ref} from this list`}
+                              title={`Remove ${skuFor(line.product, line.marketplace)} from this list (its units stay in ${group.batch.label})`}
+                              aria-label={`Remove ${skuFor(line.product, line.marketplace)} from this list`}
                               className="rounded p-1 text-text-muted hover:bg-danger-50 hover:text-danger-600"
                             >
                               <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>

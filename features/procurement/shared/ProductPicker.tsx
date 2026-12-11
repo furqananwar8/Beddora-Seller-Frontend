@@ -40,7 +40,7 @@ const perMarketplaceRows = (products: PoProduct[]): PickedProduct[] =>
     return markets.length === 0 ? [{ ...product, pickedMarketplace: null }] : markets.map((market) => ({ ...product, pickedMarketplace: market }))
   })
 
-const pickKey = (product: PickedProduct) => `${product.id}:${product.pickedMarketplace ?? ''}`
+export const pickKey = (product: PickedProduct) => `${product.id}:${product.pickedMarketplace ?? ''}`
 
 export const productLabel = (product: Pick<PoProduct, 'name' | 'variantName'>): string => product.variantName ?? product.name
 
@@ -140,12 +140,12 @@ export const ProductSelect: React.FC<ProductSelectProps> = ({ id, value, onChang
 
 /**
  * The PO's picker: every marketplace SKU of a product is its own row (CA and US apart), so the user picks the one the PO orders.
- * A product is on a PO once, so once one of its rows is ticked the others are disabled.
+ * A product can be on a PO once per marketplace SKU, so each row is ticked on its own.
  */
 export const MarketplaceProductPicker: React.FC<MarketplacePickerProps> = ({ id, selected, onChange, canCreate, disabled, error, placeholder = 'Search SKU or name to add products', platform, variantsOnly }) => {
   const lookup = useProductOptions(false, platform, variantsOnly)
   const [creating, setCreating] = useState(false)
-  const pickedMarket = new Map(selected.map((product) => [product.id, product.pickedMarketplace]))
+  const pickedKeys = new Set(selected.map(pickKey))
   return (
     <>
       <SearchableSelect<PickedProduct>
@@ -157,8 +157,7 @@ export const MarketplaceProductPicker: React.FC<MarketplacePickerProps> = ({ id,
         getKey={pickKey}
         getLabel={(product) => `${skuFor(product, product.pickedMarketplace)} ${productLabel(product)}`}
         renderValue={() => placeholder}
-        renderOption={(product) => <ProductOption product={product} marketplace={product.pickedMarketplace} note={pickedMarket.get(product.id) === product.pickedMarketplace && pickedMarket.has(product.id) ? 'Added' : undefined} />}
-        disabledReason={(product) => pickedMarket.has(product.id) && pickedMarket.get(product.id) !== product.pickedMarketplace && `Added as ${pickedMarket.get(product.id) ?? 'main SKU'}`}
+        renderOption={(product) => <ProductOption product={product} marketplace={product.pickedMarketplace} note={pickedKeys.has(pickKey(product)) ? 'Added' : undefined} />}
         search={lookup.search}
         onSearchChange={lookup.setSearch}
         onOpenChange={lookup.setOpen}

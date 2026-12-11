@@ -11,7 +11,7 @@ import { LastPurchaseModal } from './LastPurchaseModal'
 import { cn } from '@/utils/cn'
 import { formatCurrency, formatDate } from '@/utils/format'
 import { MarketplaceTags, skuFor } from '../shared/MarketplaceTags'
-import { MarketplaceProductPicker, productLabel, type PickedProduct } from '../shared/ProductPicker'
+import { MarketplaceProductPicker, pickKey, productLabel, type PickedProduct } from '../shared/ProductPicker'
 import { ExpandToggle, ProductSpecs, useExpandedRows } from '../shared/ProductSpecs'
 import { ProductTagBadge } from '../shared/ProductTagBadge'
 import { PlatformBadge } from '../shared/platformMeta'
@@ -74,7 +74,9 @@ const PoBatchCard: React.FC<PoBatchCardProps> = ({ form, readOnly, fixedProducts
   const totalCbm = cbms.some((cbm) => cbm !== null) ? cbms.reduce<number>((sum, cbm) => sum + (cbm ?? 0), 0) : null
   const currency = useWatch({ control, name: 'currency' })
   const platform = useWatch({ control, name: 'platform' })
-  const { isOpen, toggle } = useExpandedRows<number>()
+  const { isOpen, toggle } = useExpandedRows<string>()
+  // A line with no marketplace (saved before lines had one) is its product's main SKU
+  const asPicked = (line: PoLineValues): PickedProduct => ({ ...line.product, pickedMarketplace: line.marketplace ?? line.product.marketplace ?? null })
   const columns = readOnly ? 15 : 16
   const productIds = lines.map((line) => line.product.id)
   const { data: lastPurchases } = useGetPurchaseOrderLastPurchasesQuery({ productIds, excludeId: purchaseOrderId }, { skip: productIds.length === 0 })
@@ -83,10 +85,10 @@ const PoBatchCard: React.FC<PoBatchCardProps> = ({ form, readOnly, fixedProducts
 
   // Ticking a product in the picker adds a line; unticking it drops the line
   const syncPicked = (picked: PickedProduct[]) => {
-    const pickedIds = new Set(picked.map((product) => product.id))
-    for (let index = lines.length - 1; index >= 0; index--) if (!pickedIds.has(lines[index].product.id)) remove(index)
-    const present = new Set(lines.map((line) => line.product.id))
-    picked.filter((product) => !present.has(product.id)).forEach((product) => append(newLine(product, product.pickedMarketplace), { shouldFocus: false }))
+    const pickedKeys = new Set(picked.map(pickKey))
+    for (let index = lines.length - 1; index >= 0; index--) if (!pickedKeys.has(pickKey(asPicked(lines[index])))) remove(index)
+    const present = new Set(lines.map((line) => pickKey(asPicked(line))))
+    picked.filter((product) => !present.has(pickKey(product))).forEach((product) => append(newLine(product, product.pickedMarketplace), { shouldFocus: false }))
   }
 
   const { products } = summarize(lines, [])
@@ -108,7 +110,7 @@ const PoBatchCard: React.FC<PoBatchCardProps> = ({ form, readOnly, fixedProducts
             <label htmlFor={`po-products-${batchIndex}`} className="ds-input-label">
               Add products
             </label>
-            <MarketplaceProductPicker id={`po-products-${batchIndex}`} selected={lines.map((line) => ({ ...line.product, pickedMarketplace: line.marketplace ?? null }))} onChange={syncPicked} canCreate platform={platform} variantsOnly />
+            <MarketplaceProductPicker id={`po-products-${batchIndex}`} selected={lines.map(asPicked)} onChange={syncPicked} canCreate platform={platform} variantsOnly />
           </div>
         )}
         {fixedProducts && !readOnly && <p className="text-xs text-text-muted">This PO takes over units left on another PO, so its products are fixed. Lower a quantity or remove a line if needed.</p>}
@@ -148,12 +150,12 @@ const PoBatchCard: React.FC<PoBatchCardProps> = ({ form, readOnly, fixedProducts
                   const unitCbm = lineCbmPerUnit(line)
                   const sizeError = SIZE_FIELDS.map(([field]) => batchErrors?.lines?.[index]?.[field]?.message).find(Boolean)
                   const unitsOrdered = Number(line.unitsOrdered) || 0
-                  const expanded = isOpen(product.id)
+                  const expanded = isOpen(`${product.id}:${line.marketplace ?? ''}`)
                   return (
                     <React.Fragment key={field.fieldId}>
                       <tr className={'border-t border-border'}>
                         <td className={CELL}>
-                          <ExpandToggle expanded={expanded} onToggle={() => toggle(product.id)} />
+                          <ExpandToggle expanded={expanded} onToggle={() => toggle(`${product.id}:${line.marketplace ?? ''}`)} />
                         </td>
                         <td className={cn(CELL, '!pr-10 font-mono text-xs')}>
                           <span className="flex items-center justify-center gap-2">

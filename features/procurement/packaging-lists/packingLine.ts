@@ -15,7 +15,8 @@ export interface LineValue {
 
 export type PackableLine = PackableBatchLines['lines'][number]
 
-export const lineKey = (batchId: number, productId: number) => `${batchId}:${productId}`
+/** A packing line is a batch's product in one marketplace SKU (null: its main SKU). */
+export const lineKey = (batchId: number, productId: number, marketplace: string | null = null) => `${batchId}:${productId}:${marketplace ?? ''}`
 
 export const EMPTY_LINE: LineValue = { units: '', cartons: '', cartonL: '', cartonW: '', cartonH: '', net: '', gross: '' }
 
@@ -95,9 +96,10 @@ export function computeLine(line: PackableLine, value: LineValue | undefined, al
 export type LineFigures = ReturnType<typeof computeLine>
 
 /** One line as the API takes it. */
-export const toLineBody = (batchId: number, productId: number, figures: LineFigures, value: LineValue | undefined): PackagingLineBody => ({
+export const toLineBody = (batchId: number, productId: number, marketplace: string | null, figures: LineFigures, value: LineValue | undefined): PackagingLineBody => ({
   batchId,
   productId,
+  marketplace,
   units: figures.units,
   cartons: figures.cartons,
   cartonLength: figures.carton.length,

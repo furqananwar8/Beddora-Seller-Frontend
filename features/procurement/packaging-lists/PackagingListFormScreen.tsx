@@ -29,6 +29,7 @@ import { PackableBatchSelect } from './PackableBatchSelect'
 import { computeLine, EMPTY_LINE, lineKey, newLine, savedLine, toLineBody, type LineValue } from './packingLine'
 import { PackingLinesTable } from './PackingLinesTable'
 import { usePackagingListPdfDownload } from './usePackagingListPdfDownload'
+import { skuFor } from '../shared/MarketplaceTags'
 
 const LIST = '/dashboard/procurement/packaging-lists'
 /** Tentative lists live on the first tab of the Packaging lists screen, final ones on the second. */
@@ -82,7 +83,7 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
     if (existing && hydrated.current !== `pl:${existing.id}`) {
       hydrated.current = `pl:${existing.id}`
       setBatchIds(existing.batches.map((batch) => batch.id))
-      setValues(new Map(existing.lines.map((line) => [lineKey(line.batchId, line.product.id), savedLine(line)])))
+      setValues(new Map(existing.lines.map((line) => [lineKey(line.batchId, line.product.id, line.marketplace), savedLine(line)])))
       setPlace({ country: existing.loadingCountry ?? '', city: existing.loadingCity ? { name: existing.loadingCity, provinceCode: existing.loadingProvince ?? '' } : null, port: existing.portOfLoading })
     } else if (fromPo && hydrated.current !== `po:${fromPo.id}`) {
       // Coming from a PO: its batches that are in production are picked
@@ -104,7 +105,7 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
       const next = new Map(current)
       for (const group of groups) {
         for (const line of group.lines) {
-          const key = lineKey(group.batch.id, line.product.id)
+          const key = lineKey(group.batch.id, line.product.id, line.marketplace)
           if (!next.has(key)) {
             next.set(key, newLine(line))
             changed = true
@@ -123,18 +124,18 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
     const loaded = groups.filter((group) => ownBatches.has(group.batch.id))
     if (loaded.length < ownBatches.size) return
     pruned.current = existing.id
-    const saved = new Set(existing.lines.map((line) => lineKey(line.batchId, line.product.id)))
-    setRemoved(new Set(loaded.flatMap((group) => group.lines.map((line) => lineKey(group.batch.id, line.product.id))).filter((key) => !saved.has(key))))
+    const saved = new Set(existing.lines.map((line) => lineKey(line.batchId, line.product.id, line.marketplace)))
+    setRemoved(new Set(loaded.flatMap((group) => group.lines.map((line) => lineKey(group.batch.id, line.product.id, line.marketplace))).filter((key) => !saved.has(key))))
   }, [existing, groups])
 
   const pickedGroups = useMemo(() => groups.filter((group) => batchIds.includes(group.batch.id)), [groups, batchIds])
   const shownGroups = useMemo(
-    () => pickedGroups.map((group) => ({ ...group, lines: group.lines.filter((line) => !removed.has(lineKey(group.batch.id, line.product.id))) })).filter((group) => group.lines.length > 0),
+    () => pickedGroups.map((group) => ({ ...group, lines: group.lines.filter((line) => !removed.has(lineKey(group.batch.id, line.product.id, line.marketplace))) })).filter((group) => group.lines.length > 0),
     [pickedGroups, removed]
   )
-  const removedLines = pickedGroups.flatMap((group) => group.lines.filter((line) => removed.has(lineKey(group.batch.id, line.product.id))).map((line) => ({ group, line })))
+  const removedLines = pickedGroups.flatMap((group) => group.lines.filter((line) => removed.has(lineKey(group.batch.id, line.product.id, line.marketplace))).map((line) => ({ group, line })))
   const figures = shownGroups.flatMap((group) =>
-    group.lines.map((line) => ({ group, line, key: lineKey(group.batch.id, line.product.id), ...computeLine(line, values.get(lineKey(group.batch.id, line.product.id)), allowOver) }))
+    group.lines.map((line) => ({ group, line, key: lineKey(group.batch.id, line.product.id, line.marketplace), ...computeLine(line, values.get(lineKey(group.batch.id, line.product.id, line.marketplace)), allowOver) }))
   )
   const hasLineErrors = figures.some((row) => Object.keys(row.errors).length > 0)
   const packedUnits = figures.reduce((sum, row) => sum + row.units, 0)
@@ -146,9 +147,9 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
       po,
       open: true,
       left: [
-        ...figures.filter((row) => row.group.purchaseOrder.id === po.id && row.remaining > 0).map((row) => ({ sku: row.line.product.ref, units: row.remaining })),
+        ...figures.filter((row) => row.group.purchaseOrder.id === po.id && row.remaining > 0).map((row) => ({ sku: skuFor(row.line.product, row.line.marketplace), units: row.remaining })),
         // A removed SKU leaves everything it had available in the batch
-        ...removedLines.filter((item) => item.group.purchaseOrder.id === po.id && item.line.available > 0).map((item) => ({ sku: item.line.product.ref, units: item.line.available })),
+        ...removedLines.filter((item) => item.group.purchaseOrder.id === po.id && item.line.available > 0).map((item) => ({ sku: skuFor(item.line.product, item.line.marketplace), units: item.line.available })),
       ],
     }))
     .filter((item) => item.open && item.left.length > 0)
@@ -170,7 +171,7 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
   /** The units as first drafted, for a list being converted or already final (a final list never converted has none). */
   const draftedUnits = useMemo(() => {
     if (!existing || (existing.kind === 'FINAL' && existing.lines.every((line) => line.tentativeUnits === null))) return undefined
-    return new Map(existing.lines.map((line) => [lineKey(line.batchId, line.product.id), line.tentativeUnits ?? line.units]))
+    return new Map(existing.lines.map((line) => [lineKey(line.batchId, line.product.id, line.marketplace), line.tentativeUnits ?? line.units]))
   }, [existing])
 
   const save = async () => {
@@ -178,7 +179,7 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
     if (batchIds.length === 0) return setFormError('Pick at least one batch')
     if (packedUnits === 0) return setFormError('Pack at least one unit')
     if (hasLineErrors) return setFormError('Fix the highlighted lines first')
-    const lines = figures.map((row) => toLineBody(row.group.batch.id, row.line.product.id, row, values.get(row.key)))
+    const lines = figures.map((row) => toLineBody(row.group.batch.id, row.line.product.id, row.line.marketplace, row, values.get(row.key)))
     const body: PackagingListBody = {
       batchIds,
       lines,
@@ -199,7 +200,7 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
       const byLine = new Map<string, string>()
       for (const issue of serverIssues(error)) {
         const match = /^lines\.(\d+)\./.exec(issue.field)
-        if (match && lines[Number(match[1])]) byLine.set(lineKey(lines[Number(match[1])].batchId, lines[Number(match[1])].productId), issue.message)
+        if (match && lines[Number(match[1])]) byLine.set(lineKey(lines[Number(match[1])].batchId, lines[Number(match[1])].productId, lines[Number(match[1])].marketplace), issue.message)
       }
       setServerErrors(byLine)
       failure(error, converting ? 'Could not convert the packaging list' : 'Could not save the packaging list')
@@ -313,7 +314,7 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
                 {!readOnly && removedLines.length > 0 && (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-secondary-50 px-3 py-2 text-sm text-text-secondary">
                     <span>
-                      Removed from this list (still available in the batch): {removedLines.map((item) => item.line.product.ref).join(', ')}
+                      Removed from this list (still available in the batch): {removedLines.map((item) => skuFor(item.line.product, item.line.marketplace)).join(', ')}
                     </span>
                     <button type="button" onClick={() => setRemoved(new Set())} className="font-medium text-text-primary underline-offset-2 hover:underline">
                       Restore

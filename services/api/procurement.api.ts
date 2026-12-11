@@ -356,7 +356,7 @@ export interface PoBatch {
 
 export interface AddBatchBody {
   productionDate?: string
-  lines: Array<{ productId: number; units: number }>
+  lines: Array<{ productId: number; marketplace: string | null; units: number }>
 }
 
 export interface PurchaseOrderDetail {
@@ -403,7 +403,7 @@ export interface PurchaseOrderDetail {
   lines: PoLine[]
   batches: PoBatch[]
   /** SKUs of the approved PO that no batch holds yet (what a short packaging list left): the most a new batch may take. */
-  unbatched: Array<{ product: PoProduct; units: number }>
+  unbatched: Array<{ product: PoProduct; marketplace: string | null; units: number }>
   samples: PoSample[]
   sampleTotals: { units: number; chargeableAmount: number }
   /** `amount` is the lines plus the samples that ride with the PO; `linesAmount` is the lines alone. */
@@ -664,6 +664,8 @@ export interface PackagingLineDetail {
   batchId: number
   batchNo: string
   batchProductionDate: string | null
+  /** The marketplace SKU packed (CA, US, MX); null is the product's main SKU. */
+  marketplace: string | null
   product: PoProduct
   /** Units of this SKU in the batch. */
   poQty: number
@@ -735,7 +737,7 @@ export interface PackableBatchLines {
   /** `price` is the PO's total (units x rate) in its currency; null when no rate has been entered yet. */
   purchaseOrder: { id: number; poNo: string; currency: PoCurrency; destination: PoDestination; supplier: { id: number; name: string }; price: number | null }
   /** Every SKU of the batch: its units, taken by other lists, and left for this list. */
-  lines: Array<{ product: PoProduct; poQty: number; allocated: number; available: number }>
+  lines: Array<{ product: PoProduct; marketplace: string | null; poQty: number; allocated: number; available: number }>
 }
 
 /** A packaging list carrying a PO's units, as the invoice screens show it (units of this PO only). */
@@ -753,6 +755,7 @@ export interface PoPackagingListSummary {
 export interface PackagingLineBody {
   batchId: number
   productId: number
+  marketplace: string | null
   units: number
   cartons: number
   /** Outer carton L x W x H in `cartonUnit`; CBM is cartons x this volume. */
