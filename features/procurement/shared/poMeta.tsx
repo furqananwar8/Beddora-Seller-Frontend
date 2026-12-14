@@ -53,7 +53,7 @@ export const PoStatusBadge: React.FC<{ status: PoStatus }> = ({ status }) => <St
 
 export const PaymentBadge: React.FC<{ payment: PoPayment; withPercent?: boolean }> = ({ payment, withPercent }) => (
   <span className="inline-flex flex-col items-center gap-0.5">
-    <StatusBadge label={PAYMENT_META[payment.status].label} tone={PAYMENT_META[payment.status].tone} />
+    {payment.status ? <StatusBadge label={PAYMENT_META[payment.status].label} tone={PAYMENT_META[payment.status].tone} /> : <span className="text-text-muted">-</span>}
     {withPercent && payment.status === 'PARTIALLY_PAID' && (
       <span className="text-xs text-text-muted">{payment.paidPercent >= 100 ? 'Paid in full · awaiting confirmation' : `${payment.paidPercent}% paid`}</span>
     )}

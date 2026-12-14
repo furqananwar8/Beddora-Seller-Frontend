@@ -205,7 +205,8 @@ export interface EtdAlert {
 }
 
 export interface PoPayment {
-  status: PaymentState
+  /** From the PO's own payment requests only; null when it has none. */
+  status: PaymentState | null
   paidPercent: number
   requestCount: number
   /** Sum of the counted requests, and what has been paid on them. */
