@@ -89,7 +89,7 @@ export function SessionDetailScreen({ sessionId }: { sessionId: number }) {
       <Card>
         <CardContent className="grid grid-cols-2 gap-4 p-4 md:grid-cols-3 xl:grid-cols-6">
           {[
-            ['Source', receipt ? 'Inbound receiving' : session.scenario === 'FBM_ORDER' ? 'Shipping order' : 'Shipment'],
+            ['Source', receipt ? 'Inbound receiving' : session.scenario === 'FBM_ORDER' || session.scenario === 'MANUAL_ORDER' ? 'Shipping order' : 'Shipment'],
             ['Channel', channelName(session.channel)],
             ['Started', when(session.startedAt)],
             ['Ended', when(session.endedAt)],
