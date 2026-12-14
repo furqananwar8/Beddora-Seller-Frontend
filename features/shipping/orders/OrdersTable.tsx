@@ -212,9 +212,20 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
   if (isError) return <p className="p-8 text-center text-sm text-danger-600">Could not load the orders.</p>
   if (rows.length === 0) return <p className="p-8 text-center text-sm text-text-muted">{filtered ? 'No order matches these filters.' : 'No orders yet.'}</p>
 
+  const scanItemOf = (row: ChannelOrderListItem): RowActionItem | null => {
+    if (!onScanItems) return null
+    const lockedBy = scanLockedBy?.(row) ?? null
+    return {
+      key: 'scan',
+      label: lockedBy ? `Locked by ${lockedBy}` : 'Scan items',
+      onSelect: () => onScanItems(row),
+      ...(lockedBy ? { disabled: true, disabledReason: 'Available once they end the session' } : {}),
+    }
+  }
+
   /** What can be done with the order, by its state; Get details is always there. */
   const actionsOf = (row: ChannelOrderListItem): RowActionItem[] => {
-    // a shipment created by hand has no channel order: its details are the booking, and there is nothing to book, invoice or scan
+    // a shipment created by hand has no channel order: its details are the booking, and there is nothing to book or invoice
     if (row.origin === 'MANUAL') {
       // saved unfinished: nothing is booked, so it can only be finished or thrown away
       if (row.fulfillment === 'DRAFT') {
@@ -227,6 +238,8 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
       }
       const manual: RowActionItem[] = [{ key: 'booking', label: 'View booking', onSelect: () => row.bookingId !== null && router.push(bookingHref(row.bookingId)) }]
       manual.push({ key: 'label', label: 'Get label', onSelect: () => row.booking && onPrintLabel(row.booking.id), disabled: !row.booking, disabledReason: 'No label for this shipment' })
+      const scanItem = scanItemOf(row)
+      if (scanItem) manual.push(scanItem)
       return manual
     }
     const items: RowActionItem[] = [{ key: 'details', label: 'Get details', onSelect: () => onOpen(row) }]
@@ -258,15 +271,8 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
         items.push({ key: 'retry', label: 'Retry mark shipped', onSelect: () => onRetrySync(id), disabled: retrying === id, disabledReason: 'Retrying…' })
       }
     }
-    if (onScanItems) {
-      const lockedBy = scanLockedBy?.(row) ?? null
-      items.push({
-        key: 'scan',
-        label: lockedBy ? `Locked by ${lockedBy}` : 'Scan items',
-        onSelect: () => onScanItems(row),
-        ...(lockedBy ? { disabled: true, disabledReason: 'Available once they end the session' } : {}),
-      })
-    }
+    const scanItem = scanItemOf(row)
+    if (scanItem) items.push(scanItem)
     return items
   }
 

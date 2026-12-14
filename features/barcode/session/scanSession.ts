@@ -13,7 +13,7 @@ export interface ScanTarget {
 /** The pool a shipment's channel takes stock from, as the team calls it. */
 export const poolName = (channel: string | null | undefined) => (channel === 'WALMART_WFS' ? 'WFS' : 'FBA')
 
-export const SOURCE_LABEL: Record<ScanScenario, string> = { FBA_WFS: 'Shipment', FBM_ORDER: 'Order', CONTAINER: 'Receiving' }
+export const SOURCE_LABEL: Record<ScanScenario, string> = { FBA_WFS: 'Shipment', FBM_ORDER: 'Order', MANUAL_ORDER: 'Order', CONTAINER: 'Receiving' }
 
 export const CHANNEL_LABEL: Record<string, string> = {
   AMAZON_FBA: 'Amazon FBA',
