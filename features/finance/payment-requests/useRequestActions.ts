@@ -19,9 +19,9 @@ export function useRequestActions() {
   const [deleteMutation, deleteState] = useDeletePaymentRequestMutation()
 
   const approve = useCallback(
-    async (id: number, note?: string) => {
+    async (id: number, note?: string, mentions?: number[]) => {
       try {
-        await approveMutation({ id, note: note?.trim() || undefined }).unwrap()
+        await approveMutation({ id, note: note?.trim() || undefined, mentions }).unwrap()
         success(`${formatRequestNo(id)} approved`)
         return true
       } catch (error) {
@@ -33,9 +33,9 @@ export function useRequestActions() {
   )
 
   const reject = useCallback(
-    async (id: number, reason: string, afterApproval = false) => {
+    async (id: number, reason: string, afterApproval = false, mentions?: number[]) => {
       try {
-        await rejectMutation({ id, reason, afterApproval }).unwrap()
+        await rejectMutation({ id, reason, afterApproval, mentions }).unwrap()
         success(afterApproval ? `${formatRequestNo(id)} rejected and sent back to its requester` : `${formatRequestNo(id)} rejected`)
         return true
       } catch (error) {

@@ -1,9 +1,10 @@
 'use client'
 
+import { MentionTextarea } from '@/components/mention-textarea/MentionTextarea'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { skipToken } from '@reduxjs/toolkit/query'
 import { Button } from '@/design-system/buttons'
-import { Input, Select, Textarea } from '@/design-system/inputs'
+import { Input, Select } from '@/design-system/inputs'
 import { Spinner } from '@/design-system/loaders'
 import { Modal } from '@/design-system/modals'
 import { SearchableSelect } from '@/components/searchable-select/SearchableSelect'
@@ -556,7 +557,7 @@ export function ManualReturnModal({ onClose }: Props) {
             </div>
           )}
 
-          <Textarea label={`Remarks (optional) · applied to every product above`} rows={3} value={remarks} onChange={(event) => setRemarks(event.target.value)} maxLength={1000} />
+          <MentionTextarea scope="manual-return" label={`Remarks (optional) · applied to every product above`} rows={3} value={remarks} onChange={setRemarks} maxLength={1000} />
 
           <div>
             <div className="mb-1 text-sm font-medium text-text-primary">

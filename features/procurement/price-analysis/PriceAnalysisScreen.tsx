@@ -264,10 +264,10 @@ export const PriceAnalysisScreen: React.FC<{ productId: number }> = ({ productId
     }
   }
 
-  const confirmReject = async (reason: string) => {
+  const confirmReject = async (reason: string, mentions?: number[]) => {
     if (!rejecting) return false
     try {
-      const saved = await reject({ productId: variantId, supplierName: rejecting.supplierName.trim(), packagingOption: rejecting.packagingOption.trim(), reason, ...(loadedAt ? { expectedUpdatedAt: loadedAt } : {}) }).unwrap()
+      const saved = await reject({ productId: variantId, supplierName: rejecting.supplierName.trim(), packagingOption: rejecting.packagingOption.trim(), reason, mentions, ...(loadedAt ? { expectedUpdatedAt: loadedAt } : {}) }).unwrap()
       adopt(saved)
       success(`${quoteName(rejecting.supplierName, rejecting.packagingOption)} rejected`)
       setRejecting(null)
@@ -580,6 +580,7 @@ export const PriceAnalysisScreen: React.FC<{ productId: number }> = ({ productId
             : undefined
         }
         confirmLabel="Reject"
+        mentionScope="price-analysis"
         placeholder="Why is this quote rejected?"
         maxLength={500}
         submitting={rejectingBusy}

@@ -304,12 +304,13 @@ export const PoListScreen: React.FC = () => {
         description={`Approving ${approving?.poNo ?? 'this PO'} (${approving?.supplier.name ?? ''}) moves it to In production and locks every field once the last approval is in. Your remarks are required and are shown on the PO.`}
         confirmLabel="Approve & lock"
         fieldLabel="Remarks"
+        mentionScope="purchase-order"
         placeholder="e.g. Rates checked against the supplier quote"
         minLength={3}
         submitting={decisions.busy?.action === 'approve'}
-        onConfirm={async (remarks) => {
+        onConfirm={async (remarks, mentions) => {
           if (!approving) return false
-          const done = await decisions.approve(approving, remarks)
+          const done = await decisions.approve(approving, remarks, mentions)
           if (done) setApproving(null)
           return done
         }}
@@ -321,10 +322,11 @@ export const PoListScreen: React.FC = () => {
         title={`Reject ${rejecting?.poNo ?? 'PO'}?`}
         description="It goes back to draft. The person who raised it is notified with your reason, and it can only be approved after they submit it again."
         confirmLabel="Reject PO"
+        mentionScope="purchase-order"
         placeholder="e.g. Production date conflicts with Q4 schedule"
         minLength={3}
         submitting={decisions.busy?.action === 'reject'}
-        onConfirm={(reason) => (rejecting ? decisions.reject(rejecting, reason) : Promise.resolve(false))}
+        onConfirm={(reason, mentions) => (rejecting ? decisions.reject(rejecting, reason, mentions) : Promise.resolve(false))}
         onClose={() => setRejecting(null)}
       />
 

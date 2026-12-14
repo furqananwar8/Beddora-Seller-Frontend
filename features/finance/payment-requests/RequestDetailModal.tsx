@@ -6,7 +6,8 @@ import Link from 'next/link'
 import { Button } from '@/design-system/buttons'
 import { toProperName } from '@/utils/format'
 import { Modal } from '@/design-system/modals'
-import { Textarea } from '@/design-system/inputs'
+import { MentionTextarea } from '@/components/mention-textarea/MentionTextarea'
+import { MentionText, useMentionInput } from '@/components/mention-textarea/mentions'
 import { Spinner } from '@/design-system/loaders'
 import { StatusBadge } from '@/components/status-badge/StatusBadge'
 import { PaymentRequestDetail, useGetPaymentRequestQuery } from '@/services/api/finance.api'
@@ -83,14 +84,14 @@ const Summary: React.FC<{ detail: PaymentRequestDetail }> = ({ detail }) => (
           {line.costCenter?.name ?? '-'} · {formatCurrencyAmount(detail.currency, line.amount)}
           {line.gstRate != null && <span className="font-normal text-text-muted"> · GST {line.gstRate}%</span>}
           {line.percentOfPo != null && <span className="font-normal text-text-muted"> · {percentOfPoText(line.percentOfPo)}</span>}
-          {line.note && <span className="block font-normal text-text-muted">{line.note}</span>}
+          {line.note && <span className="block font-normal text-text-muted"><MentionText text={line.note} /></span>}
         </Row>
       ))
     ) : (
       <Row label="Expense">
         {detail.expenseType.name}
         {detail.lines[0]?.percentOfPo != null && <span className="font-normal text-text-muted"> · {percentOfPoText(detail.lines[0].percentOfPo)}</span>}
-        {detail.lines[0]?.note && <span className="block font-normal text-text-muted">{detail.lines[0].note}</span>}
+        {detail.lines[0]?.note && <span className="block font-normal text-text-muted"><MentionText text={detail.lines[0].note} /></span>}
       </Row>
     )}
     {detail.gstType !== 'NOT_APPLICABLE' && (
@@ -128,7 +129,7 @@ const Summary: React.FC<{ detail: PaymentRequestDetail }> = ({ detail }) => (
         </Row>
       </>
     )}
-    <Row label="Remarks">{detail.remarks || '-'}</Row>
+    <Row label="Remarks">{detail.remarks ? <MentionText text={detail.remarks} /> : '-'}</Row>
     <Row label="Documents">
       <DocumentChips documents={detail.documents} />
     </Row>
@@ -151,7 +152,7 @@ interface DetailBodyProps {
 
 const DetailBody: React.FC<DetailBodyProps> = ({ detail, onClose }) => {
   const actions = useRequestActions()
-  const [note, setNote] = useState('')
+  const note = useMentionInput()
   const [rejecting, setRejecting] = useState(false)
   const [rejectingApproved, setRejectingApproved] = useState(false)
   const [changingExpense, setChangingExpense] = useState(false)
@@ -169,7 +170,11 @@ const DetailBody: React.FC<DetailBodyProps> = ({ detail, onClose }) => {
       {detail.status === 'REJECTED' && (
         <div className="mb-4 rounded-lg border border-danger-200 bg-danger-50 p-3 text-sm text-danger-700">
           <p className="font-semibold">Rejected{detail.decidedBy?.name ? ` by ${detail.decidedBy.name}` : ''}</p>
-          {rejectedReason && <p className="mt-1 break-words">{rejectedReason}</p>}
+          {rejectedReason && (
+            <p className="mt-1 break-words">
+              <MentionText text={rejectedReason} />
+            </p>
+          )}
           <p className="mt-1 text-xs">Update your request and resubmit.</p>
         </div>
       )}
@@ -230,7 +235,7 @@ const DetailBody: React.FC<DetailBodyProps> = ({ detail, onClose }) => {
       {can.decide && (
         <section className="mt-4 rounded-xl border border-border p-4">
           <h3 className="mb-2 text-sm font-semibold text-text-primary">Your decision</h3>
-          <Textarea rows={2} className="rounded-lg" placeholder="Optional note for the requester" value={note} onChange={(e) => setNote(e.target.value)} />
+          <MentionTextarea scope="payment-request" rows={2} className="rounded-lg" placeholder="Optional note for the requester. Type @ to mention someone." {...note.bind} />
           <div className="mt-3 flex flex-wrap justify-end gap-2">
             <Button size="sm" variant="danger" disabled={actions.busy} onClick={() => setRejecting(true)}>
               Reject
@@ -239,7 +244,7 @@ const DetailBody: React.FC<DetailBodyProps> = ({ detail, onClose }) => {
               size="sm"
               isLoading={actions.busy}
               onClick={async () => {
-                if (await actions.approve(detail.id, note)) onClose()
+                if (await actions.approve(detail.id, note.value, note.ids)) onClose()
               }}
             >
               Approve
@@ -261,8 +266,8 @@ const DetailBody: React.FC<DetailBodyProps> = ({ detail, onClose }) => {
         afterApproval
         requestId={rejectingApproved ? detail.id : null}
         submitting={actions.rejecting}
-        onConfirm={async (id, reason, afterApproval) => {
-          const done = await actions.reject(id, reason, afterApproval)
+        onConfirm={async (id, reason, afterApproval, mentionIds) => {
+          const done = await actions.reject(id, reason, afterApproval, mentionIds)
           if (done) onClose()
           return done
         }}

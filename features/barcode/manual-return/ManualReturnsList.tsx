@@ -1,5 +1,6 @@
 'use client'
 
+import { MentionText } from '@/components/mention-textarea/mentions'
 import { useState } from 'react'
 import { Spinner } from '@/design-system/loaders'
 import { Button } from '@/design-system/buttons'
@@ -100,7 +101,7 @@ export function ManualReturnsList({ onAdd }: { onAdd?: () => void }) {
                       {entry.remarks || entry.metadata.length ? (
                         <Tooltip content={entry.metadata.map((detail) => `${detail.name}: ${detail.value}`).join('\n') || entry.remarks || ''} multiline>
                           <span className="block truncate">
-                            {entry.remarks ?? '—'}
+                            {entry.remarks ? <MentionText text={entry.remarks} /> : '—'}
                             {entry.metadata.length > 0 && <span className="text-text-muted"> · {entry.metadata.length} detail{entry.metadata.length === 1 ? '' : 's'}</span>}
                           </span>
                         </Tooltip>

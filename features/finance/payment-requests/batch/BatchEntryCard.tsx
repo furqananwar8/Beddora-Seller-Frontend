@@ -1,11 +1,12 @@
 'use client'
 
+import { MentionField } from '@/components/mention-textarea/MentionField'
 import React from 'react'
 import { Controller, useFieldArray, useWatch, type UseFormReturn } from 'react-hook-form'
 import { SegmentedToggle } from '@/components/segmented-toggle/SegmentedToggle'
 import { SingleDatePicker } from '@/components/single-date-picker/SingleDatePicker'
 import { Button } from '@/design-system/buttons'
-import { Input, Select, Textarea } from '@/design-system/inputs'
+import { Input, Select } from '@/design-system/inputs'
 import type { CostCenterOption, GstType, Marketplace, PartnerOption, ReferenceType } from '@/services/api/finance.api'
 import { CostCenterField } from '../../shared/CostCenterSelect'
 import { FormField } from '../../shared/FormField'
@@ -241,7 +242,7 @@ export const BatchEntryCard: React.FC<BatchEntryCardProps> = ({ form, index, par
       />
 
       <FormField label="Remarks" htmlFor={`${prefix}.remarks`} className="mt-4" error={errors?.remarks?.message}>
-        <Textarea id={`${prefix}.remarks`} rows={1} className="rounded-lg" {...register(`${prefix}.remarks`)} />
+        <MentionField control={control} name={`${prefix}.remarks`} scope="payment-request" id={`${prefix}.remarks`} rows={1} className="rounded-lg" />
       </FormField>
     </div>
   )

@@ -286,10 +286,11 @@ export const PurchaseInvoicesScreen: React.FC = () => {
         title={`Reject ${rejecting?.invoiceRef ?? 'invoice'}?`}
         description="Whoever raised it is notified with your reason; they can update it and send it for approval again."
         confirmLabel="Reject invoice"
+        mentionScope="purchase-invoice"
         placeholder="e.g. Amount does not match the supplier's invoice"
         minLength={3}
         submitting={actions.busy?.action === 'reject'}
-        onConfirm={(reason) => (rejecting ? actions.reject(rejecting, reason) : Promise.resolve(false))}
+        onConfirm={(reason, mentions) => (rejecting ? actions.reject(rejecting, reason, mentions) : Promise.resolve(false))}
         onClose={() => setRejecting(null)}
       />
     </Container>

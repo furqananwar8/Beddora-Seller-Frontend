@@ -58,9 +58,9 @@ export function usePoActions() {
   }
 
   return {
-    approve: (po: PoRef, remarks: string) => run(po, 'approve', () => approveMutation({ id: po.id, remarks }).unwrap()),
-    reject: (po: PoRef, reason: string) => run(po, 'reject', () => rejectMutation({ id: po.id, reason }).unwrap()),
-    rejectApproved: (po: PoRef, reason: string) => run(po, 'rejectApproved', () => rejectApprovedMutation({ id: po.id, reason }).unwrap()),
+    approve: (po: PoRef, remarks: string, mentions?: number[]) => run(po, 'approve', () => approveMutation({ id: po.id, remarks, mentions }).unwrap()),
+    reject: (po: PoRef, reason: string, mentions?: number[]) => run(po, 'reject', () => rejectMutation({ id: po.id, reason, mentions }).unwrap()),
+    rejectApproved: (po: PoRef, reason: string, mentions?: number[]) => run(po, 'rejectApproved', () => rejectApprovedMutation({ id: po.id, reason, mentions }).unwrap()),
     submit: (po: PoRef) => run(po, 'submit', () => submitMutation(po.id).unwrap()),
     remove: (po: PoRef) => run(po, 'delete', () => deleteMutation(po.id).unwrap()),
     unlock: (po: PoRef) => run(po, 'unlock', () => lockMutation({ id: po.id, locked: false }).unwrap()),

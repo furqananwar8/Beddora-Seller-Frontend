@@ -100,6 +100,8 @@ export interface NotificationEvent {
   placeholders: Array<{ token: string; label: string; example: string }>
   /** The sales channels this event can name people for; empty when it tells the same people about everything. */
   channels: Array<{ id: string; name: string }>
+  /** The people told are the ones @mentioned: only the in-app / email choice is editable. */
+  recipientsFixed: boolean
   /** False until an admin saves it: the event then uses the defaults written in code. */
   customised: boolean
   isActive: boolean

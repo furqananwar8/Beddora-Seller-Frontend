@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import { format } from 'date-fns'
 import type { UserRef } from '@/services/api/finance.api'
+import { MentionText } from '@/components/mention-textarea/mentions'
 import { cn } from '@/utils/cn'
 
 /** Any approval history (payment requests, purchase invoices): known types get their own wording. */
@@ -139,7 +140,7 @@ export const ApprovalTimeline: React.FC<{ events: TimelineEntry[]; status: strin
             {step.sub && (
               <div className="mt-1 space-y-1 text-xs text-text-muted">
                 {step.sub.split('\n').map((line, i) => (
-                  <p key={i} className="break-words">{line}</p>
+                  <p key={i} className="break-words"><MentionText text={line} /></p>
                 ))}
               </div>
             )}

@@ -1,5 +1,6 @@
 'use client'
 
+import { MentionTextarea } from '@/components/mention-textarea/MentionTextarea'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -69,6 +70,7 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
   const [batchIds, setBatchIds] = useState<number[]>([])
   const [values, setValues] = useState<Map<string, LineValue>>(new Map())
   const [place, setPlace] = useState<LoadingPlace>(EMPTY_PLACE)
+  const [remarks, setRemarks] = useState('')
   const [closePoIds, setClosePoIds] = useState<Set<number>>(new Set())
   /** SKU lines taken off this list (by {@link lineKey}); their units stay in the batch. */
   const [removed, setRemoved] = useState<Set<string>>(new Set())
@@ -83,6 +85,7 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
       hydrated.current = `pl:${existing.id}`
       setBatchIds(existing.batches.map((batch) => batch.id))
       setValues(new Map(existing.lines.map((line) => [lineKey(line.batchId, line.product.id), savedLine(line)])))
+      setRemarks(existing.remarks ?? '')
       setPlace({ country: existing.loadingCountry ?? '', city: existing.loadingCity ? { name: existing.loadingCity, provinceCode: existing.loadingProvince ?? '' } : null, port: existing.portOfLoading })
     } else if (fromPo && hydrated.current !== `po:${fromPo.id}`) {
       // Coming from a PO: its batches that are in production are picked
@@ -187,6 +190,7 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
       loadingCity: place.city?.name ?? null,
       loadingProvince: place.city?.provinceCode || null,
       portOfLoading: place.port,
+      remarks: remarks.trim() || null,
       ...(existing && { expectedUpdatedAt: existing.updatedAt }),
     }
     setSaving(true)
@@ -292,6 +296,17 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
           <CardContent className="grid gap-4 md:grid-cols-3">
             {/* Set while the list is tentative; a final list keeps it */}
             <LoadingPlaceFields value={place} onChange={setPlace} disabled={readOnly || existing?.kind === 'FINAL'} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Remarks</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <FormField label="Remarks (optional)" htmlFor="pl-remarks">
+              <MentionTextarea scope="packaging-list" id="pl-remarks" rows={2} maxLength={1000} disabled={readOnly} value={remarks} onChange={setRemarks} />
+            </FormField>
           </CardContent>
         </Card>
 

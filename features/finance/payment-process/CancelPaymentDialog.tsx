@@ -16,10 +16,10 @@ export const CancelPaymentDialog: React.FC<CancelPaymentDialogProps> = ({ row, o
   const feedback = useFinanceFeedback()
   const [cancel, { isLoading }] = useCancelPaymentMutation()
 
-  const submit = async (reason: string): Promise<boolean> => {
+  const submit = async (reason: string, mentions?: number[]): Promise<boolean> => {
     if (!row) return false
     try {
-      await cancel({ id: row.id, reason }).unwrap()
+      await cancel({ id: row.id, reason, mentions }).unwrap()
       feedback.success(`${formatDocNo(row.id)} cancelled`)
       onClose()
       return true
@@ -39,6 +39,7 @@ export const CancelPaymentDialog: React.FC<CancelPaymentDialogProps> = ({ row, o
           : undefined
       }
       confirmLabel="Cancel payment"
+      mentionScope="payment-process"
       placeholder="Why is this payment cancelled?"
       minLength={3}
       submitting={isLoading}

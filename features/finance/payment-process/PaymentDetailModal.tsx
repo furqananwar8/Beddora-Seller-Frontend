@@ -1,5 +1,6 @@
 'use client'
 
+import { MentionText } from '@/components/mention-textarea/mentions'
 import React from 'react'
 import { toProperName } from '@/utils/format'
 import { Modal } from '@/design-system/modals'
@@ -61,7 +62,7 @@ export const PaymentDetailModal: React.FC<PaymentDetailModalProps> = ({ docId, o
             {data.settledReason && <Item label="Settled because">{data.settledReason}</Item>}
             {data.cancelReason && (
               <Item label="Cancelled because">
-                {data.cancelReason}
+                <MentionText text={data.cancelReason} />
                 {data.cancelledBy && <span className="block text-xs font-normal text-text-muted">by {data.cancelledBy.name}</span>}
               </Item>
             )}

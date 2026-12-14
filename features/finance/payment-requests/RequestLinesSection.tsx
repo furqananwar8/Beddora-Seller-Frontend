@@ -1,9 +1,10 @@
 'use client'
 
+import { MentionField } from '@/components/mention-textarea/MentionField'
 import React, { useEffect } from 'react'
 import { Control, Controller, FieldErrors, UseFormRegister, UseFormSetValue, useFieldArray, useWatch } from 'react-hook-form'
 import { Button } from '@/design-system/buttons'
-import { Select, Textarea } from '@/design-system/inputs'
+import { Select } from '@/design-system/inputs'
 import type { CostCenterOption, GstType } from '@/services/api/finance.api'
 import { AmountInput } from '../shared/AmountInput'
 import { CostCenterField } from '../shared/CostCenterSelect'
@@ -234,7 +235,7 @@ export const RequestLinesSection: React.FC<RequestLinesSectionProps> = ({
       <GstTotals currency={currency} entered={gstInputsOf({ gstType, lines }, gstRates)} type={gstType} onGstChange={typeTotalGst} />
 
       <FormField label="Remarks" htmlFor="remarks" className="mt-4" error={errors.remarks?.message}>
-        <Textarea id="remarks" rows={2} className="rounded-lg" placeholder="Ocean freight Shanghai to Vancouver, Sep batch." {...register('remarks')} />
+        <MentionField control={control} name="remarks" scope="payment-request" id="remarks" rows={2} className="rounded-lg" placeholder="Ocean freight Shanghai to Vancouver, Sep batch. Type @ to mention someone." />
       </FormField>
     </Section>
   )

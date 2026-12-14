@@ -4,7 +4,8 @@ import React, { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/utils/cn'
 import { ApprovalStepper } from '@/components/approval-stepper/ApprovalStepper'
-import { fieldClass } from '@/components/form-field/FormField'
+import { MentionTextarea } from '@/components/mention-textarea/MentionTextarea'
+import { MentionText, useMentionInput } from '@/components/mention-textarea/mentions'
 import { Button } from '@/design-system/buttons'
 import type { PoEvent, PurchaseOrderDetail } from '@/services/api/procurement.api'
 import { formatCalendarDay } from '@/utils/format'
@@ -13,32 +14,32 @@ interface ApprovalPanelProps {
   po: PurchaseOrderDetail
   busy: 'approve' | 'reject' | null
   /** Approving needs the approver's remarks, at every step of the chain. */
-  onApprove: (remarks: string) => void
-  onReject: (reason: string) => void
+  onApprove: (remarks: string, mentions: number[]) => void
+  onReject: (reason: string, mentions: number[]) => void
 }
 
 /** Shown while pending approval: approvers decide here, everyone else sees that it is waiting. */
 export const ApprovalPanel: React.FC<ApprovalPanelProps> = ({ po, busy, onApprove, onReject }) => {
-  const [reason, setReason] = useState('')
+  const remarks = useMentionInput()
   const [error, setError] = useState<string | null>(null)
 
   const reject = () => {
-    if (reason.trim().length < 3) return setError('Remarks are required to reject')
+    if (remarks.value.trim().length < 3) return setError('Remarks are required to reject')
     setError(null)
-    onReject(reason.trim())
+    onReject(remarks.value.trim(), remarks.ids)
   }
 
   const approve = () => {
-    if (reason.trim().length < 3) return setError('Remarks are required to approve')
+    if (remarks.value.trim().length < 3) return setError('Remarks are required to approve')
     setError(null)
-    onApprove(reason.trim())
+    onApprove(remarks.value.trim(), remarks.ids)
   }
 
   return (
     <section aria-labelledby="approval-title" className="rounded-lg border border-warning-200 bg-warning-50/70 p-4 sm:p-5">
       {po.rejectionReason && (
         <p role="alert" className="mb-3 rounded-md border border-danger-200 bg-danger-50 px-3 py-2 text-sm text-danger-700">
-          <strong>Rejected by {po.decidedBy?.name ?? 'an approver'}:</strong> “{po.rejectionReason}”. Update the PO and save to send it for approval again.
+          <strong>Rejected by {po.decidedBy?.name ?? 'an approver'}:</strong> “<MentionText text={po.rejectionReason} />”. Update the PO and save to send it for approval again.
         </p>
       )}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -54,15 +55,15 @@ export const ApprovalPanel: React.FC<ApprovalPanelProps> = ({ po, busy, onApprov
               <label htmlFor="reject-reason" className="ds-input-label">
                 Remarks (required to approve or reject)
               </label>
-              <input
+              <MentionTextarea
+                scope="purchase-order"
                 id="reject-reason"
-                value={reason}
+                rows={2}
                 maxLength={500}
-                onChange={(event) => setReason(event.target.value)}
-                placeholder="e.g. Rates checked against the supplier quote"
-                className={fieldClass(error ?? undefined)}
+                placeholder="e.g. Rates checked against the supplier quote. Type @ to mention someone."
+                error={error ?? undefined}
+                {...remarks.bind}
               />
-              {error && <p className="mt-1 text-xs text-danger-600">{error}</p>}
             </div>
           )}
         </div>
@@ -124,7 +125,7 @@ export const ApprovalRemarks: React.FC<{ approval: PurchaseOrderDetail['approval
             {rejected ? 'Rejected' : `Approved by ${approved} of ${people.length}`}
             {!rejected && approved === people.length && <span className="rounded bg-success-50 px-1.5 text-[10px] font-semibold text-success-700">Fully approved</span>}
           </span>
-          <span className="block truncate text-sm text-text-muted">Latest · {latest.name}: “{latest.note}”</span>
+          <span className="block truncate text-sm text-text-muted">Latest · {latest.name}: “<MentionText text={latest.note} />”</span>
           <span className="mt-1 flex gap-1" aria-hidden>
             {people.map((person) => (
               <i key={`${person.step}-${person.userId}`} className={cn('h-1 w-7', person.status === 'APPROVED' ? 'bg-success-600' : person.status === 'REJECTED' ? 'bg-danger-500' : 'bg-border')} />
@@ -145,7 +146,7 @@ export const ApprovalRemarks: React.FC<{ approval: PurchaseOrderDetail['approval
                 </div>
               </div>
               <p className={cn('text-text-secondary', person.status === 'REJECTED' && 'text-danger-700')}>
-                {person.note}
+                <MentionText text={person.note} />
               </p>
             </li>
           ))}
@@ -179,7 +180,7 @@ export const RejectionHistory: React.FC<{ rejections: ReturnType<typeof rejectio
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold text-text-primary">{rejections.length === 1 ? 'Rejected' : `Rejected ${rejections.length} times`}</span>
-          <span className="block truncate text-sm text-text-muted">Latest · {latest.by?.name ?? 'An approver'}: “{latest.reason}”</span>
+          <span className="block truncate text-sm text-text-muted">Latest · {latest.by?.name ?? 'An approver'}: “<MentionText text={latest.reason} />”</span>
         </span>
         <ChevronDown className={cn('h-4 w-4 shrink-0 text-text-muted transition-transform', open && 'rotate-180')} aria-hidden />
       </button>
@@ -195,7 +196,7 @@ export const RejectionHistory: React.FC<{ rejections: ReturnType<typeof rejectio
                 </div>
               </div>
               <p className="text-danger-700">
-                {rejection.reason}
+                <MentionText text={rejection.reason} />
               </p>
             </li>
           ))}

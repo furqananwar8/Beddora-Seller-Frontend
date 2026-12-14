@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useForm } from 'react-hook-form'
+import { MentionText } from '@/components/mention-textarea/mentions'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ConfirmDialog } from '@/components/confirm-dialog/ConfirmDialog'
 import { ReasonDialog } from '@/components/reason-dialog/ReasonDialog'
@@ -213,8 +214,8 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
           <ApprovalPanel
             po={po}
             busy={decisions.busy?.action === 'approve' || decisions.busy?.action === 'reject' ? decisions.busy.action : null}
-            onApprove={(remarks) => void decisions.approve(po, remarks)}
-            onReject={(reason) => void decisions.reject(po, reason)}
+            onApprove={(remarks, mentions) => void decisions.approve(po, remarks, mentions)}
+            onReject={(reason, mentions) => void decisions.reject(po, reason, mentions)}
           />
         )}
         {po && isApprovedPo(po) && <ApprovalRemarks approval={po.approval} />}
@@ -226,7 +227,7 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
             </>
           ) : (
             <p role="status" className="rounded-lg border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">
-              <strong>Rejected by {po.decidedBy?.name ?? 'an approver'}:</strong> “{po.rejectionReason}”. It is back in draft: update it and submit it for approval again.
+              <strong>Rejected by {po.decidedBy?.name ?? 'an approver'}:</strong> “<MentionText text={po.rejectionReason} />”. It is back in draft: update it and submit it for approval again.
             </p>
           )
         )}
@@ -347,11 +348,12 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
           title={`Reject ${po.poNo}?`}
           description="It is already approved. Rejecting sends it back to draft and it must be submitted and approved again. This is refused once its container has been delivered to the warehouse."
           confirmLabel="Reject PO"
+          mentionScope="purchase-order"
           placeholder="e.g. Supplier cancelled the order"
           minLength={3}
           submitting={decisions.busy?.action === 'rejectApproved'}
-          onConfirm={async (reason) => {
-            const done = await decisions.rejectApproved(po, reason)
+          onConfirm={async (reason, mentions) => {
+            const done = await decisions.rejectApproved(po, reason, mentions)
             if (done) setRejectingApproved(false)
             return done
           }}

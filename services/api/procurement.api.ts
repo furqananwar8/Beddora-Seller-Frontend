@@ -700,6 +700,7 @@ export interface PackagingListDetail {
   loadingCity: string | null
   loadingProvince: string | null
   portOfLoading: string | null
+  remarks: string | null
   createdBy: { id: number; name: string | null }
   createdAt: string
   updatedAt: string
@@ -777,6 +778,7 @@ export interface PackagingListBody {
   loadingCity?: string | null
   loadingProvince?: string | null
   portOfLoading?: string | null
+  remarks?: string | null
   expectedUpdatedAt?: string
 }
 
@@ -1594,8 +1596,8 @@ export const procurementApi = baseApi.injectEndpoints({
       invalidatesTags: ['ProcurementPurchaseOrders'],
     }),
     /** Remarks are required for every approval, whichever step of the chain it is. */
-    approvePurchaseOrder: b.mutation<PurchaseOrderDetail, { id: number; remarks: string }>({
-      query: ({ id, remarks }) => ({ url: `/procurement/purchase-orders/${id}/approve`, method: 'POST', body: { remarks } }),
+    approvePurchaseOrder: b.mutation<PurchaseOrderDetail, { id: number; remarks: string; mentions?: number[] }>({
+      query: ({ id, remarks, mentions }) => ({ url: `/procurement/purchase-orders/${id}/approve`, method: 'POST', body: { remarks, mentions } }),
       transformResponse: unwrap,
       invalidatesTags: ['ProcurementPurchaseOrders'],
     }),
@@ -1631,14 +1633,14 @@ export const procurementApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       invalidatesTags: ['ProcurementPurchaseOrders'],
     }),
-    rejectPurchaseOrder: b.mutation<PurchaseOrderDetail, { id: number; reason: string }>({
-      query: ({ id, reason }) => ({ url: `/procurement/purchase-orders/${id}/reject`, method: 'POST', body: { reason } }),
+    rejectPurchaseOrder: b.mutation<PurchaseOrderDetail, { id: number; reason: string; mentions?: number[] }>({
+      query: ({ id, reason, mentions }) => ({ url: `/procurement/purchase-orders/${id}/reject`, method: 'POST', body: { reason, mentions } }),
       transformResponse: unwrap,
       invalidatesTags: ['ProcurementPurchaseOrders'],
     }),
     /** Rejects an already approved PO (people named on the PO approval rule only; refused once its container is delivered). */
-    rejectApprovedPurchaseOrder: b.mutation<PurchaseOrderDetail, { id: number; reason: string }>({
-      query: ({ id, reason }) => ({ url: `/procurement/purchase-orders/${id}/reject-approved`, method: 'POST', body: { reason } }),
+    rejectApprovedPurchaseOrder: b.mutation<PurchaseOrderDetail, { id: number; reason: string; mentions?: number[] }>({
+      query: ({ id, reason, mentions }) => ({ url: `/procurement/purchase-orders/${id}/reject-approved`, method: 'POST', body: { reason, mentions } }),
       transformResponse: unwrap,
       invalidatesTags: ['ProcurementPurchaseOrders'],
     }),
@@ -1698,8 +1700,8 @@ export const procurementApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       invalidatesTags: ['ProcurementPurchaseInvoices'],
     }),
-    purchaseInvoiceAction: b.mutation<PurchaseInvoiceDetail, { id: number; action: 'submit' | 'withdraw' | 'approve' | 'reject' | 'reject-approved' | 'hold'; reason?: string; note?: string }>({
-      query: ({ id, action, reason, note }) => ({ url: `/procurement/purchase-invoices/${id}/${action}`, method: 'POST', body: reason ? { reason } : note ? { note } : {} }),
+    purchaseInvoiceAction: b.mutation<PurchaseInvoiceDetail, { id: number; action: 'submit' | 'withdraw' | 'approve' | 'reject' | 'reject-approved' | 'hold'; reason?: string; note?: string; mentions?: number[] }>({
+      query: ({ id, action, reason, note, mentions }) => ({ url: `/procurement/purchase-invoices/${id}/${action}`, method: 'POST', body: { reason, note, mentions } }),
       transformResponse: unwrap,
       invalidatesTags: ['ProcurementPurchaseInvoices'],
     }),
@@ -1938,7 +1940,7 @@ export const procurementApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       invalidatesTags: ['ProcurementPriceAnalysis'],
     }),
-    rejectPriceAnalysisQuote: b.mutation<PriceAnalysisView, { productId: number; supplierName: string; packagingOption?: string; reason: string; expectedUpdatedAt?: string }>({
+    rejectPriceAnalysisQuote: b.mutation<PriceAnalysisView, { productId: number; supplierName: string; packagingOption?: string; reason: string; mentions?: number[]; expectedUpdatedAt?: string }>({
       query: ({ productId, ...body }) => ({ url: `/procurement/price-analysis/${productId}/reject`, method: 'POST', body }),
       transformResponse: unwrap,
       invalidatesTags: ['ProcurementPriceAnalysis'],
