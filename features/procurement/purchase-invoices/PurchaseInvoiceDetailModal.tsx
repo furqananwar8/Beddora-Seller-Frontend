@@ -129,7 +129,7 @@ const Contents: React.FC<{ detail: PurchaseInvoiceDetail }> = ({ detail }) => (
         {detail.lines.map((line) => (
           <tr key={line.id} className="border-b border-border/50">
             <td className="py-1.5">
-              <span className="block font-mono text-xs text-text-muted">{line.product.pid}</span>
+              <span className="block font-mono text-xs text-text-muted">{line.product.ref}</span>
               {line.product.label}
               {line.gst.rate !== null && <span className="block text-xs text-text-muted">GST {line.gst.rate}% ({formatMoney(line.gst.amount)})</span>}
             </td>
