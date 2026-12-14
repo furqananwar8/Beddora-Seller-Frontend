@@ -85,11 +85,34 @@ export interface ThreePlPlan {
   feasible: boolean
 }
 
+/** An order the 3PL shipped (Shipping > Thrive Orders); a line is mapped once its Thrive SKU is bound on the SKU Mapping screen. */
+export interface ThreePlOrder {
+  orderId: number
+  referenceNum: string | null
+  carrier: string | null
+  trackingNumber: string | null
+  processDate: string | null
+  items: Array<{ sku: string; qty: number; mapped: boolean }>
+}
+
+export interface ThreePlOrdersPage {
+  data: ThreePlOrder[]
+  totalRecords: number
+  page: number
+  limit: number
+  totalPages: number
+}
+
 export const threePlApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getThreePlStats: builder.query<ThreePlSummary, void>({
       query: () => '/threepl/stats/summary',
       transformResponse: (response: Envelope<ThreePlSummary>) => unwrap(response),
+      providesTags: ['ThreePlStats'],
+    }),
+    getThreePlOrders: builder.query<ThreePlOrdersPage, { search?: string; page: number; limit: number }>({
+      query: (params) => ({ url: '/threepl/orders', params }),
+      transformResponse: (response: Envelope<ThreePlOrdersPage>) => unwrap(response),
       providesTags: ['ThreePlStats'],
     }),
     previewThreePlSchedule: builder.mutation<ThreePlPlan, ThreePlScheduleChange>({
@@ -130,6 +153,7 @@ export const threePlApi = baseApi.injectEndpoints({
 
 export const {
   useGetThreePlStatsQuery,
+  useGetThreePlOrdersQuery,
   usePreviewThreePlScheduleMutation,
   useSaveThreePlScheduleMutation,
   useRunThreePlJobMutation,
