@@ -374,6 +374,7 @@ export default function DashboardLayout({
               { label: 'Orders', subject: 'shipping:orders', action: 'read', href: '/dashboard/shipping/orders' },
               { label: 'Custom Orders', subject: 'shipping:orders', action: 'read', href: '/dashboard/shipping/custom-orders' },
               { label: 'Stock Dispatch', subject: 'shipping:stock-dispatch', action: 'read', href: '/dashboard/shipping/stock-dispatch' },
+              { label: 'Thrive Orders', subject: 'shipping:thrive-orders', action: 'read', href: '/dashboard/shipping/thrive-orders' },
             ],
           },
           {
