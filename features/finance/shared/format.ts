@@ -15,7 +15,8 @@ export const todayInputValue = (): string => new Date().toISOString().slice(0, 1
 
 /** Reference numbers start at 10001 so they always read as five digits. Keep in step with the backend's finance reference formatter. */
 const REFERENCE_OFFSET = 10000
-export const formatRequestNo = (id: number): string => `PR#${REFERENCE_OFFSET + id}`
+/** Requests show their real id, the same as the list's first column and the backend's formatter. */
+export const formatRequestNo = (id: number): string => `Payment#${id}`
 export const formatBatchNo = (id: number): string => `BP#${REFERENCE_OFFSET + id}`
 export const formatDocNo = (id: number): string => `PP#${REFERENCE_OFFSET + id}`
 
