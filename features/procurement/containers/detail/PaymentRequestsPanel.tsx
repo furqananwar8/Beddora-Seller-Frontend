@@ -48,8 +48,8 @@ const RequestRow: React.FC<{ payment: ContainerPayment; compact?: boolean }> = (
       {payment.invoiceNo ? ` · ${payment.invoiceNo}` : ''} · {formatDay(payment.invoiceDate)}
     </p>
     <div className="flex flex-wrap items-center gap-1.5">
-      <StatusBadge label={REQUEST_STATUS_META[payment.status].label} tone={REQUEST_STATUS_META[payment.status].tone} />
-      {payment.paymentStatus && <StatusBadge label={DOC_STATUS_META[payment.paymentStatus].label} tone={DOC_STATUS_META[payment.paymentStatus].tone} />}
+      <StatusBadge label={(REQUEST_STATUS_META[payment.status] ?? { label: payment.status }).label} tone={(REQUEST_STATUS_META[payment.status] ?? { tone: 'neutral' as const }).tone} />
+      {payment.paymentStatus && <StatusBadge label={(DOC_STATUS_META[payment.paymentStatus] ?? { label: payment.paymentStatus }).label} tone={(DOC_STATUS_META[payment.paymentStatus] ?? { tone: 'neutral' as const }).tone} />}
       {!compact && payment.paidAmount > 0 && <span className="text-xs text-text-muted">paid {formatCurrencyAmount(payment.currency, payment.paidAmount)}</span>}
     </div>
   </li>

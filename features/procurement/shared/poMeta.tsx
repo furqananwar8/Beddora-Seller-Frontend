@@ -139,7 +139,7 @@ export const CONTAINER_STATUS_META: Record<ContainerStatus, { label: string; ton
 }
 
 /** Delivered to the warehouse (waiting in Inbound Receiving): nothing on the container can change. Every other status leaves its details editable. */
-export const isLockedStatus = (status: ContainerStatus): boolean => CONTAINER_STATUS_META[status].stage === 'atWarehouse'
+export const isLockedStatus = (status: ContainerStatus): boolean => containerStatusMeta(status).stage === 'atWarehouse'
 
 /** The three places "Mark as final" offers, in the order shown. */
 export const FINAL_STATUS_OPTIONS: Array<{ status: FinalContainerStatus; label: string; hint: string }> = [
@@ -150,13 +150,17 @@ export const FINAL_STATUS_OPTIONS: Array<{ status: FinalContainerStatus; label: 
 
 export const CONTAINER_STATUSES = Object.keys(CONTAINER_STATUS_META) as ContainerStatus[]
 
+/** A container's status display; a status this build doesn't know shows as plain text, not a crashed page. */
+export const containerStatusMeta = (status: string) =>
+  CONTAINER_STATUS_META[status as ContainerStatus] ?? { label: status.replace(/_/g, ' '), tone: 'neutral' as StatusTone, stage: 'shipping' as ContainerStage }
+
 /** Whether a container has left and is not delivered yet (only its ETA can change). */
 export const isShipping = (status: ContainerStatus): boolean => CONTAINER_STATUS_META[status].stage === 'shipping'
 
 /** How a container is called on screen: its shipping-line number when known, else our CID reference. */
 export const containerLabel = (container: { containerNo: string; containerNumber: string | null }): string => container.containerNumber ?? container.containerNo
 
-export const ContainerStatusBadge: React.FC<{ status: ContainerStatus }> = ({ status }) => <StatusBadge label={CONTAINER_STATUS_META[status].label} tone={CONTAINER_STATUS_META[status].tone} />
+export const ContainerStatusBadge: React.FC<{ status: ContainerStatus }> = ({ status }) => <StatusBadge label={containerStatusMeta(status).label} tone={containerStatusMeta(status).tone} />
 
 /** A placeholder container made from a packaging list's request, waiting for its number, bill of lading and dates. */
 export const NeedsDetailsBadge: React.FC = () => <StatusBadge label="NEEDS DETAILS" tone="warning" />

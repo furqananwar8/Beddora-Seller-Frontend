@@ -10,7 +10,7 @@ import { Spinner } from '@/design-system/loaders'
 import { formatCurrencyAmount } from '@/features/finance/shared/format'
 import { useGetContainerDetailQuery } from '@/services/api/procurement.api'
 import { formatCalendarDay } from '@/utils/format'
-import { CONTAINER_STATUS_META, ContainerFillBadge, ContainerStatusBadge, DESTINATION_LABEL, NeedsDetailsBadge, containerLabel, isLockedStatus } from '../shared/poMeta'
+import { ContainerFillBadge, ContainerStatusBadge, DESTINATION_LABEL, NeedsDetailsBadge, containerLabel, containerStatusMeta, isLockedStatus } from '../shared/poMeta'
 import { ContainerOverview } from './detail/ContainerOverview'
 import { Fact } from './detail/Panel'
 import { CONTAINER_ROUTES } from './routes'
@@ -44,7 +44,7 @@ export const ContainerDetailScreen: React.FC<{ containerId: number }> = ({ conta
 
   const notice =
     isLockedStatus(container.status)
-      ? `${CONTAINER_STATUS_META[container.status].label}${container.deliveredAt ? ` on ${formatCalendarDay(container.deliveredAt)}` : ''}: nothing on this container can change any more; documents can still be added.`
+      ? `${containerStatusMeta(container.status).label}${container.deliveredAt ? ` on ${formatCalendarDay(container.deliveredAt)}` : ''}: nothing on this container can change any more; documents can still be added.`
       : null
 
   return (

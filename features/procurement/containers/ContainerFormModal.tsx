@@ -27,7 +27,7 @@ import {
 } from '@/services/api/procurement.api'
 import { applyServerIssues } from '@/utils/apiErrors'
 import { cn } from '@/utils/cn'
-import { CONTAINER_STATUS_META, CONTAINER_STATUSES, DESTINATION_LABEL, DESTINATION_OPTIONS, containerLabel, isLockedStatus } from '../shared/poMeta'
+import { CONTAINER_STATUS_META, CONTAINER_STATUSES, DESTINATION_LABEL, DESTINATION_OPTIONS, containerLabel, containerStatusMeta, isLockedStatus } from '../shared/poMeta'
 
 const text = (max: number, label: string) => z.string().trim().max(max, `${label} is at most ${max} characters`)
 
@@ -207,7 +207,7 @@ export const ContainerFormModal: React.FC<ContainerFormModalProps> = ({ isOpen, 
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         {container && readOnly && (
           <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-            {CONTAINER_STATUS_META[container.status].label}: this container has reached the warehouse, so its details can no longer be changed.
+            {containerStatusMeta(container.status).label}: this container has reached the warehouse, so its details can no longer be changed.
           </p>
         )}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -218,7 +218,7 @@ export const ContainerFormModal: React.FC<ContainerFormModalProps> = ({ isOpen, 
             <div className="relative">
               <select id="ct-status" className={selectClass(errors.status?.message)} disabled={readOnly || !container?.permissions.canChangeStatus} {...register('status')}>
                 {/* Once it has shipped it cannot go back to BOOKED: shown, but disabled */}
-                {container && CONTAINER_STATUS_META[container.status].stage === 'shipping' && (
+                {container && containerStatusMeta(container.status).stage === 'shipping' && (
                   <option value="BOOKED" disabled>
                     {CONTAINER_STATUS_META.BOOKED.label}
                   </option>
