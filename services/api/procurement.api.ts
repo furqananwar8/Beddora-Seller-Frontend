@@ -699,6 +699,7 @@ export interface PackagingListDetail {
   loadingCity: string | null
   loadingProvince: string | null
   portOfLoading: string | null
+  remarks: string | null
   createdBy: { id: number; name: string | null }
   createdAt: string
   updatedAt: string
@@ -777,6 +778,7 @@ export interface PackagingListBody {
   loadingCity?: string | null
   loadingProvince?: string | null
   portOfLoading?: string | null
+  remarks?: string | null
   expectedUpdatedAt?: string
 }
 

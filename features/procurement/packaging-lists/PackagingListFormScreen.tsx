@@ -9,6 +9,7 @@ import { Container } from '@/components/layout'
 import { StatusBadge } from '@/components/status-badge/StatusBadge'
 import { Button } from '@/design-system/buttons'
 import { Card, CardContent, CardHeader, CardTitle } from '@/design-system/cards/Card'
+import { Textarea } from '@/design-system/inputs'
 import { Spinner } from '@/design-system/loaders'
 import { useApiFeedback } from '@/hooks/useApiFeedback'
 import { useAppAbility } from '@/hooks/useAppAbility'
@@ -70,6 +71,7 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
   const [batchIds, setBatchIds] = useState<number[]>([])
   const [values, setValues] = useState<Map<string, LineValue>>(new Map())
   const [place, setPlace] = useState<LoadingPlace>(EMPTY_PLACE)
+  const [remarks, setRemarks] = useState('')
   const [closePoIds, setClosePoIds] = useState<Set<number>>(new Set())
   /** SKU lines taken off this list (by {@link lineKey}); their units stay in the batch. */
   const [removed, setRemoved] = useState<Set<string>>(new Set())
@@ -85,6 +87,7 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
       setBatchIds(existing.batches.map((batch) => batch.id))
       setValues(new Map(existing.lines.map((line) => [lineKey(line.batchId, line.product.id, line.marketplace), savedLine(line)])))
       setPlace({ country: existing.loadingCountry ?? '', city: existing.loadingCity ? { name: existing.loadingCity, provinceCode: existing.loadingProvince ?? '' } : null, port: existing.portOfLoading })
+      setRemarks(existing.remarks ?? '')
     } else if (fromPo && hydrated.current !== `po:${fromPo.id}`) {
       // Coming from a PO: its batches that are in production are picked
       hydrated.current = `po:${fromPo.id}`
@@ -188,6 +191,7 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
       loadingCity: place.city?.name ?? null,
       loadingProvince: place.city?.provinceCode || null,
       portOfLoading: place.port,
+      remarks: remarks.trim() || null,
       ...(existing && { expectedUpdatedAt: existing.updatedAt }),
     }
     setSaving(true)
@@ -281,6 +285,17 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
           <CardContent className="grid gap-4 md:grid-cols-3">
             {/* Set while the list is tentative; a final list keeps it */}
             <LoadingPlaceFields value={place} onChange={setPlace} disabled={readOnly || existing?.kind === 'FINAL'} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Remarks</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <FormField label="Remarks (optional)" htmlFor="pl-remarks">
+              <Textarea id="pl-remarks" rows={2} maxLength={1000} disabled={readOnly} value={remarks} onChange={(e) => setRemarks(e.target.value)} />
+            </FormField>
           </CardContent>
         </Card>
 
