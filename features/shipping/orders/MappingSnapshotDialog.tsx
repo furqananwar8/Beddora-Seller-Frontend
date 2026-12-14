@@ -25,38 +25,26 @@ const SkuList: React.FC<{ title: string; skus: SkuQuantity[]; tone?: 'success' }
   </div>
 )
 
-const ROW = 34
-const NODE_W = 170
+const NODE = 'rounded-md border px-2 py-1.5 text-center font-mono text-[11px] break-all'
 
-/** The channel SKU on the left, its internal SKUs on the right with the units each channel unit uses; the scanned ones are green. Illustration only. */
-const MappingGraph: React.FC<{ channelSku: string; skus: SkuQuantity[]; scanned: Set<string> }> = ({ channelSku, skus, scanned }) => {
-  const height = Math.max(skus.length, 1) * ROW + 8
-  const middle = height / 2
-  return (
-    <svg viewBox={`0 0 520 ${height}`} className="w-full" role="img" aria-label={`${channelSku} is mapped to ${skus.map(skuQty).join(', ')}`}>
-      <rect x={0} y={middle - 14} width={NODE_W} height={28} rx={6} className="fill-secondary-50 stroke-border" />
-      <text x={NODE_W / 2} y={middle + 4} textAnchor="middle" className="fill-text-primary font-mono text-[11px]">
-        {channelSku.length > 22 ? `${channelSku.slice(0, 21)}…` : channelSku}
-      </text>
-      {skus.map((item, index) => {
-        const y = 4 + index * ROW + ROW / 2
+/** The channel SKU on the left, its internal SKUs on the right with the units each channel unit uses; the scanned ones are green. Long SKUs wrap instead of being cut. */
+const MappingGraph: React.FC<{ channelSku: string; skus: SkuQuantity[]; scanned: Set<string> }> = ({ channelSku, skus, scanned }) => (
+  <div className="flex items-center gap-3" role="img" aria-label={`${channelSku} is mapped to ${skus.map(skuQty).join(', ')}`}>
+    <div className={cn(NODE, 'w-2/5 shrink-0 border-border bg-secondary-50 text-text-primary')}>{channelSku}</div>
+    <ul className="flex-1 space-y-1.5">
+      {skus.map((item) => {
         const hit = scanned.has(item.sku)
         return (
-          <g key={item.sku}>
-            <path d={`M${NODE_W} ${middle} C ${NODE_W + 70} ${middle}, ${520 - NODE_W - 70} ${y}, ${520 - NODE_W} ${y}`} fill="none" className={hit ? 'stroke-success-600' : 'stroke-border-strong'} strokeWidth={1.5} />
-            <text x={260} y={(middle + y) / 2 - 3} textAnchor="middle" className="fill-text-muted text-[10px]">
-              ×{item.quantity}
-            </text>
-            <rect x={520 - NODE_W} y={y - 14} width={NODE_W} height={28} rx={6} className={hit ? 'fill-success-50 stroke-success-600' : 'fill-secondary-50 stroke-border'} />
-            <text x={520 - NODE_W / 2} y={y + 4} textAnchor="middle" className={cn('font-mono text-[11px]', hit ? 'fill-success-700' : 'fill-text-primary')}>
-              {item.sku.length > 22 ? `${item.sku.slice(0, 21)}…` : item.sku}
-            </text>
-          </g>
+          <li key={item.sku} className="flex items-center gap-2">
+            <span className={cn('h-px w-4 shrink-0', hit ? 'bg-success-600' : 'bg-border-strong')} />
+            <span className="shrink-0 text-[10px] text-text-muted">×{item.quantity}</span>
+            <span className={cn(NODE, 'flex-1', hit ? 'border-success-600 bg-success-50 text-success-700' : 'border-border bg-secondary-50 text-text-primary')}>{item.sku}</span>
+          </li>
         )
       })}
-    </svg>
-  )
-}
+    </ul>
+  </div>
+)
 
 /** A line's mapping: side by side the mapping and what was scanned out of it (with the date the mapping was captured), and the mapping drawn below. */
 export const MappingSnapshotDialog: React.FC<{ isOpen: boolean; onClose: () => void; line: Line }> = ({ isOpen, onClose, line }) => {

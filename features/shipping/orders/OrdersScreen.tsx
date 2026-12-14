@@ -14,6 +14,7 @@ import { PaginationFooter } from '@/components/pagination-footer/PaginationFoote
 import { useApiFeedback } from '@/hooks/useApiFeedback'
 import { useAppAbility } from '@/hooks/useAppAbility'
 import { useScanItems } from '@/features/barcode/session/useScanItems'
+import type { ScanTarget } from '@/features/barcode/session/scanSession'
 import { useDeleteShipmentDraftMutation, useGetChannelOrdersQuery, useGetOrderChannelsQuery, useRetryChannelSyncMutation } from '@/services/api/shipping.api'
 import { baseApi } from '@/services/api/baseApi'
 import { useRealtime } from '@/components/realtime/RealtimeProvider'
@@ -112,6 +113,10 @@ function useOpenShipment() {
  * the channel with its own carrier, shown with the channel's tracking. Get details in a row's actions opens the order's drawer; `?search=`
  * starts the list searched.
  */
+/** What a row's scan session is on: a channel order by its id, a shipment created by hand by its booking id. */
+const scanTargetOf = ({ origin, channel, market, orderId, bookingId }: OrderListItem): ScanTarget =>
+  origin === 'MANUAL' ? { scenario: 'MANUAL_ORDER', sourceId: `manual:${bookingId}` } : { scenario: 'FBM_ORDER', sourceId: `${channel}:${market}:${orderId}` }
+
 const RETURNED_ONLY: ScanFilter[] = ['RETURNED']
 
 /** `returnsOnly` is the Return Orders tab: the same list, locked to orders with a return scanned in (no Scan status filter). */
@@ -307,8 +312,8 @@ export const OrdersScreen: React.FC<{ returnsOnly?: boolean }> = ({ returnsOnly 
             onPickLabel={(row) => setPickingLabel({ channel: row.channel as ChannelId, market: row.market, orderId: row.orderId })}
             onDeleteDraft={setDeletingDraft}
             onDownloadInvoice={(row) => row.origin === 'CHANNEL' && downloadInvoice(row)}
-            onScanItems={canScan ? ({ channel, market, orderId }) => scanItems.open({ scenario: 'FBM_ORDER', sourceId: `${channel}:${market}:${orderId}` }) : undefined}
-            scanLockedBy={({ origin, channel, market, orderId }) => (origin === 'MANUAL' ? null : scanItems.lockedBy({ scenario: 'FBM_ORDER', sourceId: `${channel}:${market}:${orderId}` }))}
+            onScanItems={canScan ? (row) => scanItems.open(scanTargetOf(row)) : undefined}
+            scanLockedBy={(row) => scanItems.lockedBy(scanTargetOf(row))}
             invoiceBusy={invoiceBusy}
             selection={{ keys: new Set(selected.keys()), onToggle: toggleOrder, onTogglePage: togglePage }}
           />

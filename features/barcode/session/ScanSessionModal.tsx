@@ -569,7 +569,7 @@ export function ScanSessionModal({ sessionId, onClose }: Props) {
 /** The last question: inventory is updated either way; the record is left open for another round, or closed for good. */
 function EndChoice({ session, flagged, open, error, busy, onBack, onEnd, onPause }: { session: ScanSession; flagged: boolean; open: boolean; error: string | null; busy: boolean; onBack: () => void; onEnd: (closeScanning: boolean) => void; onPause: () => void }) {
   const missing = pickShown(session.lines).reduce((sum, l) => sum + Math.max(0, l.expected - l.scanned), 0)
-  const noun = session.scenario === 'FBM_ORDER' ? 'order' : session.scenario === 'CONTAINER' ? 'receiving' : 'shipment'
+  const noun = session.scenario === 'FBM_ORDER' || session.scenario === 'MANUAL_ORDER' ? 'order' : session.scenario === 'CONTAINER' ? 'receiving' : 'shipment'
   const settles = session.scenario === 'FBA_WFS' && session.direction === 'OUT'
   // Shipments and orders move stock once, when scanning is closed; receiving moves it as each session ends
   const onClose = session.appliesOn === 'CLOSE'
