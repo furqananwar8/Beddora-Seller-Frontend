@@ -72,6 +72,8 @@ export const SCAN_STATE_META: Record<ScanSessionScan['state'], { label: string; 
 export function sourceHref(s: Pick<ScanSessionSummary, 'scenario' | 'sourceId'>): string {
   if (s.scenario === 'CONTAINER') return RECEIVING_ROUTES.update(s.sourceId)
   if (s.scenario === 'FBA_WFS') return `/dashboard/inventory/shipments?search=${encodeURIComponent(`SHP-${s.sourceId.padStart(4, '0')}`)}`
+  // a manual shipment's id is manual:<id>; the Orders screen finds it by its booking number
+  if (s.scenario === 'MANUAL_ORDER') return orderSearchHref(`SHP-${s.sourceId.split(':')[1].padStart(6, '0')}`)
   // an order's id is channel:market:orderId
   return orderSearchHref(s.sourceId.split(':').slice(2).join(':'))
 }
