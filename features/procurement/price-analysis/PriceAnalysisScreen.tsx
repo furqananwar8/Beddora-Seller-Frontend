@@ -264,10 +264,10 @@ export const PriceAnalysisScreen: React.FC<{ productId: number }> = ({ productId
     }
   }
 
-  const confirmReject = async (reason: string) => {
+  const confirmReject = async (reason: string, mentions?: number[]) => {
     if (!rejecting) return false
     try {
-      const saved = await reject({ productId: variantId, supplierName: rejecting.supplierName.trim(), packagingOption: rejecting.packagingOption.trim(), reason, ...(loadedAt ? { expectedUpdatedAt: loadedAt } : {}) }).unwrap()
+      const saved = await reject({ productId: variantId, supplierName: rejecting.supplierName.trim(), packagingOption: rejecting.packagingOption.trim(), reason, mentions, ...(loadedAt ? { expectedUpdatedAt: loadedAt } : {}) }).unwrap()
       adopt(saved)
       success(`${quoteName(rejecting.supplierName, rejecting.packagingOption)} rejected`)
       setRejecting(null)
@@ -330,6 +330,11 @@ export const PriceAnalysisScreen: React.FC<{ productId: number }> = ({ productId
 
   return (
     <Container size="full" className="py-4 sm:py-8">
+      <div className="mb-4">
+        <Link href={PRICE_ANALYSIS_LIST} className="ds-button ds-button-outline ds-button-md">
+          Back to price analyses
+        </Link>
+      </div>
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -355,9 +360,6 @@ export const PriceAnalysisScreen: React.FC<{ productId: number }> = ({ productId
               />
             </div>
             <SegmentedToggle<PoCurrency> ariaLabel="Currency" value={form.currency} onChange={(currency) => setForm((c) => ({ ...c, currency }))} options={CURRENCIES} disabled={readOnly} variant="primary" />
-            <Link href={PRICE_ANALYSIS_LIST} className="ds-button ds-button-outline ds-button-md">
-              All price analyses
-            </Link>
           </div>
         </div>
 
@@ -578,6 +580,7 @@ export const PriceAnalysisScreen: React.FC<{ productId: number }> = ({ productId
             : undefined
         }
         confirmLabel="Reject"
+        mentionScope="price-analysis"
         placeholder="Why is this quote rejected?"
         maxLength={500}
         submitting={rejectingBusy}

@@ -1,5 +1,6 @@
 'use client'
 
+import { MentionText } from '@/components/mention-textarea/mentions'
 import React from 'react'
 import { toProperName } from '@/utils/format'
 import type { PaymentDocumentDetail } from '@/services/api/finance.api'
@@ -25,7 +26,7 @@ export const RequestInfo: React.FC<{ request: PaymentDocumentDetail['request'] }
       <Item label="Container #">{request.containerNo || '-'}</Item>
       <div className="col-span-2 min-w-0 sm:col-span-2">
         <dt className="text-xs text-text-muted">Remarks</dt>
-        <dd className="whitespace-pre-wrap break-words text-sm text-text-primary">{request.remarks || '-'}</dd>
+        <dd className="whitespace-pre-wrap break-words text-sm text-text-primary">{request.remarks ? <MentionText text={request.remarks} /> : '-'}</dd>
       </div>
     </dl>
     <div>

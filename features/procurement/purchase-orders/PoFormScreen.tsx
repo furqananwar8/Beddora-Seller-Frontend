@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useForm } from 'react-hook-form'
+import { MentionText } from '@/components/mention-textarea/mentions'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ConfirmDialog } from '@/components/confirm-dialog/ConfirmDialog'
 import { ReasonDialog } from '@/components/reason-dialog/ReasonDialog'
@@ -27,7 +28,7 @@ import { applyServerIssues } from '@/utils/apiErrors'
 import { formatCalendarDay } from '@/utils/format'
 import { isApprovedPo, PaymentBadge, PoStatusBadge } from '../shared/poMeta'
 import { DownloadPoPdfButton } from '../shared/DownloadPoPdfButton'
-import { ApprovalPanel, ApprovalRemarks } from './ApprovalPanel'
+import { ApprovalPanel, ApprovalRemarks, RejectionHistory, rejectionsOf } from './ApprovalPanel'
 import { emptyPoValues, formPathOf, fromDetail, fromDuplicate, fromRemaining, poFormSchema, toPoBody, type PoFormValues } from './poForm'
 import { PoOrderDetailsSection, PoSupplierSection } from './PoDetailsSections'
 import { Card, CardContent, CardHeader, CardTitle } from '@/design-system/cards/Card'
@@ -171,6 +172,11 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
 
   return (
     <Container size="full" className="py-4 sm:py-8">
+      <div className="mb-4">
+        <Button type="button" variant="outline" onClick={() => router.push(LIST)} disabled={Boolean(saving)}>
+          Back to purchase orders
+        </Button>
+      </div>
       <form onSubmit={(event) => (event.preventDefault(), void save(false))} noValidate className="mx-auto flex w-full max-w-5xl flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
@@ -211,15 +217,22 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
           <ApprovalPanel
             po={po}
             busy={decisions.busy?.action === 'approve' || decisions.busy?.action === 'reject' ? decisions.busy.action : null}
-            onApprove={(remarks) => void decisions.approve(po, remarks)}
-            onReject={(reason) => void decisions.reject(po, reason)}
+            onApprove={(remarks, mentions) => void decisions.approve(po, remarks, mentions)}
+            onReject={(reason, mentions) => void decisions.reject(po, reason, mentions)}
           />
         )}
         {po && isApprovedPo(po) && <ApprovalRemarks approval={po.approval} />}
         {po && po.status === 'DRAFT' && po.rejectionReason && (
-          <p role="status" className="rounded-lg border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">
-            <strong>Rejected by {po.decidedBy?.name ?? 'an approver'}:</strong> “{po.rejectionReason}”. It is back in draft: update it and submit it for approval again.
-          </p>
+          rejectionsOf(po.events).length > 0 ? (
+            <>
+              <RejectionHistory rejections={rejectionsOf(po.events)} />
+              <p role="status" className="text-sm text-danger-700">It is back in draft: update it and submit it for approval again.</p>
+            </>
+          ) : (
+            <p role="status" className="rounded-lg border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">
+              <strong>Rejected by {po.decidedBy?.name ?? 'an approver'}:</strong> “<MentionText text={po.rejectionReason} />”. It is back in draft: update it and submit it for approval again.
+            </p>
+          )
         )}
 
         <PoSupplierSection form={form} readOnly={readOnly} supplierLocked={Boolean(fromSource)} />
@@ -297,9 +310,11 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
               Delete PO
             </Button>
           )}
-          <Button type="button" variant="outline" onClick={() => router.push(LIST)} disabled={Boolean(saving)}>
-            {readOnly ? 'Back' : 'Cancel'}
-          </Button>
+          {!readOnly && (
+            <Button type="button" variant="outline" onClick={() => router.push(LIST)} disabled={Boolean(saving)}>
+              Cancel
+            </Button>
+          )}
           {editable && (isNew || po?.status === 'DRAFT') && (
             <>
               <Button type="button" variant="outline" isLoading={saving === 'save'} disabled={Boolean(saving) || (!isNew && !formState.isDirty)} onClick={() => void save(false)}>
@@ -336,11 +351,12 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
           title={`Reject ${po.poNo}?`}
           description="It is already approved. Rejecting sends it back to draft and it must be submitted and approved again. This is refused once its container has been delivered to the warehouse."
           confirmLabel="Reject PO"
+          mentionScope="purchase-order"
           placeholder="e.g. Supplier cancelled the order"
           minLength={3}
           submitting={decisions.busy?.action === 'rejectApproved'}
-          onConfirm={async (reason) => {
-            const done = await decisions.rejectApproved(po, reason)
+          onConfirm={async (reason, mentions) => {
+            const done = await decisions.rejectApproved(po, reason, mentions)
             if (done) setRejectingApproved(false)
             return done
           }}

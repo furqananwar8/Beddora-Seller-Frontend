@@ -1,11 +1,12 @@
 'use client'
 
+import { MentionField } from '@/components/mention-textarea/MentionField'
 import React, { useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormField } from '@/components/form-field/FormField'
 import { Button } from '@/design-system/buttons'
-import { Input, Textarea } from '@/design-system/inputs'
+import { Input } from '@/design-system/inputs'
 import { Modal } from '@/design-system/modals'
 import type { StockCountRow } from '@/services/api/stockCount.api'
 import { cn } from '@/utils/cn'
@@ -38,6 +39,7 @@ const CountForm: React.FC<{ row: StockCountRow; saving: boolean; onSave: StockCo
   const schema = useMemo(() => makeCountSchema(row), [row])
   const {
     register,
+    control,
     handleSubmit,
     watch,
     formState: { errors },
@@ -103,7 +105,7 @@ const CountForm: React.FC<{ row: StockCountRow; saving: boolean; onSave: StockCo
       )}
 
       <FormField label="Reason" htmlFor="stock-count-note" error={errors.note?.message}>
-        <Textarea id="stock-count-note" rows={2} placeholder="Optional, e.g. damaged in storage, miscounted on receipt" {...register('note')} />
+        <MentionField control={control} name="note" scope="stock-count" id="stock-count-note" rows={2} placeholder="Optional, e.g. damaged in storage, miscounted on receipt. Type @ to mention someone." />
       </FormField>
 
       <p className="text-xs text-text-muted">Saving corrects the quantity for {row.asOf} and every day after it. Reports for earlier days don&apos;t change.</p>

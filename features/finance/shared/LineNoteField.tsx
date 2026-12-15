@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 import { Button } from '@/design-system/buttons'
-import { Textarea } from '@/design-system/inputs'
+import { MentionTextarea } from '@/components/mention-textarea/MentionTextarea'
 import { Modal } from '@/design-system/modals'
 import { FormField } from './FormField'
 
@@ -44,7 +44,7 @@ export const LineNoteField: React.FC<LineNoteFieldProps> = ({ id, value, error, 
         <span className={note ? undefined : 'text-text-muted'}>{note ? 'Show description' : '+ Add'}</span>
       </Button>
       <Modal isOpen={open} onClose={() => setOpen(false)} title={note ? 'Description' : 'Add description'} size="md">
-        <Textarea ref={caretAtEnd} rows={4} maxLength={MAX_NOTE_LENGTH} className="rounded-lg" placeholder="What this amount is for (optional)" value={draft} onChange={(event) => setDraft(event.target.value)} />
+        <MentionTextarea scope="payment-request" ref={caretAtEnd} rows={4} maxLength={MAX_NOTE_LENGTH} className="rounded-lg" placeholder="What this amount is for (optional). Type @ to mention someone." value={draft} onChange={setDraft} />
         <div className="mt-4 flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={() => setOpen(false)}>
             Cancel

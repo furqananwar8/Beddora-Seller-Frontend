@@ -1,5 +1,6 @@
 'use client'
 
+import { MentionText } from '@/components/mention-textarea/mentions'
 import React from 'react'
 import { skipToken } from '@reduxjs/toolkit/query'
 import { Spinner } from '@/design-system/loaders'
@@ -58,7 +59,7 @@ export const StockCountHistoryModal: React.FC<StockCountHistoryModalProps> = ({ 
                       <TableCell className={cn(CELL, 'font-semibold', entry.variance < 0 ? 'text-danger-600' : 'text-emerald-700')}>
                         {entry.variance > 0 ? `+${n(entry.variance)}` : n(entry.variance)}
                       </TableCell>
-                      <TableCell className="text-center align-middle text-sm">{entry.note ?? <span className="text-text-muted">—</span>}</TableCell>
+                      <TableCell className="text-center align-middle text-sm">{entry.note ? <MentionText text={entry.note} /> : <span className="text-text-muted">—</span>}</TableCell>
                       <TableCell className="text-center align-middle text-sm text-text-muted">
                         {new Date(entry.createdAt).toLocaleString()}
                         {entry.by ? <div>{entry.by}</div> : null}

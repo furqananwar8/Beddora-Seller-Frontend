@@ -1,5 +1,6 @@
 'use client'
 
+import { MentionField } from '@/components/mention-textarea/MentionField'
 import React from 'react'
 import { Control, FieldErrors, UseFormRegister, useFieldArray, useWatch } from 'react-hook-form'
 import { Button } from '@/design-system/buttons'
@@ -49,7 +50,7 @@ export const InvoiceExpensesSection: React.FC<InvoiceExpensesSectionProps> = ({ 
                   {rowErrors?.name && <p className="mt-1 text-xs text-danger-600">{rowErrors.name.message}</p>}
                 </div>
                 <div>
-                  <Input aria-label="Expense remarks" placeholder="Remarks" className="rounded-lg" {...register(`${kind}.${index}.remarks`)} />
+                  <MentionField control={control} name={`${kind}.${index}.remarks`} scope="purchase-invoice" aria-label="Expense remarks" rows={1} placeholder="Remarks" className="rounded-lg" />
                   {rowErrors?.remarks && <p className="mt-1 text-xs text-danger-600">{rowErrors.remarks.message}</p>}
                 </div>
                 <div className="relative">

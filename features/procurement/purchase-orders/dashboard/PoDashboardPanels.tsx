@@ -114,7 +114,7 @@ export const UnpaidCard: React.FC<{ data: PoDashboardData }> = ({ data }) => {
       {() => (
         <>
           <div className="mb-3 grid grid-cols-3 gap-2 text-sm">
-            <ListLink link={{ paymentStatuses: ["UNPAID"], open: "OPEN" }}>
+            <ListLink link={{ paymentStatuses: ["UNPAID", "NONE"], open: "OPEN" }}>
               <b className="text-lg">{unpaid!.unpaid.count}</b>{" "}
               <span className="text-text-muted">unpaid</span>
               <MoneyLines

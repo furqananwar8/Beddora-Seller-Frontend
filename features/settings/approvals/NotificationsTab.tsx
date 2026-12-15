@@ -207,6 +207,8 @@ const EventEditor: React.FC<EditorProps> = ({ event, tabs, users, departments, r
         {event.description}
       </PaneTitle>
 
+      {!event.recipientsFixed && (
+        <>
       <SectionLabel>Tell these people</SectionLabel>
       <Controller
         control={control}
@@ -325,6 +327,8 @@ const EventEditor: React.FC<EditorProps> = ({ event, tabs, users, departments, r
         }}
       />
       {formState.errors.recipients && <p className="-mt-4 mb-6 text-xs text-red-600">{formState.errors.recipients.message}</p>}
+        </>
+      )}
 
       {event.schedule && (
         <div className="mb-6 border-t border-slate-200 pt-5">

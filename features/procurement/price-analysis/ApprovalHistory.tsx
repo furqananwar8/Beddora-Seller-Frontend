@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { MentionText } from '@/components/mention-textarea/mentions'
 import { StatusBadge } from '@/components/status-badge/StatusBadge'
 import { formatCurrencyAmount } from '@/features/finance/shared/format'
 import type { PriceAnalysisEvent, PriceAnalysisStatus, PriceFamily, PriceFamilyEvent } from '@/services/api/procurement.api'
@@ -29,7 +30,7 @@ export const ApprovalEventLine: React.FC<{ event: PriceAnalysisEvent; productLab
     <span className={cn('mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full', EVENT_DOT[event.type])} aria-hidden />
     <div className="min-w-0">
       <p className="text-sm text-text-primary">{describe(event, productLabel)}</p>
-      {event.remarks && <p className="text-xs text-text-muted">{event.type === 'REJECTED' ? 'Reason' : 'Remarks'}: {event.remarks}</p>}
+      {event.remarks && <p className="text-xs text-text-muted">{event.type === 'REJECTED' ? 'Reason' : 'Remarks'}: <MentionText text={event.remarks} /></p>}
     </div>
   </>
 )

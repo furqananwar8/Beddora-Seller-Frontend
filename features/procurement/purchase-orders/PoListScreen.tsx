@@ -25,13 +25,13 @@ import {
   useGetProcurementPurchaseOrderSummaryQuery,
   useSetPurchaseOrderOpenMutation,
   type EtdAlertLevel,
-  type PaymentState,
+  type PaymentFilterState,
   type PoDestination,
   type PoStatus,
   type PurchaseOrderListItem,
 } from '@/services/api/procurement.api'
 import { cn } from '@/utils/cn'
-import { DESTINATION_LABEL, PAYMENT_META, PO_STATUS_META, newPaymentRequestHref, newPurchaseInvoiceHref } from '../shared/poMeta'
+import { DESTINATION_LABEL, PAYMENT_FILTER_META, PO_STATUS_META, newPaymentRequestHref, newPurchaseInvoiceHref } from '../shared/poMeta'
 import { PoPackagingListsModal } from '../shared/PoPackagingLists'
 import { PoPaymentRequestsModal } from '../shared/PoPaymentRequests'
 import { usePoPdfDownload } from '../shared/usePoPdfDownload'
@@ -53,7 +53,7 @@ interface Filters extends Record<string, unknown> {
   supplierIds: number[]
   destinations: PoDestination[]
   statuses: PoStatus[]
-  paymentStatuses: PaymentState[]
+  paymentStatuses: PaymentFilterState[]
   etd: DateRangeValue
   etdAlerts: AlertFilter[]
   open: OpenFilter
@@ -74,7 +74,7 @@ const DEFAULT_FILTERS: Filters = {
 const strings = (values: string[] = []): FilterOption[] => values.map((value) => ({ value, label: value }))
 const DESTINATIONS: FilterOption<PoDestination>[] = (['US', 'CA'] as const).map((value) => ({ value, label: DESTINATION_LABEL[value] }))
 const STATUSES = (Object.keys(PO_STATUS_META) as PoStatus[]).map((value) => ({ value, label: PO_STATUS_META[value].label }))
-const PAYMENTS = (Object.keys(PAYMENT_META) as PaymentState[]).map((value) => ({ value, label: PAYMENT_META[value].label }))
+const PAYMENTS = (Object.keys(PAYMENT_FILTER_META) as PaymentFilterState[]).map((value) => ({ value, label: PAYMENT_FILTER_META[value].label }))
 const ALERTS: FilterOption<AlertFilter>[] = [
   { value: 'OVERDUE', label: 'Overdue' },
   { value: 'SOON', label: '≤ 10 days' },
@@ -304,12 +304,13 @@ export const PoListScreen: React.FC = () => {
         description={`Approving ${approving?.poNo ?? 'this PO'} (${approving?.supplier.name ?? ''}) moves it to In production and locks every field once the last approval is in. Your remarks are required and are shown on the PO.`}
         confirmLabel="Approve & lock"
         fieldLabel="Remarks"
+        mentionScope="purchase-order"
         placeholder="e.g. Rates checked against the supplier quote"
         minLength={3}
         submitting={decisions.busy?.action === 'approve'}
-        onConfirm={async (remarks) => {
+        onConfirm={async (remarks, mentions) => {
           if (!approving) return false
-          const done = await decisions.approve(approving, remarks)
+          const done = await decisions.approve(approving, remarks, mentions)
           if (done) setApproving(null)
           return done
         }}
@@ -321,10 +322,11 @@ export const PoListScreen: React.FC = () => {
         title={`Reject ${rejecting?.poNo ?? 'PO'}?`}
         description="It goes back to draft. The person who raised it is notified with your reason, and it can only be approved after they submit it again."
         confirmLabel="Reject PO"
+        mentionScope="purchase-order"
         placeholder="e.g. Production date conflicts with Q4 schedule"
         minLength={3}
         submitting={decisions.busy?.action === 'reject'}
-        onConfirm={(reason) => (rejecting ? decisions.reject(rejecting, reason) : Promise.resolve(false))}
+        onConfirm={(reason, mentions) => (rejecting ? decisions.reject(rejecting, reason, mentions) : Promise.resolve(false))}
         onClose={() => setRejecting(null)}
       />
 

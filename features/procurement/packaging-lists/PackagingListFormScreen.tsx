@@ -1,5 +1,6 @@
 'use client'
 
+import { MentionTextarea } from '@/components/mention-textarea/MentionTextarea'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -237,14 +238,26 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
 
   return (
     <Container size="full" className="py-4 sm:py-8">
+      <div className="mb-4">
+        <Button type="button" variant="outline" onClick={() => router.push(backHref)} disabled={saving}>
+          Back to packaging lists
+        </Button>
+      </div>
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-xl font-bold text-text-primary sm:text-2xl">{title}</h1>
           {isNew && <StatusBadge label="TENTATIVE" tone="warning" />}
           {existing && <StatusBadge label={existing.kind === 'TENTATIVE' ? 'TENTATIVE' : 'FINAL'} tone={existing.kind === 'TENTATIVE' ? 'warning' : 'success'} />}
           {editing && <StatusBadge label={converting ? 'Confirming final units' : 'Editing quantities'} tone="info" />}
           {destination && <StatusBadge label={DESTINATION_LABEL[destination]} tone="neutral" />}
           {container && <StatusBadge label={`In ${containerLabel(container)}`} tone="info" />}
+          </div>
+          {existing && (
+            <Button type="button" variant="outline" isLoading={pdf.isExporting} onClick={() => pdf.download(existing.id)}>
+              Download PDF
+            </Button>
+          )}
         </div>
         {container && (
           <p className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-800">
@@ -294,7 +307,7 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
           </CardHeader>
           <CardContent>
             <FormField label="Remarks (optional)" htmlFor="pl-remarks">
-              <Textarea id="pl-remarks" rows={2} maxLength={1000} disabled={readOnly} value={remarks} onChange={(e) => setRemarks(e.target.value)} />
+              <MentionTextarea scope="packaging-list" id="pl-remarks" rows={2} maxLength={1000} disabled={readOnly} value={remarks} onChange={setRemarks} />
             </FormField>
           </CardContent>
         </Card>
@@ -381,12 +394,9 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
         )}
 
         <FormActions>
-          <Button type="button" variant="outline" onClick={() => router.push(backHref)} disabled={saving}>
-            {readOnly ? 'Back' : 'Cancel'}
-          </Button>
-          {existing && (
-            <Button type="button" variant="outline" isLoading={pdf.isExporting} onClick={() => pdf.download(existing.id)}>
-              Download PDF
+          {!readOnly && (
+            <Button type="button" variant="outline" onClick={() => router.push(backHref)} disabled={saving}>
+              Cancel
             </Button>
           )}
           {readOnly && canWrite && existing && !locked && (

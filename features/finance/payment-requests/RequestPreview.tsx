@@ -1,5 +1,6 @@
 'use client'
 
+import { MentionText } from '@/components/mention-textarea/mentions'
 import { countryLabel } from '../shared/countryLabel'
 import React from 'react'
 import { Spinner } from '@/design-system/loaders'
@@ -31,7 +32,7 @@ export const RequestPreview: React.FC<{ id: number; requestedBy: string }> = ({ 
       <Field label="Expense">{data.expenseType.name}</Field>
       <Field label="Destination">{data.marketplace ? countryLabel(data.marketplace.code) || data.marketplace.name : '-'}</Field>
       <Field label="Requested by">{requestedBy}</Field>
-      <Field label="Remarks">{data.remarks || '-'}</Field>
+      <Field label="Remarks">{data.remarks ? <MentionText text={data.remarks} /> : '-'}</Field>
       <div className="min-w-0 sm:col-span-2 lg:col-span-1">
         <DocumentChips documents={data.documents} />
       </div>

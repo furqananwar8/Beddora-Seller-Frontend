@@ -1,5 +1,6 @@
 'use client'
 
+import { MentionField } from '@/components/mention-textarea/MentionField'
 import React, { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -10,7 +11,7 @@ import { FileDropzone } from '@/components/file-dropzone/FileDropzone'
 import { SingleDatePicker } from '@/components/single-date-picker/SingleDatePicker'
 import { StatusBadge } from '@/components/status-badge/StatusBadge'
 import { Button } from '@/design-system/buttons'
-import { Input, Select, Textarea } from '@/design-system/inputs'
+import { Input, Select } from '@/design-system/inputs'
 import { Spinner } from '@/design-system/loaders'
 import { SearchableSelect } from '@/components/searchable-select/SearchableSelect'
 import { DocumentChips } from '@/features/finance/shared/DocumentChips'
@@ -472,7 +473,7 @@ export const PurchaseInvoiceFormScreen: React.FC = () => {
             <GstTypeField id="invoice" value={gst.type} onChange={gst.changeType} error={errors.gstType?.message} />
           </div>
           <FormField label="Remarks" htmlFor="remarks" className="mt-4" error={errors.remarks?.message}>
-            <Textarea id="remarks" rows={2} className="rounded-lg" placeholder="Goods invoice for the September batch." {...register('remarks')} />
+            <MentionField control={control} name="remarks" scope="purchase-invoice" id="remarks" rows={2} className="rounded-lg" placeholder="Goods invoice for the September batch. Type @ to mention someone." />
           </FormField>
         </Section>
 

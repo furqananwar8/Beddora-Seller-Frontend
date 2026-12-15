@@ -7,7 +7,8 @@ import { SkuLink } from '@/components/sku-link/SkuLink'
 import { ReasonDialog } from '@/components/reason-dialog/ReasonDialog'
 import { StatusBadge } from '@/components/status-badge/StatusBadge'
 import { Button } from '@/design-system/buttons'
-import { Textarea } from '@/design-system/inputs'
+import { MentionTextarea } from '@/components/mention-textarea/MentionTextarea'
+import { MentionText, useMentionInput } from '@/components/mention-textarea/mentions'
 import { Spinner } from '@/design-system/loaders'
 import { Modal } from '@/design-system/modals'
 import { ApprovalStepper } from '@/components/approval-stepper/ApprovalStepper'
@@ -86,7 +87,7 @@ const Summary: React.FC<{ detail: PurchaseInvoiceDetail }> = ({ detail }) => {
         </ul>
       )}
     </Row>
-    <Row label="Remarks">{detail.remarks || '-'}</Row>
+    <Row label="Remarks">{detail.remarks ? <MentionText text={detail.remarks} /> : '-'}</Row>
     <Row label="Documents">
       <DocumentChips documents={detail.documents} documentPath={(doc) => purchaseInvoiceDocumentPath(detail.id, doc.id)} />
     </Row>
@@ -107,7 +108,7 @@ const ChargeRows: React.FC<{ title: string; rows: PurchaseInvoiceDetail['expense
         <tr key={`${title}-${row.id}`} className="border-b border-border/50">
           <td className="py-1.5" colSpan={2}>
             {row.name}
-            {row.remarks && <span className="text-text-muted"> · {row.remarks}</span>}
+            {row.remarks && <span className="text-text-muted"> · <MentionText text={row.remarks} /></span>}
           </td>
           <td className="py-1.5 text-right tabular-nums font-medium">{formatMoney(row.amount)}</td>
         </tr>
@@ -179,13 +180,27 @@ const Contents: React.FC<{ detail: PurchaseInvoiceDetail }> = ({ detail }) => (
   </div>
 )
 
-const DetailBody: React.FC<{ detail: PurchaseInvoiceDetail; onClose: () => void }> = ({ detail, onClose }) => {
+/** The invoice number, status and PDF link: kept in the modal's fixed header so the body scrolls underneath it. */
+const DetailHeader: React.FC<{ detail: PurchaseInvoiceDetail }> = ({ detail }) => {
   const actions = usePurchaseInvoiceActions()
-  const [note, setNote] = useState('')
-  const [rejecting, setRejecting] = useState(false)
-  const [rejectingApproved, setRejectingApproved] = useState(false)
   const meta = PURCHASE_INVOICE_STATUS_META[detail.status]
   const pdf = PDF_STATUS_META[detail.pdfStatus]
+  return (
+    <div className="flex flex-wrap items-center gap-3 border-b border-border pb-3 pr-8">
+      <h2 className="text-xl font-bold text-text-primary">{detail.invoiceRef}</h2>
+      <StatusBadge label={meta.label} tone={meta.tone} />
+      <button type="button" onClick={() => void actions.downloadPdf(detail)} className="ml-auto text-sm font-medium text-primary-600 hover:underline">
+        Download PDF <span className="text-xs font-normal text-text-muted">({pdf.label.toLowerCase()})</span>
+      </button>
+    </div>
+  )
+}
+
+const DetailBody: React.FC<{ detail: PurchaseInvoiceDetail; onClose: () => void }> = ({ detail, onClose }) => {
+  const actions = usePurchaseInvoiceActions()
+  const note = useMentionInput()
+  const [rejecting, setRejecting] = useState(false)
+  const [rejectingApproved, setRejectingApproved] = useState(false)
   const { can } = detail
   const busy = actions.busy !== null
   const decide = async (run: () => Promise<boolean>) => {
@@ -194,18 +209,14 @@ const DetailBody: React.FC<{ detail: PurchaseInvoiceDetail; onClose: () => void 
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center gap-3 pr-8">
-        <h2 className="text-xl font-bold text-text-primary">{detail.invoiceRef}</h2>
-        <StatusBadge label={meta.label} tone={meta.tone} />
-        <button type="button" onClick={() => void actions.downloadPdf(detail)} className="ml-auto text-sm font-medium text-primary-600 hover:underline">
-          Download PDF <span className="text-xs font-normal text-text-muted">({pdf.label.toLowerCase()})</span>
-        </button>
-      </div>
-
       {detail.status === 'REJECTED' && (
         <div className="mb-4 rounded-lg border border-danger-200 bg-danger-50 p-3 text-sm text-danger-700">
           <p className="font-semibold">Rejected{detail.decidedBy?.name ? ` by ${detail.decidedBy.name}` : ''}</p>
-          {detail.decisionNote && <p className="mt-1 break-words">{detail.decisionNote}</p>}
+          {detail.decisionNote && (
+            <p className="mt-1 break-words">
+              <MentionText text={detail.decisionNote} />
+            </p>
+          )}
           <p className="mt-1 text-xs">Update the invoice and resubmit.</p>
         </div>
       )}
@@ -270,7 +281,7 @@ const DetailBody: React.FC<{ detail: PurchaseInvoiceDetail; onClose: () => void 
       {can.decide && (
         <section className="mt-4 rounded-xl border border-border p-4">
           <h3 className="mb-2 text-sm font-semibold text-text-primary">Your decision</h3>
-          <Textarea rows={2} className="rounded-lg" placeholder="Optional note for the requester" value={note} onChange={(e) => setNote(e.target.value)} />
+          <MentionTextarea scope="purchase-invoice" rows={2} className="rounded-lg" placeholder="Optional note for the requester. Type @ to mention someone." {...note.bind} />
           <div className="mt-3 flex flex-wrap justify-end gap-2">
             <Button size="sm" variant="danger" disabled={busy} onClick={() => setRejecting(true)}>
               Reject
@@ -278,7 +289,7 @@ const DetailBody: React.FC<{ detail: PurchaseInvoiceDetail; onClose: () => void 
             <Button size="sm" variant="outline" isLoading={actions.busy?.action === 'hold'} disabled={busy} onClick={() => void decide(() => actions.hold(detail))}>
               On hold
             </Button>
-            <Button size="sm" isLoading={actions.busy?.action === 'approve'} disabled={busy} onClick={() => void decide(() => actions.approve(detail, note))}>
+            <Button size="sm" isLoading={actions.busy?.action === 'approve'} disabled={busy} onClick={() => void decide(() => actions.approve(detail, note.value, note.ids))}>
               Approve
             </Button>
           </div>
@@ -291,11 +302,12 @@ const DetailBody: React.FC<{ detail: PurchaseInvoiceDetail; onClose: () => void 
         title={`Reject ${detail.invoiceRef}?`}
         description="Whoever raised it is notified with your reason; they can update it and send it for approval again."
         confirmLabel="Reject invoice"
+        mentionScope="purchase-invoice"
         placeholder="e.g. Amount does not match the supplier's invoice"
         minLength={3}
         submitting={actions.busy?.action === 'reject'}
-        onConfirm={async (reason) => {
-          const done = await actions.reject(detail, reason)
+        onConfirm={async (reason, mentions) => {
+          const done = await actions.reject(detail, reason, mentions)
           if (done) onClose()
           return done
         }}
@@ -307,11 +319,12 @@ const DetailBody: React.FC<{ detail: PurchaseInvoiceDetail; onClose: () => void 
         title={`Reject approved ${detail.invoiceRef}?`}
         description="It was already approved, so this is only possible while nothing has been requested or paid on it. Whoever raised it is notified with your reason and can update it and send it for approval again."
         confirmLabel="Reject invoice"
+        mentionScope="purchase-invoice"
         placeholder="e.g. Amount does not match the supplier's invoice"
         minLength={3}
         submitting={actions.busy?.action === 'reject-approved'}
-        onConfirm={async (reason) => {
-          const done = await actions.rejectApproved(detail, reason)
+        onConfirm={async (reason, mentions) => {
+          const done = await actions.rejectApproved(detail, reason, mentions)
           if (done) onClose()
           return done
         }}
@@ -326,7 +339,7 @@ export const PurchaseInvoiceDetailModal: React.FC<{ invoiceId: number | null; on
   const { data, isLoading, isError, error } = useGetPurchaseInvoiceQuery(invoiceId ?? 0, { skip: invoiceId === null })
 
   return (
-    <Modal isOpen={invoiceId !== null} onClose={onClose} size="xl">
+    <Modal isOpen={invoiceId !== null} onClose={onClose} size="xl" header={data ? <DetailHeader detail={data} /> : undefined}>
       {isLoading ? (
         <div className="flex justify-center py-16">
           <Spinner />

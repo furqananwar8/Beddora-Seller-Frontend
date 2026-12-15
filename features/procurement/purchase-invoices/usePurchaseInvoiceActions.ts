@@ -29,7 +29,7 @@ export function usePurchaseInvoiceActions() {
   const { success, failure, info } = useApiFeedback()
   const [busy, setBusy] = useState<{ id: number; action: InvoiceAction | 'delete' } | null>(null)
 
-  const run = async (invoice: InvoiceRef, action: InvoiceAction, extra: { reason?: string; note?: string } = {}): Promise<boolean> => {
+  const run = async (invoice: InvoiceRef, action: InvoiceAction, extra: { reason?: string; note?: string; mentions?: number[] } = {}): Promise<boolean> => {
     setBusy({ id: invoice.id, action })
     try {
       await mutate({ id: invoice.id, action, ...extra }).unwrap()
@@ -71,9 +71,9 @@ export function usePurchaseInvoiceActions() {
   return {
     submit: (invoice: InvoiceRef) => run(invoice, 'submit'),
     withdraw: (invoice: InvoiceRef) => run(invoice, 'withdraw'),
-    approve: (invoice: InvoiceRef, note?: string) => run(invoice, 'approve', { note: note?.trim() || undefined }),
-    reject: (invoice: InvoiceRef, reason: string) => run(invoice, 'reject', { reason }),
-    rejectApproved: (invoice: InvoiceRef, reason: string) => run(invoice, 'reject-approved', { reason }),
+    approve: (invoice: InvoiceRef, note?: string, mentions?: number[]) => run(invoice, 'approve', { note: note?.trim() || undefined, mentions }),
+    reject: (invoice: InvoiceRef, reason: string, mentions?: number[]) => run(invoice, 'reject', { reason, mentions }),
+    rejectApproved: (invoice: InvoiceRef, reason: string, mentions?: number[]) => run(invoice, 'reject-approved', { reason, mentions }),
     hold: (invoice: InvoiceRef) => run(invoice, 'hold'),
     remove,
     downloadPdf,

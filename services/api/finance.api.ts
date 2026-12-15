@@ -300,6 +300,8 @@ export interface PurchaseInvoiceForPayment {
   marketplaceId: number | null
   /** The PO the invoice was raised from; its earlier payments are shown on the form. */
   purchaseOrder: PoRef | null
+  /** The PO's price and what is left of it after every request on it, advances and invoices alike. */
+  poBalance: { amount: number; leftToRequest: number } | null
   /** The brand of that PO. */
   platform: ProductPlatform | null
   /** Not yet asked for by pending or approved requests: the most this request may ask for. */
@@ -642,6 +644,7 @@ export interface PaymentDocumentListItem {
   expenseType: string
   invoiceNo: string | null
   reference: PaymentReference
+  purchaseOrderId: number | null
   containerNo: string | null
   remarks: string | null
   requestedBy: UserRef
@@ -1062,13 +1065,13 @@ export const financeApi = baseApi.injectEndpoints({
       // The Payment Process screens show the request's expense too
       invalidatesTags: ['FinanceRequests', 'FinanceProcess'],
     }),
-    approvePaymentRequest: b.mutation<PaymentRequestDetail, { id: number; note?: string }>({
-      query: ({ id, note }) => ({ url: `/finance/payment-requests/${id}/approve`, method: 'POST', body: { note } }),
+    approvePaymentRequest: b.mutation<PaymentRequestDetail, { id: number; note?: string; mentions?: number[] }>({
+      query: ({ id, note, mentions }) => ({ url: `/finance/payment-requests/${id}/approve`, method: 'POST', body: { note, mentions } }),
       transformResponse: unwrap,
       invalidatesTags: ['FinanceRequests', 'FinanceProcess'],
     }),
-    rejectPaymentRequest: b.mutation<PaymentRequestDetail, { id: number; reason: string; afterApproval?: boolean }>({
-      query: ({ id, reason, afterApproval }) => ({ url: `/finance/payment-requests/${id}/${afterApproval ? 'reject-approved' : 'reject'}`, method: 'POST', body: { reason } }),
+    rejectPaymentRequest: b.mutation<PaymentRequestDetail, { id: number; reason: string; afterApproval?: boolean; mentions?: number[] }>({
+      query: ({ id, reason, afterApproval, mentions }) => ({ url: `/finance/payment-requests/${id}/${afterApproval ? 'reject-approved' : 'reject'}`, method: 'POST', body: { reason, mentions } }),
       transformResponse: unwrap,
       // Rejecting an approved request withdraws its payment document too
       invalidatesTags: ['FinanceRequests', 'FinanceProcess'],
@@ -1138,8 +1141,8 @@ export const financeApi = baseApi.injectEndpoints({
       invalidatesTags: ['FinanceProcess'],
     }),
     /** Only while nothing is paid on it; the reason is required. */
-    cancelPayment: b.mutation<PaymentDocumentDetail, { id: number; reason: string }>({
-      query: ({ id, reason }) => ({ url: `/finance/payment-documents/${id}/cancel`, method: 'POST', body: { reason } }),
+    cancelPayment: b.mutation<PaymentDocumentDetail, { id: number; reason: string; mentions?: number[] }>({
+      query: ({ id, reason, mentions }) => ({ url: `/finance/payment-documents/${id}/cancel`, method: 'POST', body: { reason, mentions } }),
       transformResponse: unwrap,
       invalidatesTags: ['FinanceProcess', 'FinanceRequests'],
     }),

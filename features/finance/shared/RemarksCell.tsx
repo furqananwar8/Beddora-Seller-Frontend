@@ -1,5 +1,6 @@
 'use client'
 
+import { MentionText } from '@/components/mention-textarea/mentions'
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import { formatDay } from './format'
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from '@/components/dialog/Dialog'
@@ -26,7 +27,7 @@ export const RemarksCell: React.FC<RemarksCellProps> = ({ remarks, author, date 
   return (
     <div className="mx-auto max-w-[220px]">
       <div ref={ref} className="line-clamp-2 whitespace-pre-wrap break-words">
-        {remarks}
+        <MentionText text={remarks} />
       </div>
       {clamped && (
         <button

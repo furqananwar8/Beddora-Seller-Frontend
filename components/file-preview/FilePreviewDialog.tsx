@@ -24,7 +24,7 @@ interface FilePreviewDialogProps {
   caption?: string
   /** Rendered above the caption, e.g. tabs to switch between several files. */
   header?: React.ReactNode
-  /** Modal width; wide by default (xl), `2xl` for big images. */
+  /** Modal width; extra wide by default (2xl) so documents read without zooming. */
   size?: 'xl' | '2xl'
 }
 
@@ -75,7 +75,7 @@ function useTargetUrl(target: PreviewTarget | null) {
 }
 
 /** Preview of an image, PDF or Excel sheet (other types show their details) with caller supplied actions. */
-export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({ target, onClose, footer, caption, header, size = 'xl' }) => {
+export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({ target, onClose, footer, caption, header, size = '2xl' }) => {
   const { url, loading, failed } = useTargetUrl(target)
   // Browsers cannot draw HEIC/HEIF, so those fall through to the details view
   const isImage = target?.mimeType.startsWith('image/') && !/heic|heif/.test(target.mimeType)
@@ -88,7 +88,7 @@ export const FilePreviewDialog: React.FC<FilePreviewDialogProps> = ({ target, on
         <div className="space-y-4">
           {header}
           {caption && <p className="text-xs text-text-muted">{caption}</p>}
-          <div className="flex h-[55vh] min-h-[240px] items-center justify-center overflow-auto rounded-lg border border-border bg-secondary-50">
+          <div className="flex h-[72vh] min-h-[240px] items-center justify-center overflow-auto rounded-lg border border-border bg-secondary-50">
             {loading && <Spinner size="lg" />}
             {failed && <p className="px-4 text-center text-sm text-danger-600">Could not load the file.</p>}
             {url && isImage && <img src={url} alt={target.name} className="max-h-full max-w-full object-contain" />}

@@ -49,6 +49,11 @@ export const ContainerDetailScreen: React.FC<{ containerId: number }> = ({ conta
 
   return (
     <Container size="full" className="py-4 sm:py-8">
+      <div className="mb-4">
+        <Link href={LIST} className="ds-button ds-button-outline ds-button-md">
+          Back to containers
+        </Link>
+      </div>
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -62,9 +67,6 @@ export const ContainerDetailScreen: React.FC<{ containerId: number }> = ({ conta
             <p className="text-sm text-text-muted">{container.containerNumber ? `${container.containerNo} · ` : 'No container number yet · '}one packaging list per container</p>
           </div>
           <div className="flex items-center gap-2">
-            <Link href={LIST} className="ds-button ds-button-outline ds-button-sm">
-              All containers
-            </Link>
             {actions.canWrite && !isLockedStatus(container.status) && (
               <Button type="button" size="sm" onClick={() => actions.edit(container)}>
                 Edit container

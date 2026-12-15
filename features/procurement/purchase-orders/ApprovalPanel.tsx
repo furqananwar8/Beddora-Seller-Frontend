@@ -4,41 +4,42 @@ import React, { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/utils/cn'
 import { ApprovalStepper } from '@/components/approval-stepper/ApprovalStepper'
-import { fieldClass } from '@/components/form-field/FormField'
+import { MentionTextarea } from '@/components/mention-textarea/MentionTextarea'
+import { MentionText, useMentionInput } from '@/components/mention-textarea/mentions'
 import { Button } from '@/design-system/buttons'
-import type { PurchaseOrderDetail } from '@/services/api/procurement.api'
+import type { PoEvent, PurchaseOrderDetail } from '@/services/api/procurement.api'
 import { formatCalendarDay } from '@/utils/format'
 
 interface ApprovalPanelProps {
   po: PurchaseOrderDetail
   busy: 'approve' | 'reject' | null
   /** Approving needs the approver's remarks, at every step of the chain. */
-  onApprove: (remarks: string) => void
-  onReject: (reason: string) => void
+  onApprove: (remarks: string, mentions: number[]) => void
+  onReject: (reason: string, mentions: number[]) => void
 }
 
 /** Shown while pending approval: approvers decide here, everyone else sees that it is waiting. */
 export const ApprovalPanel: React.FC<ApprovalPanelProps> = ({ po, busy, onApprove, onReject }) => {
-  const [reason, setReason] = useState('')
+  const remarks = useMentionInput()
   const [error, setError] = useState<string | null>(null)
 
   const reject = () => {
-    if (reason.trim().length < 3) return setError('Remarks are required to reject')
+    if (remarks.value.trim().length < 3) return setError('Remarks are required to reject')
     setError(null)
-    onReject(reason.trim())
+    onReject(remarks.value.trim(), remarks.ids)
   }
 
   const approve = () => {
-    if (reason.trim().length < 3) return setError('Remarks are required to approve')
+    if (remarks.value.trim().length < 3) return setError('Remarks are required to approve')
     setError(null)
-    onApprove(reason.trim())
+    onApprove(remarks.value.trim(), remarks.ids)
   }
 
   return (
     <section aria-labelledby="approval-title" className="rounded-lg border border-warning-200 bg-warning-50/70 p-4 sm:p-5">
       {po.rejectionReason && (
         <p role="alert" className="mb-3 rounded-md border border-danger-200 bg-danger-50 px-3 py-2 text-sm text-danger-700">
-          <strong>Rejected by {po.decidedBy?.name ?? 'an approver'}:</strong> “{po.rejectionReason}”. Update the PO and save to send it for approval again.
+          <strong>Rejected by {po.decidedBy?.name ?? 'an approver'}:</strong> “<MentionText text={po.rejectionReason} />”. Update the PO and save to send it for approval again.
         </p>
       )}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -54,15 +55,15 @@ export const ApprovalPanel: React.FC<ApprovalPanelProps> = ({ po, busy, onApprov
               <label htmlFor="reject-reason" className="ds-input-label">
                 Remarks (required to approve or reject)
               </label>
-              <input
+              <MentionTextarea
+                scope="purchase-order"
                 id="reject-reason"
-                value={reason}
+                rows={2}
                 maxLength={500}
-                onChange={(event) => setReason(event.target.value)}
-                placeholder="e.g. Rates checked against the supplier quote"
-                className={fieldClass(error ?? undefined)}
+                placeholder="e.g. Rates checked against the supplier quote. Type @ to mention someone."
+                error={error ?? undefined}
+                {...remarks.bind}
               />
-              {error && <p className="mt-1 text-xs text-danger-600">{error}</p>}
             </div>
           )}
         </div>
@@ -120,7 +121,7 @@ export const ApprovalRemarks: React.FC<{ approval: PurchaseOrderDetail['approval
             {rejected ? 'Rejected' : `Approved by ${approved} of ${people.length}`}
             {!rejected && approved === people.length && <span className="rounded bg-success-50 px-1.5 text-[10px] font-semibold text-success-700">Fully approved</span>}
           </span>
-          <span className="block truncate text-sm text-text-muted">Latest · {latest.name}: “{latest.note}”</span>
+          <span className="block truncate text-sm text-text-muted">Latest · {latest.name}: “<MentionText text={latest.note} />”</span>
           <span className="mt-1 flex gap-1" aria-hidden>
             {people.map((person) => (
               <i key={`${person.step}-${person.userId}`} className={cn('h-1 w-7', person.status === 'APPROVED' ? 'bg-success-600' : person.status === 'REJECTED' ? 'bg-danger-500' : 'bg-border')} />
@@ -142,7 +143,57 @@ export const ApprovalRemarks: React.FC<{ approval: PurchaseOrderDetail['approval
               </div>
               <p className={cn('text-text-secondary', person.status === 'REJECTED' && 'text-danger-700')}>
                 {person.status === 'REJECTED' && <strong>Rejected: </strong>}
-                {person.note}
+                <MentionText text={person.note} />
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/** Every rejection of the PO, oldest first, with the submission it ended: the approval chain only holds the latest submission, the timeline keeps them all. */
+export const rejectionsOf = (events: PoEvent[]) => {
+  let submissions = 0
+  return events.flatMap((event) => {
+    if (event.type === 'SUBMITTED' || event.type === 'RESUBMITTED') submissions += 1
+    return event.type === 'REJECTED' && typeof event.payload?.reason === 'string' ? [{ id: event.id, by: event.actor, at: event.createdAt, reason: event.payload.reason, submission: submissions }] : []
+  })
+}
+
+/** All the times this PO was sent back, one by one, in the same card as {@link ApprovalRemarks}. */
+export const RejectionHistory: React.FC<{ rejections: ReturnType<typeof rejectionsOf> }> = ({ rejections }) => {
+  const [open, setOpen] = useState(true)
+  if (rejections.length === 0) return null
+  const latest = rejections[rejections.length - 1]
+  return (
+    <div className="mt-4 rounded-lg border border-border bg-surface" aria-label="Rejections">
+      <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} className="flex w-full items-center gap-3 px-4 py-3 text-left">
+        <span className="flex shrink-0">
+          {rejections.map((rejection) => (
+            <GradientAvatar key={rejection.id} seed={rejection.by?.id ?? 0} className="-ml-2 border-2 border-surface first:ml-0" />
+          ))}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-text-primary">{rejections.length === 1 ? 'Rejected' : `Rejected ${rejections.length} times`}</span>
+          <span className="block truncate text-sm text-text-muted">Latest · {latest.by?.name ?? 'An approver'}: “<MentionText text={latest.reason} />”</span>
+        </span>
+        <ChevronDown className={cn('h-4 w-4 shrink-0 text-text-muted transition-transform', open && 'rotate-180')} aria-hidden />
+      </button>
+      {open && (
+        <ul className="divide-y divide-dashed divide-border border-t border-border px-4">
+          {rejections.map((rejection) => (
+            <li key={rejection.id} className="grid grid-cols-[1.75rem_8rem_1fr] gap-x-3 py-2.5 text-sm">
+              <GradientAvatar seed={rejection.by?.id ?? 0} />
+              <div>
+                <div className="font-medium text-text-primary">{rejection.by?.name ?? 'An approver'}</div>
+                <div className="text-xs text-text-muted">
+                  Submission {rejection.submission} · {formatCalendarDay(rejection.at)}
+                </div>
+              </div>
+              <p className="text-danger-700">
+                <MentionText text={rejection.reason} />
               </p>
             </li>
           ))}
