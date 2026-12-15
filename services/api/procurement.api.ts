@@ -792,6 +792,33 @@ export type InboundChannel = 'AMAZON_FBA' | 'WALMART_WFS'
 
 export type OpexCountry = 'CA' | 'US'
 
+/** Where a container's goods end up, from its final delivery; AWD and floor loaded are USA only. */
+export type LandedRoute = 'WAREHOUSE' | 'AWD' | 'FLOOR_LOADED'
+
+export interface RouteLine {
+  /** null: stays in the warehouse (FBM). */
+  channel: InboundChannel | null
+  warehouse: number | null
+  shipment: number | null
+  fullyLoaded: number
+}
+
+export interface RouteGroup {
+  route: LandedRoute
+  units: number
+  landed: number
+  /** Per unit; null on the warehouse route. */
+  routeFee: number | null
+  containers: Array<{ id: number; containerNumber: string | null; units: number; unitCost: number }>
+  lines: RouteLine[]
+}
+
+export interface CurrencyBreakup {
+  currency: keyof LandedAmounts
+  groups: RouteGroup[]
+  fullyLoaded: number
+}
+
 export interface SkuLandedRow {
   product: { id: number; sku: string; name: string; platform: ProductPlatform }
   landedCost: LandedAmounts
@@ -802,6 +829,8 @@ export interface SkuLandedRow {
   /** Per unit and country (CAD): the country's opex rate per CBM this month x the CBM per piece. */
   warehouseOverhead: Record<OpexCountry, number | null>
   containerCount: number
+  /** Per landed currency: the landed cost by route and what each costs fully loaded; empty for a past day. */
+  breakup: Partial<Record<keyof LandedAmounts, CurrencyBreakup>>
 }
 
 /** How a SKU's landed cost in one currency moved: each day it took a new value, and the containers behind it. */
@@ -819,11 +848,13 @@ export type OpexColumnKey = 'thirdPartyLogistics'
 export interface MonthlyOpex {
   month: string
   currency: string
-  overhead: { amount: number; recorded: boolean; edited: boolean; updatedAt: string | null }
+  overhead: { amount: number; awdCost: number; floorLoadedCost: number; recorded: boolean; edited: boolean; updatedAt: string | null }
   thirdParty: { amount: number; payments: number }
   total: number
   /** Per country: its warehouse cost, the CBM of containers delivered there in the month, and the rate per CBM. */
   countries: Record<OpexCountry, { cost: number; cbm: number; ratePerCbm: number | null }>
+  /** The USA's AWD and floor-loaded routes: the month's cost, the CBM delivered on it and the rate per CBM. */
+  routes: Record<'AWD' | 'FLOOR_LOADED', { cost: number; cbm: number; ratePerCbm: number | null }>
 }
 
 export interface SkuLandedReport extends Page<SkuLandedRow> {
@@ -1803,8 +1834,8 @@ export const procurementApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       providesTags: ['ProcurementContainers', 'FinanceRequests'],
     }),
-    setWarehouseOverhead: b.mutation<MonthlyOpex, { month: string; amount: number }>({
-      query: ({ month, amount }) => ({ url: `/procurement/containers/sku-landed/opex/${month}/overhead`, method: 'PUT', body: { amount } }),
+    setWarehouseOverhead: b.mutation<MonthlyOpex, { month: string; amount?: number; awdCost?: number; floorLoadedCost?: number }>({
+      query: ({ month, ...body }) => ({ url: `/procurement/containers/sku-landed/opex/${month}/overhead`, method: 'PUT', body }),
       transformResponse: unwrap,
       invalidatesTags: ['ProcurementContainers'],
     }),
