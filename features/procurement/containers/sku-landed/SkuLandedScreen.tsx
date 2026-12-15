@@ -21,6 +21,7 @@ import { cn } from '@/utils/cn'
 import { PlatformBadge } from '../../shared/platformMeta'
 import { LandedHistoryModal, type LandedHistoryTarget } from './LandedHistoryModal'
 import { OpexMappingModal } from './OpexMappingModal'
+import { LandedRouteBreakup } from './LandedRouteBreakup'
 import { WarehouseOverheadModal } from './WarehouseOverheadModal'
 import { defaultSkuLandedFilters, todayDay } from './skuLandedFilters'
 
@@ -52,6 +53,18 @@ const OVERHEAD_COLUMNS: Array<{ country: OpexCountry; header: string }> = [
   { country: 'US', header: 'USA' },
 ]
 
+/** Route charge columns, under one "Route charges" heading: the USA fee of each non-warehouse route. */
+const ROUTE_FEE_COLUMNS: Array<{ route: 'AWD' | 'FLOOR_LOADED'; header: string }> = [
+  { route: 'AWD', header: 'AWD' },
+  { route: 'FLOOR_LOADED', header: 'Floor Loaded' },
+]
+
+/** Fully loaded cost per landed currency, under one heading. */
+const FULLY_LOADED_COLUMNS: Array<{ currency: keyof LandedAmounts; header: string }> = [
+  { currency: 'CAD', header: 'CAD' },
+  { currency: 'USD', header: 'USA' },
+]
+
 const columnsFor = (shipmentCurrency: string, opexCurrency: string, openHistory: (target: LandedHistoryTarget) => void): TreeColumn<SkuLandedRow>[] => [
   {
     key: 'sku',
@@ -72,6 +85,15 @@ const columnsFor = (shipmentCurrency: string, opexCurrency: string, openHistory:
   { key: 'brand', header: 'Brand', render: (row) => <PlatformBadge platform={row.product.platform} /> },
   { key: 'landedCad', header: 'Landed Cost (CAD)', render: landed('CAD', openHistory) },
   { key: 'landedUsd', header: 'Landed Cost (USA)', render: landed('USD', openHistory) },
+  ...ROUTE_FEE_COLUMNS.map(({ route, header }): TreeColumn<SkuLandedRow> => ({
+    key: `route-${route}`,
+    header,
+    group: 'Route charges',
+    render: (row) => {
+      const fee = row.breakup.USD?.groups.find((group) => group.route === route)?.routeFee
+      return fee == null ? muted : money('USD', fee)
+    },
+  })),
   ...SHIPMENT_COLUMNS.map(({ channel, header }): TreeColumn<SkuLandedRow> => ({
     key: `shipment-${channel}`,
     header,
@@ -88,6 +110,15 @@ const columnsFor = (shipmentCurrency: string, opexCurrency: string, openHistory:
     render: (row) => {
       const cost = row.warehouseOverhead[country]
       return cost === null ? muted : money(opexCurrency, cost)
+    },
+  })),
+  ...FULLY_LOADED_COLUMNS.map(({ currency, header }): TreeColumn<SkuLandedRow> => ({
+    key: `fully-${currency}`,
+    header,
+    group: 'Fully loaded',
+    render: (row) => {
+      const breakup = row.breakup[currency]
+      return breakup ? money(currency, breakup.fullyLoaded) : muted
     },
   })),
 ]
@@ -112,7 +143,7 @@ export const SkuLandedScreen: React.FC = () => {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-text-primary sm:text-2xl">SKU Landed Cost</h1>
-          <p className="text-sm text-text-muted">Landed cost per unit from every container in transit or delivered, and the shipment cost to Amazon</p>
+          <p className="text-sm text-text-muted">Landed cost per unit from every container in transit or delivered, route charges (AWD, floor loaded) and the fully loaded cost</p>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <div className="rounded-lg border border-border bg-surface px-3 py-2 text-sm" title="Warehouse overhead plus 3PL payments this month">
@@ -173,6 +204,8 @@ export const SkuLandedScreen: React.FC = () => {
             columns={columnsFor(data?.shipmentCurrency ?? 'CAD', data?.opex.currency ?? 'CAD', setHistory)}
             rows={data?.data ?? []}
             getKey={(row) => row.product.id}
+            renderDetail={(row) => <LandedRouteBreakup row={row} />}
+            expandLabel="route breakup"
             isLoading={isLoading}
             isError={isError}
             emptyText={applied.search ? 'No SKU matches.' : 'No SKUs yet.'}
