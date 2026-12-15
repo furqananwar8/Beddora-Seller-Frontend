@@ -575,6 +575,24 @@ export const PaymentRequestFormScreen: React.FC = () => {
             <SegmentedToggle<ReferenceType> ariaLabel="Paying against" value={referenceType} onChange={switchReference} options={REFERENCE_OPTIONS} disabled={presetLocked} />
           </FormField>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {referenceType === 'SHIPMENT' && (
+              <FormField
+                label="Shipment No"
+                htmlFor="shipments"
+                required
+                error={errors.shipments?.message as string | undefined}
+                hint="Shipments of one channel booked with this carrier; one invoice may cover several"
+                className="col-span-full"
+              >
+                <Controller
+                  control={control}
+                  name="shipments"
+                  render={({ field }) => (
+                    <CarrierShipmentSelect id="shipments" partnerId={partner?.id ?? null} value={field.value} onChange={field.onChange} error={errors.shipments?.message as string | undefined} />
+                  )}
+                />
+              </FormField>
+            )}
             {bySample ? (
               <FormField label="Sample" htmlFor="sampleIds" required error={errors.sampleIds?.message as string | undefined} className="lg:col-span-2" hint="Paid samples only · picking one sets the supplier">
                 <SamplePaySelect
@@ -610,24 +628,6 @@ export const PaymentRequestFormScreen: React.FC = () => {
                   // Leaving the box with the picked number unchanged keeps the picked invoice
                   onOther={(typed) => pickInvoiceNo(typed, typed.trim().toLowerCase() === invoiceNo.trim().toLowerCase() ? getValues('purchaseInvoiceId') : null)}
                   error={errors.invoiceNo?.message}
-                />
-              </FormField>
-            )}
-            {referenceType === 'SHIPMENT' && (
-              <FormField
-                label="Shipment No"
-                htmlFor="shipments"
-                required
-                error={errors.shipments?.message as string | undefined}
-                hint="Shipments of one channel booked with this carrier; one invoice may cover several"
-                className="sm:col-span-2 lg:col-span-3"
-              >
-                <Controller
-                  control={control}
-                  name="shipments"
-                  render={({ field }) => (
-                    <CarrierShipmentSelect id="shipments" partnerId={partner?.id ?? null} value={field.value} onChange={field.onChange} error={errors.shipments?.message as string | undefined} />
-                  )}
                 />
               </FormField>
             )}
