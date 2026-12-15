@@ -3,6 +3,7 @@
 import { formatCbmPerPiece, formatUnitsPerCarton } from '@/utils/cartonMetrics'
 import React from 'react'
 import Link from 'next/link'
+import { SkuLink } from '@/components/sku-link/SkuLink'
 import type { ContainerDetail } from '@/services/api/procurement.api'
 import { supplierNames } from '../../shared/poMeta'
 import { formatDimensions } from '../../shared/units'
@@ -56,7 +57,7 @@ export const PackedProductsPanel: React.FC<{ container: ContainerDetail }> = ({ 
               {shown.map((line) => (
                 // A long SKU or name wraps onto the next line; the quantities sit under them, never over them
                 <li key={`${line.purchaseOrderId}:${line.sku}`} className="py-2">
-                  <p className="break-all font-mono text-xs font-semibold text-text-primary">{line.sku}</p>
+                  <p className="break-all"><SkuLink sku={line.sku} className="text-xs font-semibold" /></p>
                   <p className="break-words text-xs text-text-muted">{line.name}</p>
                   <p className="mt-0.5 text-xs tabular-nums text-text-secondary">
                     {qty(line.units)} units · {qty(line.cartons)} ctn
@@ -76,7 +77,7 @@ export const PackedProductsPanel: React.FC<{ container: ContainerDetail }> = ({ 
           <li key={`${line.purchaseOrderId}:${line.sku}`} className="rounded-lg border border-border p-3">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="break-all font-mono text-xs font-semibold text-text-primary">{line.sku}</p>
+                <p className="break-all"><SkuLink sku={line.sku} className="text-xs font-semibold" /></p>
                 <p className="break-words text-sm text-text-secondary">{line.name}</p>
               </div>
               <span className="shrink-0 rounded-full bg-secondary-100 px-2 py-0.5 font-mono text-[11px] text-secondary-700">{line.poNo}</span>

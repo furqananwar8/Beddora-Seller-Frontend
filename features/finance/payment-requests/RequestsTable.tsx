@@ -7,7 +7,8 @@ import { useFrozenColumns } from '@/hooks/useFrozenColumns'
 import { RowActionsMenu } from '@/components/row-actions-menu/RowActionsMenu'
 import { Spinner } from '@/design-system/loaders'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/design-system/tables'
-import { PLATFORM_META } from '@/features/procurement/shared/platformMeta'
+import { BrandCell } from '@/features/procurement/shared/platformMeta'
+import { CopyButton } from '@/components/copy-button/CopyButton'
 import { StatusBadge } from '@/components/status-badge/StatusBadge'
 import type { PaymentRequestListItem } from '@/services/api/finance.api'
 import { cn } from '@/utils/cn'
@@ -117,6 +118,7 @@ export const RequestsTable: React.FC<RequestsTableProps> = ({ rows, isLoading, i
                   aria-expanded={expanded}
                 >
                   <TableCell {...frozen.cell(0)} className={cn(CELL, frozen.cell(0).className)}>
+                    <span className="inline-flex items-center gap-1">
                     <button
                       type="button"
                       className="font-medium text-primary-600 hover:underline"
@@ -127,8 +129,15 @@ export const RequestsTable: React.FC<RequestsTableProps> = ({ rows, isLoading, i
                     >
                       Payment#{row.id}
                     </button>
+                    <CopyButton value={`Payment#${row.id}`} label="Request no" />
+                    </span>
                   </TableCell>
-                  <TableCell {...frozen.cell(1)} className={cn(CELL, 'text-left font-medium text-text-primary', frozen.cell(1).className)}>{toProperName(row.partner.name)}</TableCell>
+                  <TableCell {...frozen.cell(1)} className={cn(CELL, 'text-left font-medium text-text-primary', frozen.cell(1).className)}>
+                    <span className="inline-flex items-center gap-1">
+                      {toProperName(row.partner.name)}
+                      <CopyButton value={toProperName(row.partner.name)} label="Partner" />
+                    </span>
+                  </TableCell>
                   <TableCell {...frozen.cell(2)} className={cn(CELL, frozen.cell(2).className)}>
                     <span title={row.gstType === 'NOT_APPLICABLE' ? undefined : `Before GST ${formatMoney(row.amount)} · GST ${formatMoney(row.gstAmount)}`}>{formatMoney(row.totalAmount)}</span>
                     {row.gstType !== 'NOT_APPLICABLE' && <span className="block text-xs text-text-muted">GST {row.gstType === 'INCLUSIVE' ? 'inclusive' : 'exclusive'}</span>}
@@ -141,8 +150,19 @@ export const RequestsTable: React.FC<RequestsTableProps> = ({ rows, isLoading, i
                     {requestReference(row)}
                     {row.documentCount > 0 && <Paperclip />}
                   </TableCell>
-                  <TableCell className={CELL}>{row.platform ? PLATFORM_META[row.platform].label : '-'}</TableCell>
-                  <TableCell className={CELL}>{row.containerNo || '-'}</TableCell>
+                  <TableCell className={CELL}>
+                    <BrandCell platforms={row.platform ? [row.platform] : []} />
+                  </TableCell>
+                  <TableCell className={CELL}>
+                    {row.containerNo ? (
+                      <span className="inline-flex items-center gap-1">
+                        {row.containerNo}
+                        <CopyButton value={row.containerNo} label="Container no" />
+                      </span>
+                    ) : (
+                      '-'
+                    )}
+                  </TableCell>
                   <TableCell className={CELL}>
                     {row.batchId ? (
                       <Link href={`/dashboard/finance/payment-request?tab=ALL&batchId=${row.batchId}`} onClick={(event) => event.stopPropagation()} className="whitespace-nowrap font-medium text-primary-600 hover:underline">

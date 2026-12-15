@@ -13,6 +13,7 @@ import { useAppAbility } from '@/hooks/useAppAbility'
 import { LIVE_REPORT_TABS, liveReportSubject } from '@/features/profit/channel-report/config/tabs'
 import { pmViewSubject } from '@/features/profit/pm-incentive/pmViews'
 import { AiAssistant } from '@/components/ai-assistant'
+import { ExportTrackerProvider } from '@/components/export-tracker/ExportTracker'
 import { BarcodeScannerProvider } from '@/features/barcode/BarcodeScannerProvider'
 import { SYSTEM_EMAIL_ROUTE, SYSTEM_MENU_LABEL } from '@/features/system/email/routes'
 import { MONITOR_ROUTE } from '@/features/system/monitor/monitorMeta'
@@ -689,6 +690,7 @@ export default function DashboardLayout({
   return (
     <ProtectedRoute>
       <BarcodeScannerProvider>
+      <ExportTrackerProvider>
       <div className="ds-page">
         <Sidebar
           sections={navSections as any}
@@ -724,6 +726,7 @@ export default function DashboardLayout({
           <LiveTracker />
         </div>
       </div>
+      </ExportTrackerProvider>
       </BarcodeScannerProvider>
     </ProtectedRoute>
   )

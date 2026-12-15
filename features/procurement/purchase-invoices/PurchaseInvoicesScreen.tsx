@@ -138,7 +138,7 @@ export const PurchaseInvoicesScreen: React.FC = () => {
           <p className="text-sm text-text-muted">Raised from an approved purchase order. PDFs are generated in the background.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <ExportExcelButton report="purchase-invoices" filters={{ search: debouncedSearch || undefined, purchaseOrderId, statuses: applied.statuses.length ? applied.statuses.join(',') : undefined }} noun="purchase invoices export" />
+          <ExportExcelButton report="purchase-invoices" filters={{ search: debouncedSearch || undefined, purchaseOrderId, statuses: applied.statuses.length ? applied.statuses.join(',') : undefined }} noun="purchase invoices export" paging={data} />
           {canCreate && (
             <Button type="button" size="sm" onClick={() => router.push(`${PURCHASE_INVOICES_URL}/new`)}>
               + Create purchase invoice

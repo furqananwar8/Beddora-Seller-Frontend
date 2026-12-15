@@ -1,5 +1,6 @@
 'use client'
 
+import { SkuLink } from '@/components/sku-link/SkuLink'
 import { useScrollbarBelowHeader } from '@/hooks/useFitToViewport'
 import React from 'react'
 import { format, parseISO } from 'date-fns'
@@ -133,7 +134,7 @@ export const InvpTable: React.FC<InvpTableProps> = ({ report, isLoading, isError
                   <TableRow key={row.product.id} className="border-t-2 border-border">
                     <TableCell className={cn(STICKY, 'align-top')}>
                       <div className="flex items-center gap-1.5 font-semibold text-text-primary">
-                        {row.product.sku}
+                        <SkuLink sku={row.product.sku} />
                         <button type="button" onClick={() => onShowBreakdown(row.product.id)} className="text-text-muted hover:text-primary-600" title="How these figures are formed" aria-label={`Show how the figures of ${row.product.sku} are formed`}>
                           <Info className="h-3.5 w-3.5" />
                         </button>

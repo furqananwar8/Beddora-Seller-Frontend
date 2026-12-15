@@ -229,7 +229,7 @@ export const OrdersScreen: React.FC<{ returnsOnly?: boolean }> = ({ returnsOnly 
             from: day(applied.ordered.startDate),
             to: day(applied.ordered.endDate),
           }}
-        />}
+        paging={data} />}
       </div>
 
       <div className="rounded-lg border border-border bg-surface p-3 shadow-sm sm:p-4">

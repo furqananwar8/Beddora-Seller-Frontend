@@ -17,6 +17,8 @@ import { ProductTagBadge } from '../shared/ProductTagBadge'
 import { PlatformBadge } from '../shared/platformMeta'
 import { cbmOf, formatCbm } from '../shared/units'
 import { Button } from '@/design-system/buttons'
+import { ColumnResizeHandle } from '@/components/column-resize-handle/ColumnResizeHandle'
+import { useFrozenColumns } from '@/hooks/useFrozenColumns'
 import { allLines, lineAmount, newLine, productSize, summarize, type PoFormValues, type PoLineValues } from './poForm'
 
 interface PoProductsSectionProps {
@@ -36,6 +38,8 @@ interface PoBatchCardProps extends PoProductsSectionProps {
   onRemove: () => void
 }
 
+/** Expand toggle (fixed), SKU and Product stay put while the rest scrolls sideways; the last two resize together. */
+const FROZEN_WIDTHS = [40, 200, 240]
 const HEAD = 'px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-text-muted'
 const CELL = 'px-3 py-2 text-center align-middle'
 const units = (value: number) => value.toLocaleString('en-CA')
@@ -77,6 +81,7 @@ const PoBatchCard: React.FC<PoBatchCardProps> = ({ form, readOnly, fixedProducts
   const { isOpen, toggle } = useExpandedRows<string>()
   // A line with no marketplace (saved before lines had one) is its product's main SKU
   const asPicked = (line: PoLineValues): PickedProduct => ({ ...line.product, pickedMarketplace: line.marketplace ?? line.product.marketplace ?? null })
+  const { frozen, resize: frozenBlock } = useFrozenColumns(FROZEN_WIDTHS, 'po-products-frozen-width', 1)
   const columns = readOnly ? 15 : 16
   const productIds = lines.map((line) => line.product.id)
   const { data: lastPurchases } = useGetPurchaseOrderLastPurchasesQuery({ productIds, excludeId: purchaseOrderId }, { skip: productIds.length === 0 })
@@ -121,10 +126,13 @@ const PoBatchCard: React.FC<PoBatchCardProps> = ({ form, readOnly, fixedProducts
             <table className="min-w-full text-sm">
               <thead className="bg-secondary-50">
                 <tr>
-                  <th className="w-8" aria-label="Expand" />
-                  <th className={HEAD}>SKU</th>
+                  <th {...frozen.head(0)} aria-label="Expand" />
+                  <th {...frozen.head(1)} className={cn(HEAD, frozen.head(1).className)}>SKU</th>
                   {/* `!`: the global .ds-table-td rule forces cell padding with !important, so plain padding classes do nothing */}
-                  <th className={cn(HEAD, 'min-w-[14rem] !pl-8')}>Product</th>
+                  <th {...frozen.head(2)} className={cn(HEAD, '!pl-8', frozen.head(2).className)}>
+                    Product
+                    <ColumnResizeHandle resize={frozenBlock} column="frozen columns" prominent />
+                  </th>
                   <th className={HEAD}>Last Purchase Price</th>
                   <th className={HEAD}>Purchase Date</th>
                   <th className={HEAD}>Tag</th>
@@ -154,16 +162,16 @@ const PoBatchCard: React.FC<PoBatchCardProps> = ({ form, readOnly, fixedProducts
                   return (
                     <React.Fragment key={field.fieldId}>
                       <tr className={'border-t border-border'}>
-                        <td className={CELL}>
+                        <td {...frozen.cell(0)} className={cn(CELL, frozen.cell(0).className)}>
                           <ExpandToggle expanded={expanded} onToggle={() => toggle(`${product.id}:${line.marketplace ?? ''}`)} />
                         </td>
-                        <td className={cn(CELL, '!pr-10 font-mono text-xs')}>
+                        <td {...frozen.cell(1)} className={cn(CELL, '!pr-10 font-mono text-xs', frozen.cell(1).className)}>
                           <span className="flex items-center justify-center gap-2">
                             <span className="whitespace-nowrap">{skuFor(product, line.marketplace)}</span>
                             <MarketplaceTags product={line.marketplace ? { marketplace: line.marketplace, skus: [] } : product} />
                           </span>
                         </td>
-                        <td className={cn(CELL, '!pl-8')}>{productLabel(product)}</td>
+                        <td {...frozen.cell(2)} className={cn(CELL, '!pl-8', frozen.cell(2).className)}>{productLabel(product)}</td>
                         <td className={cn(CELL, 'whitespace-nowrap tabular-nums')}>
                           {lastOf(product.id) ? (
                             <button type="button" title={`From ${lastOf(product.id)!.poNo} · ${lastOf(product.id)!.supplier.name}`} onClick={() => setLastPurchase({ purchase: lastOf(product.id)!, label: productLabel(product) })} className="text-primary-600 hover:underline">
@@ -253,9 +261,12 @@ const PoBatchCard: React.FC<PoBatchCardProps> = ({ form, readOnly, fixedProducts
               </tbody>
               <tfoot>
                 <tr className="border-t border-border font-semibold">
-                  <td className={cn(CELL, 'text-left')} colSpan={9}>
+                  <td {...frozen.cell(0)} className={cn(CELL, frozen.cell(0).className)} />
+                  <td {...frozen.cell(1)} className={cn(CELL, 'whitespace-nowrap text-left', frozen.cell(1).className)}>
                     Total · {fields.length} {fields.length === 1 ? 'product' : 'products'}
                   </td>
+                  <td {...frozen.cell(2)} className={cn(CELL, frozen.cell(2).className)} />
+                  <td className={CELL} colSpan={6} />
                   <td className={cn(CELL, 'whitespace-nowrap tabular-nums')}>{formatCbm(totalCbm)}</td>
                   <td className={cn(CELL, 'tabular-nums')}>{units(products.ordered)}</td>
                   <td />

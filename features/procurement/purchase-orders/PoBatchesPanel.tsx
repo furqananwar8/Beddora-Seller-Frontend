@@ -21,7 +21,8 @@ import {
   type PurchaseOrderDetail,
 } from '@/services/api/procurement.api'
 import { formatCalendarDay } from '@/utils/format'
-import { skuFor } from '../shared/MarketplaceTags'
+import { warehouseSkuHref } from '@/utils/skuLinks'
+import { marketplacesOf, skuFor } from '../shared/MarketplaceTags'
 import { NamesPreview } from '../shared/NamesPreview'
 import { PoDateCell, toDay } from './PoDateCell'
 
@@ -41,7 +42,13 @@ const CELL = 'px-3 py-2 text-center align-middle'
 const units = (value: number) => value.toLocaleString('en-CA')
 
 /** The batch's SKUs: the first few inline, the rest behind "Show more" so the row stays tidy. */
-const SkuCell: React.FC<{ batch: PoBatch }> = ({ batch }) => <NamesPreview items={batch.lines.map((line) => ({ label: line.product.ref, value: units(line.units) }))} total={units(batch.lines.reduce((sum, line) => sum + line.units, 0))} title={`${batch.label} · SKUs`} max={2} itemClassName="font-mono whitespace-nowrap" />
+const SkuCell: React.FC<{ batch: PoBatch }> = ({ batch }) => {
+  const items = batch.lines.map((line) => {
+    const sku = skuFor(line.product, line.marketplace)
+    return { label: sku, href: warehouseSkuHref(sku), marketplaces: line.marketplace ? [line.marketplace] : marketplacesOf(line.product), value: units(line.units) }
+  })
+  return <NamesPreview items={items} total={units(batch.units)} title={`${batch.label} · SKUs`} max={2} copyLabel="SKU" itemClassName="font-mono whitespace-nowrap" />
+}
 
 const BatchRow: React.FC<{ po: PurchaseOrderDetail; batch: PoBatch }> = ({ po, batch }) => {
   const [setDate] = useSetPurchaseOrderBatchProductionDateMutation()

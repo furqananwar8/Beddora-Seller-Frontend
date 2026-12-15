@@ -380,6 +380,8 @@ export interface PoRef {
 export interface PaymentReference {
   label: 'Invoice' | 'Purchase order'
   value: string
+  /** The PO it names (null for an invoice reference): lets a screen link to it. */
+  purchaseOrderId?: number | null
 }
 
 /** One chargeable sample of a supplier, as a sample request ticks and shows it. */

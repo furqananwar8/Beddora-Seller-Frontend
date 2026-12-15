@@ -3,6 +3,7 @@
 import { PoPackagingListsSection } from '../shared/PoPackagingListsSection'
 import React, { useState } from 'react'
 import Link from 'next/link'
+import { SkuLink } from '@/components/sku-link/SkuLink'
 import { ReasonDialog } from '@/components/reason-dialog/ReasonDialog'
 import { StatusBadge } from '@/components/status-badge/StatusBadge'
 import { Button } from '@/design-system/buttons'
@@ -129,7 +130,7 @@ const Contents: React.FC<{ detail: PurchaseInvoiceDetail }> = ({ detail }) => (
         {detail.lines.map((line) => (
           <tr key={line.id} className="border-b border-border/50">
             <td className="py-1.5">
-              <span className="block font-mono text-xs text-text-muted">{line.product.ref}</span>
+              <SkuLink sku={line.product.ref} className="block text-xs font-semibold" />
               {line.product.label}
               {line.gst.rate !== null && <span className="block text-xs text-text-muted">GST {line.gst.rate}% ({formatMoney(line.gst.amount)})</span>}
             </td>

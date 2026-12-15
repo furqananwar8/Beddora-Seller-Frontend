@@ -2,6 +2,7 @@
 
 import React from 'react'
 import Link from 'next/link'
+import { SkuLink } from '@/components/sku-link/SkuLink'
 import { StatusBadge } from '@/components/status-badge/StatusBadge'
 import { FormSection as Section } from '@/features/finance/shared/FormSection'
 import { useGetPoPackagingListsQuery, type PoPackagingListSummary } from '@/services/api/procurement.api'
@@ -56,7 +57,7 @@ export const PoPackagingListsSection: React.FC<{ lists: PoPackagingListSummary[]
                   {list.lines.map((line) => (
                     <tr key={line.product.id} className="border-t border-border">
                       <td className="px-3 py-1.5 text-left">
-                        <span className="font-mono text-xs font-semibold text-text-primary">{line.product.ref}</span>
+                        <SkuLink sku={line.product.ref} className="text-xs font-semibold" />
                         <span className="ml-2 text-xs text-text-secondary">{productLabel(line.product)}</span>
                       </td>
                       <td className={CELL}>{qty(line.units)}</td>

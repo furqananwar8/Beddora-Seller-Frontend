@@ -97,7 +97,7 @@ export const PaymentProcessScreen: React.FC = () => {
           )}
         </p>
         </div>
-        <ExportExcelButton report="payment-process" filters={{ search: debouncedSearch || undefined, statuses: applied.statuses }} noun="payment process export" />
+        <ExportExcelButton report="payment-process" filters={{ search: debouncedSearch || undefined, statuses: applied.statuses }} noun="payment process export" paging={list.data} />
       </div>
 
       <div className="mb-4 rounded-lg border border-border bg-surface p-3 shadow-sm sm:p-4">

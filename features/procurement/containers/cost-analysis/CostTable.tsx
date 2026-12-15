@@ -30,7 +30,7 @@ export function CostTable<Row>({ columns, rows, rowKey, totals }: CostTableProps
   const pinned = (index: number) => index < FROZEN_WIDTHS.length
   return (
     // Scrolls both ways inside a height limit, so the sticky header row stays in view on a long SKU list
-    <div className="max-h-[70vh] overflow-auto">
+    <div className="max-h-[max(20rem,calc(100vh-18rem))] overflow-auto">
       <Table className="text-xs">
         <TableHeader>
           <TableRow>

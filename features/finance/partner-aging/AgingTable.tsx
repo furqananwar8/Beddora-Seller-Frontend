@@ -1,5 +1,7 @@
 'use client'
 
+import { NewTabLink } from '@/components/new-tab-link/NewTabLink'
+import { partnerProfileHref } from '@/utils/entityLinks'
 import { PAGE_BOTTOM_RESERVE, useFitToViewport } from '@/hooks/useFitToViewport'
 import React from 'react'
 import { Table, TABLE_STATUS_VIEWPORT, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow, TableStatusRow } from '@/design-system/tables'
@@ -86,7 +88,11 @@ export const AgingTable: React.FC<AgingTableProps> = ({ report, isLoading, isErr
             ) : (
               report.rows.map((row) => (
                 <TableRow key={`${row.partner.id}:${row.currency}`}>
-                  <TableCell className={cn(CELL, 'text-left font-medium')}>{toProperName(row.partner.name)}</TableCell>
+                  <TableCell className={cn(CELL, 'text-left font-medium')}>
+                    <NewTabLink href={partnerProfileHref(row.partner.id)} copyLabel="Partner">
+                      {toProperName(row.partner.name)}
+                    </NewTabLink>
+                  </TableCell>
                   <TableCell className={CELL}>{row.currency}</TableCell>
                   {buckets.map((bucket) => (
                     <TableCell key={bucket.key} className={AMOUNT}>

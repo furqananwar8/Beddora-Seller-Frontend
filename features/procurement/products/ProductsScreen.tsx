@@ -139,7 +139,7 @@ export const ProductsScreen: React.FC = () => {
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <ExportExcelButton report="procurement-products" filters={exportFilters} noun="products export" />
+          <ExportExcelButton report="procurement-products" filters={exportFilters} noun="products export" paging={data} />
           {canWrite && (
             <>
               <Button variant="secondary" size="sm" onClick={() => setManagingCategories(true)}>
