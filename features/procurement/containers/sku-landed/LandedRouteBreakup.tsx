@@ -7,7 +7,7 @@ import { NamesPreview } from '../../shared/NamesPreview'
 import type { CurrencyBreakup, InboundChannel, LandedRoute, SkuLandedRow } from '@/services/api/procurement.api'
 
 const ROUTE_LABEL: Record<LandedRoute, string> = { WAREHOUSE: 'Warehouse', AWD: 'AWD', FLOOR_LOADED: 'Floor loaded' }
-const ROUTE_TONE: Record<LandedRoute, string> = { WAREHOUSE: 'bg-warning-100 text-warning-800', AWD: 'bg-primary-100 text-primary-800', FLOOR_LOADED: 'bg-success-100 text-success-800' }
+const ROUTE_TONE: Record<LandedRoute, string> = { WAREHOUSE: 'bg-warning-100 text-warning-800', AWD: 'bg-blue-100 text-blue-800', FLOOR_LOADED: 'bg-success-100 text-success-800' }
 const CHANNEL_LABEL: Record<InboundChannel, string> = { AMAZON_FBA: 'FBA', WALMART_WFS: 'WFS' }
 /** The country a currency's containers ship to: AWD and floor loading exist for the USA only. */
 const COUNTRY: Record<CurrencyBreakup['currency'], { code: FlagCode; label: string }> = { USD: { code: 'US', label: 'USA' }, CAD: { code: 'CA', label: 'Canada' } }
