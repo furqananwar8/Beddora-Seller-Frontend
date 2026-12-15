@@ -619,7 +619,7 @@ export const PaymentRequestFormScreen: React.FC = () => {
                 />
               </FormField>
             ) : (
-              <FormField label="Invoice No" htmlFor="invoiceNo" required error={errors.invoiceNo?.message}>
+              <FormField label="Invoice No" htmlFor="invoiceNo" required error={errors.invoiceNo?.message} className={referenceType === 'SHIPMENT' ? 'lg:col-span-2' : undefined}>
                 <PayableInvoiceSelect
                   id="invoiceNo"
                   partnerId={partner?.id ?? null}
