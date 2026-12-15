@@ -635,9 +635,9 @@ export interface PackagingListItem {
   kind: PackagingListKind
   finalizedAt: string | null
   /** The suppliers of its purchase orders (a list may span several). */
-  suppliers: Array<{ id: number; name: string }>
+  suppliers: Array<{ id: number; name: string; skuCount: number; units: number }>
   destination: PoDestination
-  purchaseOrders: Array<{ id: number; poNo: string }>
+  purchaseOrders: Array<{ id: number; poNo: string; skuCount: number; units: number }>
   skuCount: number
   units: number
   cartons: number

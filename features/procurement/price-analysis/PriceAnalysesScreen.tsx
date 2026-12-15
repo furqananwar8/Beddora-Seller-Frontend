@@ -122,7 +122,7 @@ export const PriceAnalysesScreen: React.FC = () => {
           <p className="text-sm text-text-muted">{data ? `${data.totalRecords} ${data.totalRecords === 1 ? 'analysis' : 'analyses'} · ` : ''}supplier quotes ranked by price; one supplier approved per product</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <ExportExcelButton report="price-analysis" filters={{ search: debouncedSearch || undefined, status: applied.status, categoryId: applied.category?.id }} noun="price analysis export" />
+          <ExportExcelButton report="price-analysis" filters={{ search: debouncedSearch || undefined, status: applied.status, categoryId: applied.category?.id }} noun="price analysis export" paging={data} />
           {canWrite && (
             <Button type="button" size="sm" onClick={() => setCreating(true)}>
               + New price analysis

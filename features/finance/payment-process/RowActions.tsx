@@ -8,6 +8,8 @@ import { useFinanceCapabilities } from '../shared/useFinanceCapabilities'
 import { isFinalDoc } from '../shared/statusMeta'
 import { useAppAbility } from '@/hooks/useAppAbility'
 
+const SHOW_EDIT_CONTAINER = false
+
 export type RowAction = 'cancel' | 'upload' | 'proofs' | 'view' | 'edit-container'
 
 interface RowActionsProps {
@@ -32,7 +34,8 @@ export const RowActions: React.FC<RowActionsProps> = ({ row, onSelect }) => {
         // Proofs stay correctable once a payment is recorded, even after it is paid in full
         ...(canProcessPayments && row.paidAmount > 0 ? [{ key: 'proofs', label: 'Update proof of payment', onSelect: () => onSelect('proofs') }] : []),
         // The container stays editable whatever the payment's status; its own status rules still apply
-        ...(canEditContainers && row.containerNo ? [{ key: 'edit-container', label: 'Edit container', onSelect: () => onSelect('edit-container') }] : []),
+        // Hidden for now (not removed): flip SHOW_EDIT_CONTAINER to bring "Edit container" back
+        ...(SHOW_EDIT_CONTAINER && canEditContainers && row.containerNo ? [{ key: 'edit-container', label: 'Edit container', onSelect: () => onSelect('edit-container') }] : []),
         ...(showView ? [{ key: 'view', label: 'View', onSelect: () => onSelect('view') }] : []),
         ...(!showView ? [{ key: 'details', label: 'View details', onSelect: () => onSelect('view') }] : []),
       ]}

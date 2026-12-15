@@ -217,7 +217,7 @@ export const PaymentRequestScreen: React.FC = () => {
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <ExportExcelButton report="payment-requests" filters={{ ...filters, statuses: listParams.statuses, payments: listParams.payments }} noun="payment requests export" />
+          <ExportExcelButton report="payment-requests" filters={{ ...filters, statuses: listParams.statuses, payments: listParams.payments }} noun="payment requests export" paging={data} />
           {canManageExpenseTypes && (
             <Button variant="secondary" size="sm" onClick={() => setShowTypes(true)}>
               Expense types

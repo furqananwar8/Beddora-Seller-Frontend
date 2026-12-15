@@ -1,6 +1,7 @@
 import React from 'react'
 import { formatCurrencyAmount, formatMoney } from '@/features/finance/shared/format'
 import type { ContainerExpense, CostTotals, SkuCostRow } from '@/services/api/procurement.api'
+import { SkuLink } from '@/components/sku-link/SkuLink'
 import { BrandCell } from '../../shared/platformMeta'
 import { OriginalAmount } from './OriginalAmount'
 
@@ -31,7 +32,7 @@ const PACKING_COLUMNS: CostColumn[] = [
     align: 'left',
     cell: (row) => (
       <div className="min-w-0">
-        <p className="font-mono text-xs font-semibold text-text-primary">{row.sku}</p>
+        <p><SkuLink sku={row.sku} className="text-xs font-semibold" /></p>
         <p className="max-w-[180px] truncate text-[11px] text-text-muted">{row.name}</p>
       </div>
     ),

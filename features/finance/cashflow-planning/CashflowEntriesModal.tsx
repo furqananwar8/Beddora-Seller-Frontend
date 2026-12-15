@@ -2,6 +2,9 @@
 
 import React from 'react'
 import Link from 'next/link'
+import { NewTabLink } from '@/components/new-tab-link/NewTabLink'
+import { AMOUNT_CELL, ModalTableScroll } from '@/components/modal-table-scroll/ModalTableScroll'
+import { partnerProfileHref } from '@/utils/entityLinks'
 import { Modal } from '@/design-system/modals'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/design-system/tables'
 import type { CashflowRow } from '@/services/api/finance.api'
@@ -35,7 +38,8 @@ export const CashflowEntriesModal: React.FC<CashflowEntriesModalProps> = ({ sele
     `/dashboard/finance/payment-request?${new URLSearchParams({ tab: row.paid ? 'PAID' : 'UNPAID', highlight: String(row.requestId), search: row.invoiceRef, returnTo })}`
 
   return (
-    <Modal isOpen={selection !== null} onClose={onClose} title={selection?.title} size="xl">
+    <Modal isOpen={selection !== null} onClose={onClose} title={selection?.title} size="2xl">
+      <ModalTableScroll>
       <Table className="min-w-full">
         <TableHeader>
           <TableRow>
@@ -57,10 +61,14 @@ export const CashflowEntriesModal: React.FC<CashflowEntriesModalProps> = ({ sele
                     {row.requestNo} · {row.invoiceRef}
                   </Link>
                 </TableCell>
-                <TableCell className="text-left">{toProperName(row.partner.name)}</TableCell>
+                <TableCell className="text-left">
+                  <NewTabLink href={partnerProfileHref(row.partner.id)} copyLabel="Partner">
+                    {toProperName(row.partner.name)}
+                  </NewTabLink>
+                </TableCell>
                 <TableCell className={CENTER}>{formatDay(row.dueDate)}</TableCell>
-                <TableCell className={`${CENTER} tabular-nums`}>{formatCurrencyAmount(row.currency, row.amount)}</TableCell>
-                <TableCell className={`${CENTER} tabular-nums`}>{formatCurrencyAmount(row.currency, row.paidAmount)}</TableCell>
+                <TableCell className={`${CENTER} ${AMOUNT_CELL}`}>{formatCurrencyAmount(row.currency, row.amount)}</TableCell>
+                <TableCell className={`${CENTER} ${AMOUNT_CELL}`}>{formatCurrencyAmount(row.currency, row.paidAmount)}</TableCell>
                 <TableCell className={CENTER}>
                   <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold uppercase tracking-wide', meta.cell)}>{meta.label}</span>
                 </TableCell>
@@ -75,8 +83,8 @@ export const CashflowEntriesModal: React.FC<CashflowEntriesModalProps> = ({ sele
               <TableCell className={CENTER}>Total</TableCell>
               <TableCell />
               <TableCell />
-              <TableCell className={`${CENTER} font-semibold tabular-nums`}>{formatCurrencyAmount(selection.currency, selection.amount)}</TableCell>
-              <TableCell className={`${CENTER} font-semibold tabular-nums`}>
+              <TableCell className={`${CENTER} font-semibold ${AMOUNT_CELL}`}>{formatCurrencyAmount(selection.currency, selection.amount)}</TableCell>
+              <TableCell className={`${CENTER} font-semibold ${AMOUNT_CELL}`}>
                 {formatCurrencyAmount(selection.currency, Math.round(selection.rows.reduce((sum, row) => sum + row.paidAmount, 0) * 100) / 100)}
               </TableCell>
               <TableCell />
@@ -84,6 +92,7 @@ export const CashflowEntriesModal: React.FC<CashflowEntriesModalProps> = ({ sele
           </TableFooter>
         )}
       </Table>
+      </ModalTableScroll>
     </Modal>
   )
 }

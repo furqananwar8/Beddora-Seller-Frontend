@@ -1,5 +1,6 @@
 'use client'
 
+import { SkuLink } from '@/components/sku-link/SkuLink'
 import React from 'react'
 import { MarketplaceFlag } from '@/components/marketplace-flag/MarketPlaceFlag'
 import { Badge, type BadgeProps } from '@/design-system/badges'
@@ -79,7 +80,7 @@ export const ChannelStockTable: React.FC<ChannelStockTableProps> = ({ rows, chan
                         )}
                         <Tooltip content={row.productName ?? 'No product name synced yet'} side="bottom" align="start" multiline className="min-w-0">
                           <div className="min-w-0 cursor-default">
-                            <div className="truncate font-mono text-sm font-medium text-text-primary">{row.sku}</div>
+                            <div className="truncate text-sm font-medium"><SkuLink sku={row.sku} /></div>
                             {row.reference && (
                               <div className="truncate text-xs text-text-primary">
                                 {channelOf(row)?.referenceLabel && <span className="font-medium">{channelOf(row)?.referenceLabel}: </span>}

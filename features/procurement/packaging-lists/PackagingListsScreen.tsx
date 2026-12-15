@@ -23,6 +23,7 @@ import { useAppAbility } from '@/hooks/useAppAbility'
 import { useDeletePackagingListMutation, useGetContainerRequestRecipientsQuery, useGetPackagingListsQuery, useGetPackagingListSummaryQuery, useRequestContainerMutation, type ContainerFilter, type NotifiedPerson, type PackagingListItem, type PackagingListKind } from '@/services/api/procurement.api'
 import { cn } from '@/utils/cn'
 import { CONTAINER_ROUTES } from '../containers/routes'
+import { partnerProfileHref, purchaseOrderHref } from '@/utils/entityLinks'
 import { NamesPreview } from '../shared/NamesPreview'
 import { usePackagingListPdfDownload } from './usePackagingListPdfDownload'
 import { containerLabel, formatPoNo, newPackagingListHref } from '../shared/poMeta'
@@ -160,7 +161,7 @@ export const PackagingListsScreen: React.FC = () => {
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <ExportExcelButton report="packaging-lists" filters={{ search: debouncedSearch || undefined, purchaseOrderId, kind, container: kind === 'FINAL' ? applied.container : undefined }} noun="packaging lists export" />
+          <ExportExcelButton report="packaging-lists" filters={{ search: debouncedSearch || undefined, purchaseOrderId, kind, container: kind === 'FINAL' ? applied.container : undefined }} noun="packaging lists export" paging={data} />
           {canWrite && kind === 'TENTATIVE' && (
             <Link href={newPackagingListHref(purchaseOrderId)} className="ds-button ds-button-primary ds-button-sm">
               + New tentative packaging list
@@ -242,10 +243,19 @@ export const PackagingListsScreen: React.FC = () => {
                   <TableRow key={row.id} className="hover:bg-secondary-50">
                     <TableCell className={cn(CELL, 'whitespace-nowrap font-semibold text-text-primary')}>{row.plNo}</TableCell>
                     <TableCell className={CELL}>
-                      <NamesPreview items={row.suppliers.map((supplier) => ({ label: supplier.name, href: `/dashboard/finance/partner-profile/${supplier.id}` }))} title={`${row.plNo} · Suppliers`} />
+                      <NamesPreview
+                        items={row.suppliers.map((supplier) => ({ label: supplier.name, href: partnerProfileHref(supplier.id), value: qty(supplier.skuCount), detail: `${qty(supplier.units)} units on this list` }))}
+                        title={`${row.plNo} · Suppliers`}
+                        valueLabel="SKUs"
+                      />
                     </TableCell>
                     <TableCell className={cn(CELL, 'text-xs')}>
-                      <NamesPreview items={row.purchaseOrders.map((po) => ({ label: po.poNo, href: `/dashboard/procurement/purchase-orders/${po.id}` }))} title={`${row.plNo} · Purchase orders`} itemClassName="font-mono" />
+                      <NamesPreview
+                        items={row.purchaseOrders.map((po) => ({ label: po.poNo, href: purchaseOrderHref(po.id), value: qty(po.skuCount), detail: `${qty(po.units)} units on this list` }))}
+                        title={`${row.plNo} · Purchase orders`}
+                        valueLabel="SKUs"
+                        itemClassName="font-mono"
+                      />
                     </TableCell>
                     <TableCell className={cn(CELL, 'tabular-nums')}>{row.skuCount}</TableCell>
                     <TableCell className={cn(CELL, 'tabular-nums')}>{qty(row.units)}</TableCell>

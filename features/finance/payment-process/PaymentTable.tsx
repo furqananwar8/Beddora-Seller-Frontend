@@ -5,7 +5,9 @@ import { useRowHighlight } from '@/hooks/useRowHighlight'
 import { ColumnResizeHandle } from '@/components/column-resize-handle/ColumnResizeHandle'
 import { useFrozenColumns } from '@/hooks/useFrozenColumns'
 import React from 'react'
-import Link from 'next/link'
+import { CopyButton } from '@/components/copy-button/CopyButton'
+import { NewTabLink } from '@/components/new-tab-link/NewTabLink'
+import { paymentRequestHref, partnerProfileHref, purchaseOrderHref } from '@/utils/entityLinks'
 import { PaginationFooter } from '@/components/pagination-footer/PaginationFooter'
 import { StatusBadge } from '@/components/status-badge/StatusBadge'
 import { Spinner } from '@/design-system/loaders'
@@ -87,23 +89,41 @@ export const PaymentTable: React.FC<PaymentTableProps> = ({ page, isLoading, isF
                 return (
                   <TableRow key={row.id} {...highlight.rowProps(row.id)} className={cn('group/row', highlight.highlightClass(row.id))}>
                     <TableCell {...frozen.cell(0)} className={cn(CELL, frozen.cell(0).className)}>
-                      <button type="button" onClick={() => onOpen(row)} className="font-medium text-text-primary underline-offset-2 hover:underline">
-                        {formatDocNo(row.id)}
-                      </button>
+                      <span className="inline-flex items-center gap-1">
+                        <button type="button" onClick={() => onOpen(row)} className="font-medium text-text-primary underline-offset-2 hover:underline">
+                          {formatDocNo(row.id)}
+                        </button>
+                        <CopyButton value={formatDocNo(row.id)} label="Doc #" />
+                      </span>
                     </TableCell>
                     <TableCell {...frozen.cell(1)} className={cn(CELL, 'whitespace-nowrap', frozen.cell(1).className)}>
-                      <Link
-                        href={`/dashboard/finance/payment-request?open=${row.requestId}`}
-                        className="font-medium text-primary-600 underline-offset-2 hover:underline"
-                      >
+                      <NewTabLink href={paymentRequestHref(row.requestId)} copyLabel="Request" className="font-medium">
                         {formatRequestNo(row.requestId)}
-                      </Link>
+                      </NewTabLink>
                     </TableCell>
                     <TableCell {...frozen.cell(2)} className={cn(CELL, frozen.cell(2).className)}>
-                      <div className="break-words text-text-primary">{row.reference.value || '—'}</div>
-                      {row.containerNo && <div className="break-words text-xs text-text-muted">{row.containerNo}</div>}
+                      <div className="break-words">
+                        {row.reference.value ? (
+                          // A PO opens itself; an invoice lives on the request it was raised on
+                          <NewTabLink href={row.reference.purchaseOrderId ? purchaseOrderHref(row.reference.purchaseOrderId) : paymentRequestHref(row.requestId)} copyLabel={row.reference.label}>
+                            {row.reference.value}
+                          </NewTabLink>
+                        ) : (
+                          '—'
+                        )}
+                      </div>
+                      {row.containerNo && (
+                        <div className="inline-flex items-center gap-1 break-words text-xs text-text-muted">
+                          {row.containerNo}
+                          <CopyButton value={row.containerNo} label="Container no" />
+                        </div>
+                      )}
                     </TableCell>
-                    <TableCell className={cn(CELL, 'text-left')}>{toProperName(row.partner.name)}</TableCell>
+                    <TableCell className={CELL}>
+                      <NewTabLink href={partnerProfileHref(row.partner.id)} copyLabel="Partner">
+                        {toProperName(row.partner.name)}
+                      </NewTabLink>
+                    </TableCell>
                     <TableCell className={cn(CELL, 'whitespace-nowrap')}>{formatCurrencyAmount(row.currency, row.amount)}</TableCell>
                     <TableCell className={cn(CELL, 'whitespace-nowrap')}>{formatCurrencyAmount(row.currency, row.paidAmount)}</TableCell>
                     <TableCell className={cn(CELL, 'whitespace-nowrap font-medium')}>{formatCurrencyAmount(row.currency, row.balance)}</TableCell>

@@ -1,5 +1,6 @@
 'use client'
 
+import { CopyButton } from '@/components/copy-button/CopyButton'
 import React, { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Container } from '@/components/layout'
@@ -26,9 +27,20 @@ const columns: TreeColumn<CostCenterRoot>[] = [
     key: 'code',
     header: 'Account Code',
     className: 'w-56 !text-left',
-    render: (row) => <span className="font-mono text-xs text-text-secondary">{formatCostCenterCode(row.code)}</span>,
+    render: (row) => (
+      <span className="inline-flex items-center gap-1 font-mono text-xs text-text-secondary">
+        {formatCostCenterCode(row.code)}
+        <CopyButton value={formatCostCenterCode(row.code)} label="Account code" />
+      </span>
+    ),
   },
-  { key: 'name', header: 'Name', className: '!text-left', render: (row) => <span className="font-medium text-text-primary">{row.name}</span> },
+  { key: 'name', header: 'Name', className: '!text-left', render: (row) => (
+      <span className="inline-flex items-center gap-1 font-medium text-text-primary">
+        {row.name}
+        <CopyButton value={row.name} label="Name" />
+      </span>
+    ),
+  },
   { key: 'level', header: 'Level', className: 'w-24 !text-left', render: (row) => <LevelBadge level={row.level} /> },
   // Whether an L1 has anything under it is only known once its branch loads; the dialog words it either way
   {

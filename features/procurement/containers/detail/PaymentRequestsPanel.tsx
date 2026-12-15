@@ -2,6 +2,8 @@
 
 import React from 'react'
 import Link from 'next/link'
+import { NewTabLink } from '@/components/new-tab-link/NewTabLink'
+import { paymentRequestHref } from '@/utils/entityLinks'
 import { StatusBadge } from '@/components/status-badge/StatusBadge'
 import { formatCurrencyAmount, formatDay } from '@/features/finance/shared/format'
 import { DOC_STATUS_META, REQUEST_STATUS_META } from '@/features/finance/shared/statusMeta'
@@ -40,7 +42,7 @@ const Totals: React.FC<{ payments: ContainerPayment[] }> = ({ payments }) => (
 const RequestRow: React.FC<{ payment: ContainerPayment; compact?: boolean }> = ({ payment, compact }) => (
   <li className="flex flex-col gap-1 py-2.5">
     <div className="flex items-center justify-between gap-2">
-      <span className="font-mono text-sm font-semibold text-text-primary">{payment.requestNo}</span>
+      <NewTabLink href={paymentRequestHref(payment.id)} copyLabel="Request no" className="font-mono text-sm font-semibold">{payment.requestNo}</NewTabLink>
       <span className="text-sm font-semibold tabular-nums">{formatCurrencyAmount(payment.currency, payment.amount)}</span>
     </div>
     <p className="truncate text-xs text-text-muted">
