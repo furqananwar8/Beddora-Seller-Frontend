@@ -360,7 +360,10 @@ export interface DuplicateInvoice {
 /** What a request pays against. */
 export type ReferenceType = 'INVOICE' | 'PURCHASE_ORDER' | 'SHIPMENT' | 'SAMPLE'
 
-/** One of a carrier's FBA shipments, as a shipment request picks and shows it. */
+/** Which program a shipment goes through: Amazon FBA or Walmart WFS. A shipment request pays one channel only. */
+export type ShipmentChannel = 'AMAZON_FBA' | 'WALMART_WFS'
+
+/** One of a carrier's shipments, as a shipment request picks and shows it. */
 export interface CarrierShipment {
   id: number
   /** SHP-0042 */
@@ -369,6 +372,7 @@ export interface CarrierShipment {
   marketplace: string
   status: string
   shippedAt: string | null
+  channel: ShipmentChannel
 }
 
 export interface PoRef {
@@ -988,8 +992,8 @@ export const financeApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       providesTags: ['FinanceRequests'],
     }),
-    /** The carrier's FBA shipments (booked with it at the carrier step), for shipment requests. */
-    getCarrierShipments: b.query<CarrierShipment[], { partnerId: number }>({
+    /** The carrier's shipments of one channel (booked with it at the carrier step), for shipment requests. */
+    getCarrierShipments: b.query<CarrierShipment[], { partnerId: number; channel?: ShipmentChannel }>({
       query: (params) => ({ url: '/finance/payment-requests/shipment-options', params }),
       transformResponse: unwrap,
     }),

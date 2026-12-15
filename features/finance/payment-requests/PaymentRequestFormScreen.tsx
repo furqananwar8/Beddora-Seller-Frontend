@@ -619,7 +619,7 @@ export const PaymentRequestFormScreen: React.FC = () => {
                 htmlFor="shipments"
                 required
                 error={errors.shipments?.message as string | undefined}
-                hint="FBA shipments booked with this carrier; one invoice may cover several"
+                hint="Shipments of one channel booked with this carrier; one invoice may cover several"
                 className="sm:col-span-2 lg:col-span-3"
               >
                 <Controller
