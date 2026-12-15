@@ -52,7 +52,7 @@ const CELL = 'text-center align-middle'
 /** Set on every header cell: the cell's own `bg-surface` must be replaced (a global sticky-header rule pins it white). */
 const HEADER_TONE = {
   plain: '',
-  primary: 'border-white/20 bg-primary-600 text-white',
+  primary: 'border-white/20 bg-primary-600 text-white [&_span.block]:text-white', // the (CAD) note under a label
 } as const
 
 /** The nearest ancestor that scrolls sideways (the table's own scroll box). */
