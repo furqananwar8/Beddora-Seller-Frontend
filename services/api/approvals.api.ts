@@ -43,9 +43,12 @@ export type Completion = 'ANY' | 'ALL' | 'PER_GROUP'
 /** Set on a person or department: asked only for records of that platform (an Ecommerce PO goes to its Ecommerce approvers). */
 export type AssigneePlatform = 'ECOMMERCE' | 'RETAIL'
 
+/** Set on a person or department: asked only for records of that variant (a shipment's channel: AMAZON_FBA / WALMART_WFS). */
+export type AssigneeVariant = string
+
 export type RuleAssignee =
-  | { kind: 'USER'; userId: number; platform?: AssigneePlatform | null }
-  | { kind: 'DEPARTMENT'; departmentId: number; platform?: AssigneePlatform | null }
+  | { kind: 'USER'; userId: number; platform?: AssigneePlatform | null; variant?: AssigneeVariant | null }
+  | { kind: 'DEPARTMENT'; departmentId: number; platform?: AssigneePlatform | null; variant?: AssigneeVariant | null }
   | { kind: 'PLATFORM' }
 
 export interface ApprovalRule {
@@ -58,19 +61,25 @@ export interface ApprovalRule {
   /** What finishing the chain does (PO is approved and locked). */
   outcome: string
   supportsPlatform: boolean
+  /** Kinds of record a step can apply to (a payment request: shipment, invoice, PO, sample); empty when every step serves every record. */
+  scopes: Array<{ key: string; label: string }>
+  /** A kind with no step of its own follows the steps that apply to all the kinds listed (shipment follows invoice, PO and sample). */
+  scopeFallback: Record<string, string[]>
+  /** Variants approvers can be tagged to (a shipment's channel). */
+  variants: Array<{ key: string; label: string }>
   /** The rule may name people who can still reject after it was approved. */
   supportsLateReject: boolean
   /** When the action refuses a late rejection (a sentence), or null. */
   lateRejectLimit: string | null
   lateRejecters: Array<{ id: number; name: string }>
   isActive: boolean
-  steps: Array<{ completion: Completion; assignees: Array<RuleAssignee & { label: string; people: string[] }> }>
+  steps: Array<{ completion: Completion; appliesTo: string[]; assignees: Array<RuleAssignee & { label: string; people: string[] }> }>
 }
 
 export interface RuleBody {
   isActive: boolean
   lateRejecterIds: number[]
-  steps: Array<{ completion: Completion; assignees: RuleAssignee[] }>
+  steps: Array<{ completion: Completion; appliesTo: string[]; assignees: RuleAssignee[] }>
 }
 
 export type RecipientLine =
