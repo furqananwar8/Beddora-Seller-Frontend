@@ -20,6 +20,8 @@ export const REALTIME_TOPICS: Record<string, TagType[]> = {
   /** The FBM Dashboard's numbers moved (any user's booking, a void, tracking): it re-reads, so the cards update by themselves. */
   /** A Manual Orders import moved to its next step (or failed): every open screen re-reads it, so leaving and coming back shows the same step. Created orders refresh the Orders list. */
   'shipping.manual-orders': ['ShippingManualOrderImports', 'ShippingChannelOrders'],
+  /** Scanned Handover: an order was claimed or released, a tracking scanned or cleared, a group made. Its screens and Shipping > Orders (where the tracking shows) re-read. */
+  'shipping.scan-handover': ['ScanHandoverReady', 'ScanHandoverGroups', 'ShippingChannelOrders', 'ShippingShipments'],
   'shipping.overview': ['ShippingShipments', 'ShippingChannelOrders'],
   /** SKU bindings were saved: the bulk booking screen re-reads its orders so "SKU not mapped" clears itself. */
   'inventory.sku-mapping': ['ShippingChannelOrders', 'ShippingManualOrderImports'],

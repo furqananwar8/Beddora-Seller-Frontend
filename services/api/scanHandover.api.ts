@@ -10,11 +10,24 @@ export interface OrderRef {
   orderId: string
 }
 
+/** Someone is grouping the order: `expiresInSec` is their countdown; past it the order stays locked until they close their modal. */
+export interface OrderHold {
+  by: string
+  mine: boolean
+  expiresInSec: number
+}
+
+export interface ClaimResult {
+  held: OrderRef[]
+  busy: Array<OrderRef & { by: string; expiresInSec: number }>
+}
+
 export interface ReadyHandoverOrder extends OrderRef {
   scannedOutAt: string
   /** Set when a tracking was scanned earlier but the order was not grouped. */
   trackingNumber: string | null
   lines: HandoverLine[]
+  hold: OrderHold | null
 }
 
 export interface HandoverGroup {
@@ -74,6 +87,14 @@ export const scanHandoverApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       providesTags: ['ScanHandoverGroups'],
     }),
+    /** Holds the orders for the signed-in user (also the heartbeat that keeps an open modal's hold alive). */
+    claimHandoverOrders: builder.mutation<ClaimResult, { orders: OrderRef[] }>({
+      query: (body) => ({ url: `${BASE}/claim`, method: 'POST', body }),
+      transformResponse: unwrap,
+    }),
+    releaseHandoverOrders: builder.mutation<null, { orders: OrderRef[] }>({
+      query: (body) => ({ url: `${BASE}/release`, method: 'POST', body }),
+    }),
     /** Saves the scanned tracking against the order (it shows on Shipping > Orders at once). */
     scanHandoverTracking: builder.mutation<{ trackingNumber: string; carrier: string }, OrderRef & { code: string }>({
       query: (body) => ({ url: `${BASE}/scan`, method: 'POST', body }),
@@ -96,6 +117,8 @@ export const {
   useGetReadyHandoverOrdersQuery,
   useGetHandoverGroupsQuery,
   useGetHandoverCreatorsQuery,
+  useClaimHandoverOrdersMutation,
+  useReleaseHandoverOrdersMutation,
   useScanHandoverTrackingMutation,
   useClearHandoverTrackingMutation,
   useConfirmHandoverMutation,
