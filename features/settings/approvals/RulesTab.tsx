@@ -24,7 +24,7 @@ import { UnsavedChangesDialog } from '@/components/unsaved-changes-dialog/Unsave
 import type { Slots } from './ApprovalsScreen'
 import { AddPicker, Btn, Chip, FooterBar, Loading, PaneTitle, RemoveBtn, Select, SideItem, SideTitle, Tag, TwoPane, type PickOption } from './ui'
 import { cn } from '@/utils/cn'
-import { otherKeys, routeOf, scopeBadge, SHIPMENT } from './scopes'
+import { otherKeys, routeOf, scopeBadge, SHIPMENT, stagesOf } from './scopes'
 
 // Same order as the design
 const GROUP_ORDER = ['Procurement', 'Finance']
@@ -135,9 +135,18 @@ const RuleEditor: React.FC<EditorProps> = ({ guard, rule, lookups, readOnly, slo
   const { success, failure } = useApiFeedback()
   const [save, { isLoading: saving }] = useSaveApprovalRuleMutation()
   const { control, handleSubmit, watch, setValue, reset, formState } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: valuesOf(rule) })
-  const { fields, append, remove, move } = useFieldArray({ control, name: 'steps' })
+  const { fields, append, insert, remove } = useFieldArray({ control, name: 'steps' })
   const steps = watch('steps')
   const dragFrom = useRef<number | null>(null)
+  const stages = stagesOf(steps ?? [])
+  const stageOf = (index: number) => stages.findIndex((stage) => stage.includes(index))
+  /** Dragging a stage moves all of its rules; it can land anywhere: first, middle or last. */
+  const moveStage = (from: number, to: number) => {
+    const order = [...stages]
+    order.splice(to, 0, ...order.splice(from, 1))
+    setValue('steps', order.flat().map((at) => steps[at]), { shouldDirty: true })
+  }
+  const newStep = (appliesTo: string[]) => ({ uid: `n${Date.now()}${Math.random()}`, completion: 'ANY' as const, appliesTo, assignees: [] })
   const lateIds = watch('lateRejecterIds')
   const setLateIds = (next: number[]) => setValue('lateRejecterIds', next, { shouldDirty: true })
   const dirty = formState.isDirty
@@ -148,9 +157,10 @@ const RuleEditor: React.FC<EditorProps> = ({ guard, rule, lookups, readOnly, slo
   const others = otherKeys(rule)
   const toggleScope = (index: number, keys: string[], on: boolean) => {
     const current = steps[index].appliesTo
-    setValue(`steps.${index}.appliesTo`, on ? [...new Set([...current, ...keys])] : current.filter((key) => !keys.includes(key)), { shouldDirty: true })
-    // Per shipment type people only make sense while the step serves shipments alone
     const next = on ? [...new Set([...current, ...keys])] : current.filter((key) => !keys.includes(key))
+    if (next.length === 0 && !on) return // nothing picked would mean all payments: that has its own toggle
+    setValue(`steps.${index}.appliesTo`, next, { shouldDirty: true })
+    // Per shipment type people only make sense while the step serves shipments alone
     if (splitOf(index) === 'variant' && !(next.length === 1 && next[0] === SHIPMENT)) {
       setAssignees(index, steps[index].assignees.filter((assignee) => variantOf(assignee) === null))
       setSplit((all) => ({ ...all, [steps[index].uid]: null }))
@@ -216,17 +226,30 @@ const RuleEditor: React.FC<EditorProps> = ({ guard, rule, lookups, readOnly, slo
         const step = steps[index]
         if (!step) return null
         const error = formState.errors.steps?.[index]?.assignees?.message
+        const stageNo = stageOf(index)
+        const inStage = stages[stageNo]
+        const first = inStage[0] === index
+        const lastInStage = inStage[inStage.length - 1] === index
+        const siblings = inStage.filter((at) => at !== index).map((at) => steps[at])
+        const covered = new Set(inStage.flatMap((at) => steps[at].appliesTo))
+        const allPayments = step.appliesTo.length === 0
+        const taken = (key: string) => siblings.some((sibling) => sibling.appliesTo.includes(key))
+        const addable = [!covered.has(SHIPMENT) && [SHIPMENT], others.every((key) => !covered.has(key)) && others].filter(Boolean) as string[][]
         return (
           // A key of our own: the form library renews its row ids when a step's people change, which remounted the whole card
-          <div key={step.uid} onDragOver={(event) => event.preventDefault()} onDrop={() => { if (dragFrom.current !== null && dragFrom.current !== index) move(dragFrom.current, index); dragFrom.current = null }}>
+          <div key={step.uid} onDragOver={(event) => event.preventDefault()} onDrop={() => { if (dragFrom.current !== null && dragFrom.current !== stageNo) moveStage(dragFrom.current, stageNo); dragFrom.current = null }}>
             <div className="relative rounded-lg border border-slate-200 bg-white p-4">
               {/* The last step stays: a rule always has someone to approve or reject */}
-              {!readOnly && steps.length > 1 && <RemoveBtn corner label="Remove step" onClick={() => remove(index)} />}
+              {!readOnly && steps.length > 1 && <RemoveBtn corner label="Remove rule" onClick={() => remove(index)} />}
               <div className="flex items-center gap-3 pr-10">
-                <span draggable={!readOnly} onDragStart={() => { dragFrom.current = index }} title="Drag to reorder" className={cn('select-none text-slate-400', !readOnly && 'cursor-grab')}>
-                  ⋮⋮
-                </span>
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center ds-circle bg-blue-600 text-[13px] font-bold leading-none text-white">{index + 1}</span>
+                {first ? (
+                  <span draggable={!readOnly} onDragStart={() => { dragFrom.current = stageNo }} title="Drag to move the stage" className={cn('select-none text-slate-400', !readOnly && 'cursor-grab')}>
+                    ⋮⋮
+                  </span>
+                ) : (
+                  <span className="w-[1ch]" />
+                )}
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center ds-circle bg-blue-600 text-[13px] font-bold leading-none text-white">{stageNo + 1}</span>
                 <span className="text-[13px] text-slate-600">Move on when</span>
                 <Controller
                   control={control}
@@ -266,11 +289,13 @@ const RuleEditor: React.FC<EditorProps> = ({ guard, rule, lookups, readOnly, slo
               {hasScopes && (
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]" data-testid={`applies-to-${index}`}>
                   <span className="text-slate-600">Applies to</span>
-                  <ScopeToggle label="Shipment" on={step.appliesTo.includes(SHIPMENT)} disabled={readOnly || saving} onChange={(on) => toggleScope(index, [SHIPMENT], on)} />
-                  <ScopeToggle label="Other payments" on={others.every((key) => step.appliesTo.includes(key))} disabled={readOnly || saving} onChange={(on) => toggleScope(index, others, on)} />
+                  <ScopeToggle label="All payments" on={allPayments} disabled={readOnly || saving || siblings.length > 0} onChange={(on) => setValue(`steps.${index}.appliesTo`, on ? [] : others, { shouldDirty: true })} />
                   <span className="text-slate-300">|</span>
-                  {others.map((key) => (
-                    <ScopeToggle key={key} small label={rule.scopes.find((scope) => scope.key === key)?.label ?? key} on={step.appliesTo.includes(key)} disabled={readOnly || saving} onChange={(on) => toggleScope(index, [key], on)} />
+                  <ScopeToggle label="Shipment" on={step.appliesTo.includes(SHIPMENT)} disabled={readOnly || saving || allPayments || taken(SHIPMENT)} onChange={(on) => toggleScope(index, [SHIPMENT], on)} />
+                  <ScopeToggle label="Other payments" on={others.every((key) => step.appliesTo.includes(key))} disabled={readOnly || saving || allPayments || others.some(taken)} onChange={(on) => toggleScope(index, others, on)} />
+                  {!allPayments && <span className="text-slate-300">|</span>}
+                  {!allPayments && others.map((key) => (
+                    <ScopeToggle key={key} small label={rule.scopes.find((scope) => scope.key === key)?.label ?? key} on={step.appliesTo.includes(key)} disabled={readOnly || saving || taken(key)} onChange={(on) => toggleScope(index, [key], on)} />
                   ))}
                 </div>
               )}
@@ -315,7 +340,18 @@ const RuleEditor: React.FC<EditorProps> = ({ guard, rule, lookups, readOnly, slo
               )}
               {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
             </div>
-            <div className="my-2 ml-4 text-xs text-slate-400">↓ when approved</div>
+            {!lastInStage ? (
+              <div className="my-2 flex items-center gap-2 text-[11px] font-bold text-amber-700 before:flex-1 before:border-t before:border-dashed before:border-amber-300 after:flex-1 after:border-t after:border-dashed after:border-amber-300">OR · the request's type picks one</div>
+            ) : (
+              <>
+                {!readOnly && hasScopes && covered.size > 0 && addable.length > 0 && fields.length < 10 && (
+                  <div className="mt-2">
+                    <Btn onClick={() => insert(index + 1, newStep(addable[0]))}>+ Add rule to this stage</Btn>
+                  </div>
+                )}
+                <div className="my-2 ml-4 text-xs text-slate-400">↓ when approved</div>
+              </>
+            )}
           </div>
         )
       })}
@@ -327,7 +363,7 @@ const RuleEditor: React.FC<EditorProps> = ({ guard, rule, lookups, readOnly, slo
             const route = routeOf(rule, steps, kind)
             return (
               <p key={label}>
-                {label}: {route.length ? route.map((i) => `step ${i + 1}`).join(' → ') : <span className="text-red-600">no step, add one</span>}
+                {label}: {route.length ? [...new Set(route.map((i) => `stage ${stageOf(i) + 1}`))].join(' → ') : <span className="text-red-600">no stage, add one</span>}
               </p>
             )
           })}
@@ -342,10 +378,15 @@ const RuleEditor: React.FC<EditorProps> = ({ guard, rule, lookups, readOnly, slo
 
       {!readOnly && (
         <div className="my-4 flex items-center gap-3">
-          <Btn disabled={saving || fields.length >= 10} onClick={() => append({ uid: `n${Date.now()}`, completion: 'ANY', appliesTo: others, assignees: [] })}>
-            + Add step
+          <Btn disabled={saving || fields.length >= 10} onClick={() => append(newStep([]))}>
+            + Add stage
           </Btn>
-          <span className="text-xs text-slate-500">Each step can hold several people</span>
+          {hasScopes && (
+            <Btn disabled={saving || fields.length >= 9} onClick={() => { append(newStep([SHIPMENT])); append(newStep(others)) }}>
+              + Add Shipment or Other payments stage
+            </Btn>
+          )}
+          <span className="text-xs text-slate-500">A stage can hold several people. Drag a stage to move it.</span>
         </div>
       )}
 

@@ -18,13 +18,33 @@ export function routeOf(rule: Scopes, steps: Array<{ appliesTo: string[] }>, kin
   return all.filter((i) => steps[i].appliesTo.length === 0 || shared.every((key) => steps[i].appliesTo.includes(key)))
 }
 
-/** Short badge for a step: "Shipment only", "Other payments", "Shipment + other", or the picked kinds. */
+/**
+ * Stages: runs of consecutive steps that cover different kinds are one stage, a record takes the one that matches it (an "or").
+ * A step for all payments is always a stage of its own. Stored steps stay flat; this is only how they are grouped.
+ */
+export function stagesOf(steps: Array<{ appliesTo: string[] }>): number[][] {
+  const stages: number[][] = []
+  let taken = new Set<string>()
+  steps.forEach(({ appliesTo }, index) => {
+    const last = stages[stages.length - 1]
+    if (last && appliesTo.length > 0 && taken.size > 0 && appliesTo.every((key) => !taken.has(key))) last.push(index)
+    else {
+      stages.push([index])
+      taken = new Set()
+    }
+    appliesTo.forEach((key) => taken.add(key))
+  })
+  return stages
+}
+
+/** Short badge for a step: "All payments", "Shipment only", "Other payments", "Shipment + other", or the picked kinds. */
 export function scopeBadge(rule: Scopes, appliesTo: string[]): string {
+  if (appliesTo.length === 0) return 'All payments'
   const other = otherKeys(rule)
   const hasOther = other.length > 0 && other.every((key) => appliesTo.includes(key))
   const hasShipment = appliesTo.includes(SHIPMENT)
   if (hasShipment && hasOther) return 'Shipment + other'
   if (hasOther && !hasShipment) return 'Other payments'
   if (hasShipment && appliesTo.length === 1) return 'Shipment only'
-  return appliesTo.map((key) => rule.scopes.find((scope) => scope.key === key)?.label ?? key).join(', ') || 'Nothing picked'
+  return appliesTo.map((key) => rule.scopes.find((scope) => scope.key === key)?.label ?? key).join(', ')
 }
