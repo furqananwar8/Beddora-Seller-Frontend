@@ -133,7 +133,7 @@ interface GroupRowsProps {
 const GroupRows: React.FC<GroupRowsProps> = ({ group, open, dim, exporting, onToggle, onPdf }) => (
   <>
     <TableRow className={cn('font-medium', open && 'bg-secondary-50', dim && 'opacity-60')}>
-      <TableCell>
+      <TableCell className="align-middle">
         <button type="button" aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} orders of ${group.reference}`} onClick={onToggle} className="text-text-muted">
           {open ? '▾' : '▸'}
         </button>
@@ -143,7 +143,7 @@ const GroupRows: React.FC<GroupRowsProps> = ({ group, open, dim, exporting, onTo
       <TableCell className="whitespace-nowrap text-center align-middle text-xs">{new Date(group.createdAt).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' })}</TableCell>
       <TableCell className="text-center align-middle">{group.createdBy.name}</TableCell>
       <TableCell className="text-center align-middle">{group.signed ? 'Signed' : 'Not signed'}</TableCell>
-      <TableCell>
+      <TableCell className="text-center align-middle">
         <Button type="button" variant="ghost" size="sm" disabled={exporting} onClick={onPdf}>
           Download PDF
         </Button>
@@ -167,7 +167,7 @@ const GroupRows: React.FC<GroupRowsProps> = ({ group, open, dim, exporting, onTo
                 {group.orders.map((order, index) => (
                   <tr key={orderKey(order)} className="border-t border-border">
                     <td className="px-3 py-2 text-center align-middle text-text-muted">{index + 1}</td>
-                    <td className="px-3 py-2 align-top">
+                    <td className="px-3 py-2 text-center align-middle">
                       <OrderLink orderId={order.orderId} />
                     </td>
                     <LineCells lines={order.lines} plain />
