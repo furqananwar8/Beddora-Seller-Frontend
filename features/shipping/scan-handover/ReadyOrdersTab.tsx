@@ -105,7 +105,7 @@ export const ReadyOrdersTab: React.FC = () => {
         <Table wrapperClassName="overflow-visible">
           <TableHeader>
             <TableRow>
-              <TableHead className="w-10">
+              <TableHead className="w-10 text-left">
                 <input type="checkbox" aria-label="Select all on this page" checked={allOnPage} onChange={togglePage} disabled={rows.length === 0} />
               </TableHead>
               <TableHead>Order</TableHead>
@@ -130,8 +130,8 @@ export const ReadyOrdersTab: React.FC = () => {
                     <OrderLink orderId={row.orderId} />
                   </TableCell>
                   <LineCells lines={row.lines} />
-                  <TableCell className="font-mono text-xs">{row.trackingNumber ?? <span className="text-text-muted">—</span>}</TableCell>
-                  <TableCell className="whitespace-nowrap text-xs">{new Date(row.scannedOutAt).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' })}</TableCell>
+                  <TableCell className="text-center align-middle font-mono text-xs">{row.trackingNumber ?? <span className="text-text-muted">—</span>}</TableCell>
+                  <TableCell className="whitespace-nowrap text-center align-middle text-xs">{new Date(row.scannedOutAt).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' })}</TableCell>
                 </TableRow>
               ))
             )}
