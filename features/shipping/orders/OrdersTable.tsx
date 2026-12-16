@@ -80,6 +80,9 @@ const MappedSkus: React.FC<{ line: ChannelOrderListItem['lines'][number] }> = ({
 }
 
 /** One channel SKU (opens Channel Inventory) and, below it, its internal SKUs (open Warehouse Inventory). Once scanning is closed: what was scanned out, and the mapping it was scanned out of as it was then. */
+/** A shipment booked by hand with no platform (or a draft) has only internal SKUs: no channel listing to link to, no mapping to show. One booked for a platform is treated like that platform's order. */
+const isPlainManual = (row: ChannelOrderListItem) => row.origin === 'MANUAL' && (row.channel === 'manual' || row.bookingId === null)
+
 const LineSkus: React.FC<{ line: ChannelOrderListItem['lines'][number]; channel: string; manual: boolean }> = ({ line, channel, manual }) => {
   const mapped = line.mappedSkus ?? []
   const scanned = line.scannedSkus ?? []
@@ -361,10 +364,10 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
               </td>
               <td className={`${CELL} whitespace-nowrap`}>{shortDateTime(row.orderDate)}</td>
               <td className={CELL}>
-                <Skus lines={row.lines} channel={row.channel} manual={row.origin === 'MANUAL'} />
+                <Skus lines={row.lines} channel={row.channel} manual={isPlainManual(row)} />
               </td>
               <td className={CELL}>
-                <SkuMappings lines={row.lines} channel={row.channel} manual={row.origin === 'MANUAL'} />
+                <SkuMappings lines={row.lines} channel={row.channel} manual={isPlainManual(row)} />
               </td>
               {/* every SKU's units, as the SKU column shows only the first */}
               <td className={`${CELL} tabular-nums`}>{row.lines.reduce((sum, line) => sum + line.quantity, 0)}</td>
