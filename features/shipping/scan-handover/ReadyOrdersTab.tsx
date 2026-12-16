@@ -10,9 +10,11 @@ import { Button } from '@/design-system/buttons'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableStatusRow } from '@/design-system/tables'
 import { usePageSize } from '@/hooks/usePageSize'
 import { useReportExport } from '@/hooks/useReportExport'
-import { useGetReadyHandoverOrdersQuery, type ReadyHandoverOrder } from '@/services/api/scanHandover.api'
+import { useApiFeedback } from '@/hooks/useApiFeedback'
+import { useClaimHandoverOrdersMutation, useGetReadyHandoverOrdersQuery, type ReadyHandoverOrder } from '@/services/api/scanHandover.api'
 import { ANY_DATE, LIST_DATE_PRESETS } from '@/utils/dateRangeFilter'
 import { cn } from '@/utils/cn'
+import { HoldBadge } from './HoldBadge'
 import { LineCells, OrderLink, orderKey } from './OrderLinks'
 import { ScanTrackingModal } from './ScanTrackingModal'
 
@@ -24,6 +26,9 @@ interface Filters extends Record<string, unknown> {
 const DEFAULT_FILTERS: Filters = { search: '', sku: '', scannedOut: ANY_DATE }
 const INPUT = 'ds-input ds-input-default rounded-lg'
 
+/** Someone else holds it: it cannot be picked or scanned until they let go. */
+const lockedByOther = (row: ReadyHandoverOrder) => Boolean(row.hold && !row.hold.mine)
+
 /** Scanned Temu orders in no group yet: pick some, then scan their trackings and group them. */
 export const ReadyOrdersTab: React.FC = () => {
   const [page, setPage] = useState(1)
@@ -32,9 +37,12 @@ export const ReadyOrdersTab: React.FC = () => {
   const { applied, draft, setDraft, changed } = filters
   // Kept across pages and filters, so "select a few, search, select more" works
   const [selected, setSelected] = useState<Map<string, ReadyHandoverOrder>>(new Map())
-  const [scanning, setScanning] = useState(false)
+  const [scanning, setScanning] = useState<ReadyHandoverOrder[] | null>(null)
+  const [claim, { isLoading: claiming }] = useClaimHandoverOrdersMutation()
+  const { warning, failure } = useApiFeedback()
   const { start } = useReportExport('scan-handover', { noun: 'handover PDF' })
 
+  // Events keep the list current; the poll only covers a hold that ran out with nobody to announce it
   const { data, isLoading, isFetching, isError } = useGetReadyHandoverOrdersQuery({
     page,
     limit: pageSize,
@@ -42,9 +50,10 @@ export const ReadyOrdersTab: React.FC = () => {
     sku: applied.sku.trim() || undefined,
     from: applied.scannedOut.startDate || undefined,
     to: applied.scannedOut.endDate || undefined,
-  })
+  }, { pollingInterval: 30_000 })
   const rows = data?.data ?? []
-  const allOnPage = rows.length > 0 && rows.every((row) => selected.has(orderKey(row)))
+  const pickable = rows.filter((row) => !lockedByOther(row))
+  const allOnPage = pickable.length > 0 && pickable.every((row) => selected.has(orderKey(row)))
 
   const toggle = (row: ReadyHandoverOrder) =>
     setSelected((current) => {
@@ -55,9 +64,24 @@ export const ReadyOrdersTab: React.FC = () => {
   const togglePage = () =>
     setSelected((current) => {
       const next = new Map(current)
-      for (const row of rows) allOnPage ? next.delete(orderKey(row)) : next.set(orderKey(row), row)
+      for (const row of pickable) allOnPage ? next.delete(orderKey(row)) : next.set(orderKey(row), row)
       return next
     })
+
+  // Holds the picked orders first; the ones someone else got to meanwhile are dropped from the pick and named
+  const startScanning = async () => {
+    try {
+      const { held, busy } = await claim({ orders: [...selected.values()].map(({ market, orderId }) => ({ market, orderId })) }).unwrap()
+      if (busy.length) {
+        warning(`${busy.length} ${busy.length === 1 ? 'order is' : 'orders are'} being grouped by ${[...new Set(busy.map((order) => order.by))].join(', ')} and left out`)
+        setSelected((current) => new Map([...current].filter(([key]) => !busy.some((order) => orderKey(order) === key))))
+      }
+      const heldKeys = new Set(held.map(orderKey))
+      if (heldKeys.size) setScanning([...selected.values()].filter((row) => heldKeys.has(orderKey(row))))
+    } catch (error) {
+      failure(error, 'Could not reserve these orders')
+    }
+  }
 
   return (
     <>
@@ -96,7 +120,7 @@ export const ReadyOrdersTab: React.FC = () => {
             </button>
           )}
         </p>
-        <Button type="button" size="sm" disabled={selected.size === 0} onClick={() => setScanning(true)}>
+        <Button type="button" size="sm" disabled={selected.size === 0 || claiming} onClick={() => void startScanning()}>
           Scan tracking for {selected.size} selected
         </Button>
       </div>
@@ -106,7 +130,7 @@ export const ReadyOrdersTab: React.FC = () => {
           <TableHeader>
             <TableRow>
               <TableHead className="w-10 !text-left">
-                <input type="checkbox" aria-label="Select all on this page" checked={allOnPage} onChange={togglePage} disabled={rows.length === 0} />
+                <input type="checkbox" aria-label="Select all on this page" checked={allOnPage} onChange={togglePage} disabled={pickable.length === 0} />
               </TableHead>
               <TableHead>Order</TableHead>
               <TableHead>SKU</TableHead>
@@ -122,15 +146,15 @@ export const ReadyOrdersTab: React.FC = () => {
               </TableStatusRow>
             ) : (
               rows.map((row) => (
-                <TableRow key={orderKey(row)} className={cn(selected.has(orderKey(row)) && 'bg-secondary-50', isFetching && 'opacity-60')}>
+                <TableRow key={orderKey(row)} className={cn(selected.has(orderKey(row)) && 'bg-secondary-50', lockedByOther(row) && 'bg-secondary-50/70 opacity-50', isFetching && 'opacity-60')}>
                   <TableCell className="align-middle">
-                    <input type="checkbox" aria-label={`Select ${row.orderId}`} checked={selected.has(orderKey(row))} onChange={() => toggle(row)} />
+                    <input type="checkbox" aria-label={`Select ${row.orderId}`} checked={selected.has(orderKey(row))} onChange={() => toggle(row)} disabled={lockedByOther(row)} />
                   </TableCell>
                   <TableCell className="text-center align-middle">
                     <OrderLink orderId={row.orderId} />
                   </TableCell>
                   <LineCells lines={row.lines} />
-                  <TableCell className="text-center align-middle font-mono text-xs">{row.trackingNumber ?? <span className="text-text-muted">—</span>}</TableCell>
+                  <TableCell className="text-center align-middle font-mono text-xs">{row.hold && lockedByOther(row) ? <HoldBadge hold={row.hold} /> : (row.trackingNumber ?? <span className="text-text-muted">—</span>)}</TableCell>
                   <TableCell className="whitespace-nowrap text-center align-middle text-xs">{new Date(row.scannedOutAt).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' })}</TableCell>
                 </TableRow>
               ))
@@ -142,12 +166,12 @@ export const ReadyOrdersTab: React.FC = () => {
 
       {scanning && (
         <ScanTrackingModal
-          orders={[...selected.values()]}
-          onClose={() => setScanning(false)}
+          orders={scanning}
+          onClose={() => setScanning(null)}
           onGrouped={(handover) => {
             void start('pdf', { handoverId: handover.id })
             setSelected(new Map())
-            setScanning(false)
+            setScanning(null)
           }}
         />
       )}

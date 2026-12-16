@@ -7,6 +7,7 @@ import { Button } from '@/design-system/buttons'
 import { Modal } from '@/design-system/modals'
 import { Tabs } from '@/design-system/tabs'
 import { useApiFeedback } from '@/hooks/useApiFeedback'
+import { useOrderHold } from './useOrderHold'
 import { useConfirmHandoverMutation, type ReadyHandoverOrder } from '@/services/api/scanHandover.api'
 import { cn } from '@/utils/cn'
 import { OrderLink, SkuLink, orderKey } from './OrderLinks'
@@ -21,6 +22,7 @@ interface ScanTrackingModalProps {
 /** One order per tab: scan its tracking, move on, then confirm the group with an optional signature. */
 export const ScanTrackingModal: React.FC<ScanTrackingModalProps> = ({ orders, onClose, onGrouped }) => {
   const scan = useTrackingScan(orders)
+  useOrderHold(orders)
   const [step, setStep] = useState<'scan' | 'confirm'>('scan')
   const [signature, setSignature] = useState('')
   const [leaving, setLeaving] = useState(false)
