@@ -110,6 +110,8 @@ export const tagTypes = [
   'FeeAlerts',
   'ShippingDrafts',
   'ShipmentBols',
+  'ScanHandoverReady',
+  'ScanHandoverGroups',
   'SystemEmail',
   'SystemMonitor',
   'ScanFlags',
