@@ -97,7 +97,7 @@ export const ReadyOrdersTab: React.FC = () => {
           )}
         </p>
         <Button type="button" size="sm" disabled={selected.size === 0} onClick={() => setScanning(true)}>
-          Scan tracking for {selected.size} selected →
+          Scan tracking for {selected.size} selected
         </Button>
       </div>
 
