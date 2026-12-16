@@ -30,6 +30,8 @@ interface BarcodeScannerContextValue {
   connectSerial: () => Promise<void>
   /** Saves a scan from a source owned by a screen (e.g. the handheld scan field), with the same retries. */
   recordScan: (scan: ScanEvent) => Promise<BarcodeScan | null>
+  /** A screen takes the scans for itself (they are not saved as barcode scans) until the returned function is called. */
+  claimScans: (handler: (scan: ScanEvent) => void) => () => void
   /** Whether this user may save scans. */
   canScan: boolean
   lastScan?: ScanEvent
@@ -65,6 +67,7 @@ export function BarcodeScannerProvider({ children }: { children: React.ReactNode
   const [keyboardListening, setKeyboardListening] = useState(false)
 
   const serialRef = useRef<WebSerialSource>()
+  const claimRef = useRef<((scan: ScanEvent) => void) | null>(null)
   const createScanRef = useRef(createScan)
   createScanRef.current = createScan
 
@@ -82,6 +85,15 @@ export function BarcodeScannerProvider({ children }: { children: React.ReactNode
     return null
   }, [])
 
+  /** Every source feeds this: the screen that claimed the scans, else the barcode save path. */
+  const route = useCallback((scan: ScanEvent) => (claimRef.current ? void claimRef.current(scan) : void save(scan)), [save])
+  const claimScans = useCallback((handler: (scan: ScanEvent) => void) => {
+    claimRef.current = handler
+    return () => {
+      if (claimRef.current === handler) claimRef.current = null
+    }
+  }, [])
+
   useEffect(() => {
     setBaudSettingState(readBaudSetting())
   }, [])
@@ -90,12 +102,12 @@ export function BarcodeScannerProvider({ children }: { children: React.ReactNode
     if (!canScan || !DESKTOP_SCANNERS_ENABLED) return
 
     const keyboard = new KeyboardWedgeSource()
-    keyboard.start(save)
+    keyboard.start(route)
     setKeyboardListening(true)
 
     const serial = new WebSerialSource(readBaudSetting(), setSerialStatus)
     serialRef.current = serial
-    if (isWebSerialSupported()) serial.start(save)
+    if (isWebSerialSupported()) serial.start(route)
 
     return () => {
       keyboard.stop()
@@ -104,7 +116,7 @@ export function BarcodeScannerProvider({ children }: { children: React.ReactNode
       setKeyboardListening(false)
       setSerialStatus({ connected: 0 })
     }
-  }, [canScan, save])
+  }, [canScan, route])
 
   const setBaudSetting = useCallback((value: BaudSetting) => {
     setBaudSettingState(value)
@@ -137,11 +149,12 @@ export function BarcodeScannerProvider({ children }: { children: React.ReactNode
       setBaudSetting,
       connectSerial,
       recordScan: save,
+      claimScans,
       canScan,
       lastScan,
       failedScans,
     }),
-    [keyboardListening, serialStatus, baudSetting, setBaudSetting, connectSerial, save, canScan, lastScan, failedScans]
+    [keyboardListening, serialStatus, baudSetting, setBaudSetting, connectSerial, save, claimScans, canScan, lastScan, failedScans]
   )
 
   return <BarcodeScannerContext.Provider value={value}>{children}</BarcodeScannerContext.Provider>

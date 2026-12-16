@@ -1,0 +1,156 @@
+'use client'
+
+import React, { useState } from 'react'
+import DateRangePicker, { type DateRangeValue } from '@/components/date-range-picker/DateRangePicker'
+import { FilterBar, FilterItem } from '@/components/filter-bar/FilterBar'
+import { useStagedFilters } from '@/components/filter-bar/useStagedFilters'
+import { FormField } from '@/components/form-field/FormField'
+import { PaginationFooter } from '@/components/pagination-footer/PaginationFooter'
+import { Button } from '@/design-system/buttons'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableStatusRow } from '@/design-system/tables'
+import { usePageSize } from '@/hooks/usePageSize'
+import { useReportExport } from '@/hooks/useReportExport'
+import { useGetReadyHandoverOrdersQuery, type ReadyHandoverOrder } from '@/services/api/scanHandover.api'
+import { ANY_DATE, LIST_DATE_PRESETS } from '@/utils/dateRangeFilter'
+import { cn } from '@/utils/cn'
+import { LineCells, OrderLink, orderKey } from './OrderLinks'
+import { ScanTrackingModal } from './ScanTrackingModal'
+
+interface Filters extends Record<string, unknown> {
+  search: string
+  sku: string
+  scannedOut: DateRangeValue
+}
+const DEFAULT_FILTERS: Filters = { search: '', sku: '', scannedOut: ANY_DATE }
+const INPUT = 'ds-input ds-input-default rounded-lg'
+
+/** Scanned Temu orders in no group yet: pick some, then scan their trackings and group them. */
+export const ReadyOrdersTab: React.FC = () => {
+  const [page, setPage] = useState(1)
+  const pageSize = usePageSize(10)
+  const filters = useStagedFilters(DEFAULT_FILTERS, () => setPage(1))
+  const { applied, draft, setDraft, changed } = filters
+  // Kept across pages and filters, so "select a few, search, select more" works
+  const [selected, setSelected] = useState<Map<string, ReadyHandoverOrder>>(new Map())
+  const [scanning, setScanning] = useState(false)
+  const { start } = useReportExport('scan-handover', { noun: 'handover PDF' })
+
+  const { data, isLoading, isFetching, isError } = useGetReadyHandoverOrdersQuery({
+    page,
+    limit: pageSize,
+    search: applied.search.trim() || undefined,
+    sku: applied.sku.trim() || undefined,
+    from: applied.scannedOut.startDate || undefined,
+    to: applied.scannedOut.endDate || undefined,
+  })
+  const rows = data?.data ?? []
+  const allOnPage = rows.length > 0 && rows.every((row) => selected.has(orderKey(row)))
+
+  const toggle = (row: ReadyHandoverOrder) =>
+    setSelected((current) => {
+      const next = new Map(current)
+      if (!next.delete(orderKey(row))) next.set(orderKey(row), row)
+      return next
+    })
+  const togglePage = () =>
+    setSelected((current) => {
+      const next = new Map(current)
+      for (const row of rows) allOnPage ? next.delete(orderKey(row)) : next.set(orderKey(row), row)
+      return next
+    })
+
+  return (
+    <>
+      <div className="mb-4 rounded-lg border border-border bg-surface p-3 shadow-sm sm:p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-text-primary">Filters</h2>
+          <p className="text-xs text-text-muted">Pick any combination, then apply</p>
+        </div>
+        <FilterBar pendingCount={changed.size} activeCount={filters.activeCount} onApply={filters.apply} onReset={filters.reset}>
+          <FilterItem wide>
+            <FormField label="Search" htmlFor="ho-search">
+              <input id="ho-search" type="search" value={draft.search} onChange={(e) => setDraft('search', e.target.value)} placeholder="Order #, tracking # or SKU" className={INPUT} />
+            </FormField>
+          </FilterItem>
+          <FilterItem>
+            <FormField label="Scanned out">
+              <div className={cn('rounded-lg [&>div]:block [&>div]:w-full [&>div>button]:h-10 [&>div>button]:w-full [&>div>button]:py-0 [&>div>button>span]:flex-1 [&>div>button>span]:text-left', changed.has('scannedOut') && 'ring-1 ring-primary-500')}>
+                <DateRangePicker value={draft.scannedOut} onChange={(range) => setDraft('scannedOut', range)} presets={LIST_DATE_PRESETS} placeholder="All time" />
+              </div>
+            </FormField>
+          </FilterItem>
+          <FilterItem>
+            <FormField label="SKU" htmlFor="ho-sku">
+              <input id="ho-sku" type="search" value={draft.sku} onChange={(e) => setDraft('sku', e.target.value)} placeholder="Any SKU" className={cn(INPUT, changed.has('sku') && 'ring-1 ring-primary-500')} />
+            </FormField>
+          </FilterItem>
+        </FilterBar>
+      </div>
+
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-text-muted">
+          <b className="text-text-primary">{selected.size} selected</b> · stays selected while you page or filter
+          {selected.size > 0 && (
+            <button type="button" className="ml-2 text-primary-600 hover:underline" onClick={() => setSelected(new Map())}>
+              Clear
+            </button>
+          )}
+        </p>
+        <Button type="button" size="sm" disabled={selected.size === 0} onClick={() => setScanning(true)}>
+          Scan tracking for {selected.size} selected →
+        </Button>
+      </div>
+
+      <div className="overflow-hidden rounded-lg border border-border bg-surface shadow-sm">
+        <Table wrapperClassName="overflow-visible">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-10">
+                <input type="checkbox" aria-label="Select all on this page" checked={allOnPage} onChange={togglePage} disabled={rows.length === 0} />
+              </TableHead>
+              <TableHead>Order</TableHead>
+              <TableHead>SKU</TableHead>
+              <TableHead className="text-center">Qty</TableHead>
+              <TableHead>Tracking</TableHead>
+              <TableHead>Scanned out</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading || isError || rows.length === 0 ? (
+              <TableStatusRow colSpan={6} loading={isLoading} tone={isError ? 'danger' : 'muted'}>
+                {isError ? 'Could not load the scanned orders' : 'No scanned Temu orders are waiting to be grouped'}
+              </TableStatusRow>
+            ) : (
+              rows.map((row) => (
+                <TableRow key={orderKey(row)} className={cn(selected.has(orderKey(row)) && 'bg-secondary-50', isFetching && 'opacity-60')}>
+                  <TableCell>
+                    <input type="checkbox" aria-label={`Select ${row.orderId}`} checked={selected.has(orderKey(row))} onChange={() => toggle(row)} />
+                  </TableCell>
+                  <TableCell>
+                    <OrderLink orderId={row.orderId} />
+                  </TableCell>
+                  <LineCells lines={row.lines} />
+                  <TableCell className="font-mono text-xs">{row.trackingNumber ?? <span className="text-text-muted">—</span>}</TableCell>
+                  <TableCell className="whitespace-nowrap text-xs">{new Date(row.scannedOutAt).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' })}</TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+        <PaginationFooter page={page} pageSize={pageSize} totalItems={data?.totalRecords ?? 0} totalPages={data?.totalPages ?? 1} onPageChange={setPage} selectablePageSize itemLabel="orders" />
+      </div>
+
+      {scanning && (
+        <ScanTrackingModal
+          orders={[...selected.values()]}
+          onClose={() => setScanning(false)}
+          onGrouped={(handover) => {
+            void start('pdf', { handoverId: handover.id })
+            setSelected(new Map())
+            setScanning(false)
+          }}
+        />
+      )}
+    </>
+  )
+}
