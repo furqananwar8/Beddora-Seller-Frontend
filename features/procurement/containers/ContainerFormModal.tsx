@@ -36,7 +36,7 @@ const schema = z
     containerNumber: z
       .string()
       .trim()
-      .max(20, 'Container number is at most 20 characters')
+      .max(200, 'Container number is at most 200 characters')
       .refine((value) => value === '' || /^[A-Za-z0-9\s-]+$/.test(value), 'Use letters and digits only'),
     billOfLading: text(40, 'Bill of lading'),
     masterBillOfLading: text(40, 'Master bill of lading'),
