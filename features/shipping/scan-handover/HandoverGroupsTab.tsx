@@ -138,11 +138,11 @@ const GroupRows: React.FC<GroupRowsProps> = ({ group, open, dim, exporting, onTo
           {open ? '▾' : '▸'}
         </button>
       </TableCell>
-      <TableCell className="font-mono text-xs">{group.reference}</TableCell>
-      <TableCell className="text-center">{group.orders.length}</TableCell>
-      <TableCell className="whitespace-nowrap text-xs">{new Date(group.createdAt).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' })}</TableCell>
-      <TableCell>{group.createdBy.name}</TableCell>
-      <TableCell>{group.signed ? 'Signed' : 'Not signed'}</TableCell>
+      <TableCell className="text-center align-middle font-mono text-xs">{group.reference}</TableCell>
+      <TableCell className="text-center align-middle">{group.orders.length}</TableCell>
+      <TableCell className="whitespace-nowrap text-center align-middle text-xs">{new Date(group.createdAt).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' })}</TableCell>
+      <TableCell className="text-center align-middle">{group.createdBy.name}</TableCell>
+      <TableCell className="text-center align-middle">{group.signed ? 'Signed' : 'Not signed'}</TableCell>
       <TableCell>
         <Button type="button" variant="ghost" size="sm" disabled={exporting} onClick={onPdf}>
           Download PDF
@@ -156,22 +156,22 @@ const GroupRows: React.FC<GroupRowsProps> = ({ group, open, dim, exporting, onTo
             <table className="w-[40rem] table-fixed text-sm">
               <thead className="bg-secondary-50 text-xs text-text-muted">
                 <tr>
-                  <th className="w-8 px-3 py-2 text-left font-medium">#</th>
-                  <th className="w-36 px-3 py-2 text-left font-medium">Order</th>
-                  <th className="px-3 py-2 text-left font-medium">SKU</th>
+                  <th className="w-8 px-3 py-2 text-center font-medium">#</th>
+                  <th className="w-36 px-3 py-2 text-center font-medium">Order</th>
+                  <th className="px-3 py-2 text-center font-medium">SKU</th>
                   <th className="w-14 px-3 py-2 text-center font-medium">Qty</th>
-                  <th className="w-44 px-3 py-2 text-left font-medium">Tracking</th>
+                  <th className="w-44 px-3 py-2 text-center font-medium">Tracking</th>
                 </tr>
               </thead>
               <tbody>
                 {group.orders.map((order, index) => (
                   <tr key={orderKey(order)} className="border-t border-border">
-                    <td className="px-3 py-2 align-top text-text-muted">{index + 1}</td>
+                    <td className="px-3 py-2 text-center align-middle text-text-muted">{index + 1}</td>
                     <td className="px-3 py-2 align-top">
                       <OrderLink orderId={order.orderId} />
                     </td>
                     <LineCells lines={order.lines} plain />
-                    <td className="px-3 py-2 align-top font-mono text-xs">{order.trackingNumber}</td>
+                    <td className="px-3 py-2 text-center align-middle font-mono text-xs">{order.trackingNumber}</td>
                   </tr>
                 ))}
               </tbody>

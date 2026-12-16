@@ -30,14 +30,14 @@ export const LineCells: React.FC<{ lines: HandoverLine[]; plain?: boolean }> = (
   const Cell = plain ? PlainCell : TableCell
   return (
   <>
-    <Cell className="align-top">
+    <Cell className="text-center align-middle">
       {lines.map((line, index) => (
         <div key={index} className="leading-5">
           <SkuLink sku={line.sku} />
         </div>
       ))}
     </Cell>
-    <Cell className="text-center align-top tabular-nums">
+    <Cell className="text-center align-middle tabular-nums">
       {lines.map((line, index) => (
         <div key={index} className="text-xs leading-5">
           {line.quantity}
