@@ -42,7 +42,7 @@ export interface PricingInputs {
   promoRate: number
   /** AM */
   returnRate: number
-  /** AO: FBM only. */
+  /** AO: what shipping a unit costs (FBM ships itself; an FBA unit can carry one too). */
   shippingCost: number | null
   /** AS: when set, the recommended price earns exactly this much per unit and the target margin is ignored. */
   netTakeHome: number | null
@@ -184,7 +184,7 @@ export function calculatePricing(inputs: PricingInputs, rates: StorageRateTable)
   const promoImpact = breakEvenPrice === null ? null : promo === 0 ? 0 : price! * promo
   const returnCost = breakEvenPrice === null ? null : (price ?? 0) * inputs.returnRate * RETURN_LOSS_SHARE
   // AP, AQ
-  const realizedNetProfit = netProfit === null ? null : netProfit - num(returnCost) - (fba ? 0 : num(inputs.shippingCost))
+  const realizedNetProfit = netProfit === null ? null : netProfit - num(returnCost) - num(inputs.shippingCost)
   const realizedNetMargin = realizedNetProfit === null || !hasPrice ? null : realizedNetProfit / price!
 
   // The share of the price left once promo, commission, overhead, marketing and returns are paid
@@ -193,7 +193,7 @@ export function calculatePricing(inputs: PricingInputs, rates: StorageRateTable)
   const adjustedBreakEvenPrice =
     !hasLanded || !isNum(commissionRate) || !hasPrice || keep === null || keep <= 0
       ? null
-      : (landed! + num(inputs.fbaFee) + num(inputs.inboundPlacementFee) + num(storagePerUnitSold) + (fba ? 0 : num(inputs.shippingCost))) / keep
+      : (landed! + num(inputs.fbaFee) + num(inputs.inboundPlacementFee) + num(storagePerUnitSold) + num(inputs.shippingCost)) / keep
 
   // AU
   let recommendedPrice: PricingResult['recommendedPrice'] = null

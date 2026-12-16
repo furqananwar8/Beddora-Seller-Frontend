@@ -68,10 +68,20 @@ const fixed = (field: EditableField) => (line: PricingLine, { currency }: Column
 /** Profit is green above zero and red below it. */
 const profitTone = (value: number | null) => (value === null ? undefined : value >= 0 ? 'good' : 'bad')
 
+/** A small line of context under a cell's main figure. */
+const Note: React.FC<{ children: React.ReactNode }> = ({ children }) => <span className="text-xs text-text-muted">{children}</span>
+const stacked = (main: React.ReactNode, note: React.ReactNode) => (
+  <div className="flex flex-col items-center gap-1">
+    {main}
+    {note}
+  </div>
+)
+
 export const FROZEN_WIDTHS = [220, 170] as const
 
 export const PRICING_COLUMNS: PricingColumn[] = [
   { id: 'sku', letter: 'A', header: 'Beddora Seller SKU', width: FROZEN_WIDTHS[0], align: 'center', frozen: true, cell: (line) => <SkuDetails line={line} /> },
+  { id: 'fulfillment', header: 'FBA / FBM', width: 90, align: 'center', frozen: true, cell: ({ row }) => <span className="font-medium">{row.fulfillment}</span> },
   {
     id: 'asin',
     letter: 'C',
@@ -111,9 +121,22 @@ export const PRICING_COLUMNS: PricingColumn[] = [
   },
   { id: 'storageMonthly', letter: 'T', header: 'Monthly Storage Fee', width: 120, align: 'right', cell: ({ result }, { currency }) => money(result.monthlyStorageFee, currency) },
   { id: 'days', letter: 'U', header: 'Days in Stock', width: 100, align: 'right', cell: input('daysInStock', 'Days in stock') },
-  { id: 'sellingPrice', letter: 'W', header: 'Beddora Selling Price', width: 130, align: 'right', cell: fixed('sellingPrice') },
+  {
+    id: 'sellingPrice',
+    letter: 'W',
+    header: 'Beddora Selling Price',
+    width: 130,
+    align: 'right',
+    // the price to try is editable; what the listing really sells at on Amazon stays visible below it
+    cell: (line, context) => stacked(input('sellingPrice', 'Selling price', { prefix: symbol })(line, context), <Note>Amazon: {line.row.currentPrice === null ? '—' : formatCurrency(line.row.currentPrice, context.currency)}</Note>),
+  },
   { id: 'landed', letter: 'X', header: 'Current Landed Cost', width: 130, align: 'right', cell: fixed('landedCost') },
-  { id: 'overhead', letter: 'Y', header: 'Operational Overhead %', width: 120, align: 'right', cell: input('overheadPct', 'Overhead', { suffix: '%' }) },
+  { id: 'overhead', letter: 'Y', header: 'Operational Overhead %', width: 120, align: 'right', cell: (line, context) =>
+      stacked(
+        input('overheadPct', 'Overhead', { suffix: '%' })(line, context),
+        <Note>{line.values.sellingPrice && line.values.overheadPct !== null ? formatCurrency((line.values.sellingPrice * line.values.overheadPct) / 100, context.currency) : '—'}</Note>,
+      ),
+  },
   {
     id: 'commission',
     letter: 'AA',
@@ -141,8 +164,39 @@ export const PRICING_COLUMNS: PricingColumn[] = [
     }),
   },
   { id: 'storageUnit', letter: 'AC', header: 'Storage Cost per Unit Sold', width: 130, align: 'right', cell: ({ result }, { currency }) => money(result.storagePerUnitSold, currency) },
-  { id: 'marketingPct', letter: 'AD', header: 'Marketing Cost %', width: 110, align: 'right', cell: input('marketingPct', 'Marketing', { suffix: '%' }) },
-  { id: 'marketing', letter: 'AE', header: 'Marketing Cost', width: 110, align: 'right', cell: ({ result }, { currency }) => money(result.marketingCost, currency) },
+  { id: 'marketingPct', letter: 'AD', header: 'Marketing Cost %', width: 110, align: 'right', // starts at the share of the SKU's sales the ads console spent last full month; editing it re-prices Marketing Cost
+    cell: (line, context) =>
+      stacked(
+        input('marketingPct', 'Marketing', { suffix: '%' })(line, context),
+        line.row.ads && <Note>Ads console: {formatCurrency(line.row.ads.spend, context.currency)} ({line.row.ads.month})</Note>,
+      ),
+  },
+  {
+    id: 'marketing',
+    letter: 'AE',
+    header: 'Marketing Cost',
+    width: 110,
+    align: 'right',
+    // typing an amount sets the Marketing Cost % it stands for on the selling price
+    cell: (line, { setEdit }) => (
+      <CellInput
+        ariaLabel={`Marketing cost of ${line.row.sku}`}
+        value={line.result.marketingCost}
+        edited={line.edited.has('marketingPct')}
+        prefix={symbol()}
+        disabled={!line.values.sellingPrice}
+        title={line.values.sellingPrice ? undefined : 'Needs a selling price'}
+        onChange={(value) => line.values.sellingPrice && setEdit(line.key, 'marketingPct', value === undefined ? undefined : Math.round((value / line.values.sellingPrice) * 1_000_000) / 10_000)}
+      />
+    ),
+  },
+  {
+    id: 'adSpendPerUnit',
+    header: 'Ad Spend per Unit Sold',
+    width: 120,
+    align: 'right',
+    cell: ({ row }, { currency }) => (row.ads && row.ads.units > 0 ? stacked(money(row.ads.spend / row.ads.units, currency), <Note>{row.ads.units} units · {row.ads.month}</Note>) : DASH),
+  },
   { id: 'totalFee', letter: 'AF', header: 'Total Amazon Fee', width: 120, align: 'right', cell: ({ result }, { currency }) => money(result.totalAmazonFee, currency) },
   { id: 'totalCost', letter: 'AG', header: 'Total Cost', width: 110, align: 'right', cell: ({ result }, { currency }) => money(result.totalCost, currency) },
   {
@@ -162,10 +216,10 @@ export const PRICING_COLUMNS: PricingColumn[] = [
   {
     id: 'shipping',
     letter: 'AO',
-    header: 'Est. Shipping Cost (FBM only)',
+    header: 'Est. Shipping Cost',
     width: 130,
     align: 'right',
-    cell: input('shippingCost', 'Shipping cost', { prefix: symbol, disabled: ({ row }) => row.fulfillment === 'FBA', title: ({ row }) => (row.fulfillment === 'FBA' ? 'Only FBM listings ship themselves' : undefined) }),
+    cell: input('shippingCost', 'Shipping cost', { prefix: symbol, title: () => 'Per unit; comes off the Realized Net Profit' }),
   },
   { id: 'realizedProfit', letter: 'AP', header: 'Realized Net Profit', width: 120, align: 'right', cell: ({ result }, { currency }) => (result.realizedNetProfit === null ? DASH : <Figure tone={profitTone(result.realizedNetProfit)} bold>{formatCurrency(result.realizedNetProfit, currency)}</Figure>) },
   { id: 'realizedMargin', letter: 'AQ', header: 'Realized Net Margin %', width: 120, align: 'right', cell: ({ result }) => percent(result.realizedNetMargin, 2) },

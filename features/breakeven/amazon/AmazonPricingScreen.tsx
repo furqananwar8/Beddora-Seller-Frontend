@@ -133,6 +133,11 @@ const AmazonPricingBoard: React.FC<{ country: PricingCountry; onCountryChange: (
       {tab === 'parent' && <ParentProfitSummary parents={parents} parent={parent} onParentChange={setParent} family={family} currency={data?.currency ?? 'CAD'} />}
 
       <div className="flex flex-col gap-3" {...applyOnEnter(applyFilters)}>
+        <p className="text-xs text-text-muted">
+          Storage per cubic metre · {rateNote}
+          {rates && ` · ${rates.source === 'amazon' ? 'rates Amazon billed' : 'published rates where Amazon has not billed yet'}`}
+          {data && !data.feesSyncedAt && ' · Amazon fee preview not synced yet: dimensions and FBA fees are blank'}
+        </p>
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative min-w-[260px] flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
@@ -167,6 +172,7 @@ const AmazonPricingBoard: React.FC<{ country: PricingCountry; onCountryChange: (
           <GlobalInput id="overhead" label="Operation overhead" suffix="%" value={draft.overheadPct} onChange={(value) => update('overheadPct', value)} />
           <GlobalInput id="marketing" label="Marketing" suffix="%" value={draft.marketingPct} onChange={(value) => update('marketingPct', value)} />
           <GlobalInput id="promo" label="Promo discount" suffix="%" value={draft.promoPct} onChange={(value) => update('promoPct', value)} />
+          <GlobalInput id="return" label="Est. return rate" suffix="%" value={draft.returnPct} onChange={(value) => update('returnPct', value)} />
 
           <div className="flex-1" />
           {editedCount > 0 && (
@@ -177,11 +183,6 @@ const AmazonPricingBoard: React.FC<{ country: PricingCountry; onCountryChange: (
           <ApplyFiltersButton onClick={applyFilters} pending={filterPending} disabled={isFetching && !filterPending} />
         </div>
 
-        <p className="text-xs text-text-muted">
-          Storage per cubic metre · {rateNote}
-          {rates && ` · ${rates.source === 'amazon' ? 'rates Amazon billed' : 'published rates where Amazon has not billed yet'}`}
-          {data && !data.feesSyncedAt && ' · Amazon fee preview not synced yet: dimensions and FBA fees are blank'}
-        </p>
       </div>
 
       <div className="rounded-xl border border-border bg-surface">
