@@ -105,7 +105,7 @@ export const ReadyOrdersTab: React.FC = () => {
         <Table wrapperClassName="overflow-visible">
           <TableHeader>
             <TableRow>
-              <TableHead className="w-10 text-left">
+              <TableHead className="w-10 !text-left">
                 <input type="checkbox" aria-label="Select all on this page" checked={allOnPage} onChange={togglePage} disabled={rows.length === 0} />
               </TableHead>
               <TableHead>Order</TableHead>
@@ -123,10 +123,10 @@ export const ReadyOrdersTab: React.FC = () => {
             ) : (
               rows.map((row) => (
                 <TableRow key={orderKey(row)} className={cn(selected.has(orderKey(row)) && 'bg-secondary-50', isFetching && 'opacity-60')}>
-                  <TableCell>
+                  <TableCell className="align-middle">
                     <input type="checkbox" aria-label={`Select ${row.orderId}`} checked={selected.has(orderKey(row))} onChange={() => toggle(row)} />
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-center align-middle">
                     <OrderLink orderId={row.orderId} />
                   </TableCell>
                   <LineCells lines={row.lines} />
