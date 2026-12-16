@@ -21,21 +21,27 @@ interface ScanTrackingModalProps {
 
 /** One order per tab: scan its tracking, move on, then confirm the group with an optional signature. */
 export const ScanTrackingModal: React.FC<ScanTrackingModalProps> = ({ orders, onClose, onGrouped }) => {
-  const scan = useTrackingScan(orders)
-  useOrderHold(orders)
+  // The orders still in this group: one drops out when someone else took it after this person's hold lapsed
+  const [live, setLive] = useState(orders)
+  const [lostNotice, setLostNotice] = useState('')
+  const recheck = useOrderHold(live, (busy) => {
+    setLive((current) => current.filter((order) => !busy.some((taken) => orderKey(taken) === orderKey(order))))
+    setLostNotice(`${busy.map((taken) => taken.orderId).join(', ')} ${busy.length === 1 ? 'was' : 'were'} taken by ${[...new Set(busy.map((taken) => taken.by))].join(', ')} while your session was inactive, so ${busy.length === 1 ? 'it was' : 'they were'} removed from this group. Their trackings are untouched.`)
+  })
+  const scan = useTrackingScan(live, () => void recheck())
   const [step, setStep] = useState<'scan' | 'confirm'>('scan')
   const [signature, setSignature] = useState('')
   const [leaving, setLeaving] = useState(false)
   const [confirmHandover, { isLoading: confirming }] = useConfirmHandoverMutation()
   const { success, failure } = useApiFeedback()
 
-  const tabs = orders.map((order, index) => ({ id: String(index), label: `${scan.trackings[orderKey(order)] ? '✓ ' : ''}${order.orderId}` }))
+  const tabs = live.map((order, index) => ({ id: String(index), label: `${scan.trackings[orderKey(order)] ? '✓ ' : ''}${order.orderId}` }))
 
   const requestClose = () => (scan.savedHere.length > 0 ? setLeaving(true) : onClose())
 
   const confirm = async () => {
     try {
-      const handover = await confirmHandover({ orders: orders.map(({ market, orderId }) => ({ market, orderId })), signature: signature || undefined }).unwrap()
+      const handover = await confirmHandover({ orders: live.map(({ market, orderId }) => ({ market, orderId })), signature: signature || undefined }).unwrap()
       success(`${handover.reference} created`)
       onGrouped(handover)
     } catch (error) {
@@ -46,7 +52,12 @@ export const ScanTrackingModal: React.FC<ScanTrackingModalProps> = ({ orders, on
   return (
     <>
       <Modal isOpen onClose={requestClose} title={step === 'scan' ? 'Scan tracking numbers' : 'Confirm handover'} size="2xl">
-        {step === 'scan' ? (
+        {lostNotice && <p role="alert" className="mb-4 rounded-md bg-warning-50 px-3 py-2 text-sm text-warning-700">{lostNotice}</p>}
+        {live.length === 0 ? (
+          <div className="flex justify-end border-t border-border pt-4">
+            <Button type="button" onClick={onClose}>Close</Button>
+          </div>
+        ) : step === 'scan' ? (
           <>
             <Tabs items={tabs} activeTab={String(scan.active)} onChange={(id) => scan.select(Number(id))} className="mb-4" />
             <div className="grid gap-4 md:grid-cols-2">
@@ -54,7 +65,7 @@ export const ScanTrackingModal: React.FC<ScanTrackingModalProps> = ({ orders, on
               <ScanPanel scan={scan} />
             </div>
             <div className="mt-6 flex items-center justify-between gap-2 border-t border-border pt-4">
-              <span className="text-sm text-text-muted">{scan.tracked} of {orders.length} tracked</span>
+              <span className="text-sm text-text-muted">{scan.tracked} of {live.length} tracked</span>
               <div className="flex gap-2">
                 <Button type="button" variant="outline" onClick={requestClose}>
                   Cancel
@@ -75,7 +86,7 @@ export const ScanTrackingModal: React.FC<ScanTrackingModalProps> = ({ orders, on
                 </tr>
               </thead>
               <tbody>
-                {orders.map((order) => (
+                {live.map((order) => (
                   <tr key={orderKey(order)} className="border-t border-border">
                     <td className="py-1.5"><OrderLink orderId={order.orderId} /></td>
                     <td className="py-1.5 font-mono text-xs">{scan.trackings[orderKey(order)]}</td>

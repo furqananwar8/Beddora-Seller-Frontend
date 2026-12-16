@@ -14,7 +14,7 @@ export type ScanNotice = { kind: 'error' | 'timeout'; text: string }
  * The scanning flow of the handover modal: which order is open, the tracking each has, and the scanner state.
  * The scanner is claimed only while armed, so nothing listens (or holds focus) in the background.
  */
-export function useTrackingScan(orders: ReadyHandoverOrder[]) {
+export function useTrackingScan(orders: ReadyHandoverOrder[], onRejected?: () => void) {
   const [active, setActive] = useState(0)
   const [phase, setPhase] = useState<ScanPhase>('idle')
   const [notice, setNotice] = useState<ScanNotice | null>(null)
@@ -26,7 +26,9 @@ export function useTrackingScan(orders: ReadyHandoverOrder[]) {
   const { failure } = useApiFeedback()
   const timer = useRef<ReturnType<typeof setTimeout>>()
 
-  const current = orders[active]
+  // Orders can drop out of the list (someone else took them), so the open tab is clamped
+  const at = Math.min(active, orders.length - 1)
+  const current = orders[at]
   const tracked = orders.filter((order) => trackings[orderKey(order)]).length
   const allTracked = tracked === orders.length
 
@@ -48,7 +50,7 @@ export function useTrackingScan(orders: ReadyHandoverOrder[]) {
 
   const submit = useCallback(
     async (code: string) => {
-      const order = orders[active]
+      const order = orders[at]
       clearTimeout(timer.current)
       setPhase('saving')
       try {
@@ -57,7 +59,7 @@ export function useTrackingScan(orders: ReadyHandoverOrder[]) {
         setTrackings(next)
         setSavedHere((list) => [...new Set([...list, orderKey(order)])])
         // The next order opens already armed: the user just pulls the trigger again
-        const following = orders.findIndex((candidate, index) => index > active && !next[orderKey(candidate)])
+        const following = orders.findIndex((candidate, index) => index > at && !next[orderKey(candidate)])
         const target = following >= 0 ? following : orders.findIndex((candidate) => !next[orderKey(candidate)])
         if (target >= 0) {
           setActive(target)
@@ -67,10 +69,12 @@ export function useTrackingScan(orders: ReadyHandoverOrder[]) {
         }
       } catch (error) {
         setNotice({ kind: 'error', text: apiErrorMessage(error, 'Could not save the tracking') })
+        // 409: another user holds this order, so the modal re-checks all holds and drops what is lost
+        if ((error as { status?: number }).status === 409) onRejected?.()
         arm()
       }
     },
-    [active, orders, scanTracking, trackings, arm, disarm]
+    [at, orders, scanTracking, trackings, arm, disarm, onRejected]
   )
 
   useScanClaim(phase !== 'idle', (scan) => {
@@ -100,5 +104,5 @@ export function useTrackingScan(orders: ReadyHandoverOrder[]) {
     if (refs.length) await clearTracking({ orders: refs }).unwrap()
   }
 
-  return { active, current, phase, notice, trackings, tracked, allTracked, savedHere, select, arm, disarm, submit, cancelScan, undoSaved }
+  return { active: at, current, phase, notice, trackings, tracked, allTracked, savedHere, select, arm, disarm, submit, cancelScan, undoSaved }
 }
