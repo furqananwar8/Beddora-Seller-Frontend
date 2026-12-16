@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Approvals: stages and Applies to</title>
+<style>
+  @page { size: A4 landscape; margin: 10mm; }
+  :root { --text:#111827; --muted:#6b7280; --faint:#94a3b8; --border:#e5e7eb; --soft:#f8fafc; --ink:#111827;
+          --ok:#16a34a; --ok-bg:#dcfce7; --warn:#b45309; --warn-bg:#fef3c7; --bad:#dc2626; --bad-bg:#fee2e2; --info:#1d4ed8; --info-bg:#dbeafe; --neu-bg:#f1f5f9; --neu:#475569; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:11.5px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--text); background:#fff; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .page { page-break-after:always; height:187mm; overflow:hidden; }
+  .page:last-child { page-break-after:auto; }
+  .doc { font-size:10px; color:var(--faint); text-transform:uppercase; letter-spacing:.06em; margin-bottom:4px; display:flex; justify-content:space-between; }
+  .note { font-size:10.5px; color:var(--muted); border-left:3px solid var(--ink); padding:1px 0 1px 8px; margin:0 0 8px; }
+  .app { display:grid; grid-template-columns:150px 1fr; border:1px solid var(--border); border-radius:10px; overflow:hidden; height:calc(100% - 52px); }
+  .side { background:#fff; border-right:1px solid var(--border); padding:10px; font-size:11px; }
+  .brand { font-weight:800; font-size:14px; text-align:center; padding:4px 0 12px; letter-spacing:.02em; }
+  .nav { padding:6px 8px; border-radius:6px; color:var(--neu); margin-bottom:3px; }
+  .nav.on { background:var(--ink); color:#fff; }
+  .sub { padding:4px 8px 4px 22px; color:var(--muted); }
+  .sub.on { color:var(--ink); font-weight:700; }
+  .main { background:var(--soft); display:flex; flex-direction:column; min-width:0; }
+  .top { height:34px; background:#fff; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:flex-end; padding:0 14px; gap:10px; color:var(--muted); font-size:10.5px; }
+  .avatar { width:20px; height:20px; border-radius:50%; background:var(--ink); }
+  .content { padding:12px 14px; overflow:hidden; }
+  .head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  h1 { font-size:18px; margin:0; }
+  .btn { height:28px; padding:0 11px; border-radius:6px; border:1px solid var(--border); background:#fff; display:inline-flex; align-items:center; font-weight:500; font-size:10.5px; gap:5px; }
+  .btn.p { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .tabs { display:flex; gap:18px; border-bottom:1px solid var(--border); margin-bottom:10px; }
+  .tab { padding:5px 2px 7px; color:var(--muted); font-weight:500; }
+  .tab.on { color:var(--ink); border-bottom:2px solid var(--ink); font-weight:700; }
+  .bar { display:flex; gap:8px; align-items:center; margin-bottom:10px; }
+  .chip { border:1px solid var(--border); background:#fff; border-radius:6px; height:28px; padding:0 10px; display:inline-flex; align-items:center; gap:6px; font-size:10.5px; }
+  .chip::after { content:"▾"; color:var(--faint); font-size:9px; }
+  .chip.plain::after { content:none; }
+  .grid { display:grid; gap:10px; }
+  .card { background:#fff; border:1px solid var(--border); border-radius:8px; padding:10px 12px; min-width:0; }
+  .card h3 { margin:0 0 6px; font-size:11.5px; display:flex; justify-content:space-between; align-items:center; }
+  .card h3 small { font-weight:400; color:var(--faint); font-size:10px; }
+  .kpi { background:#fff; border:1px solid var(--border); border-radius:8px; padding:6px 12px; position:relative; }
+  .kpi.act { border-color:#f59e0b; box-shadow:0 0 0 1px #f59e0b inset; }
+  .kpi.bad { border-color:#fca5a5; }
+  .kpi span { font-size:10.5px; color:var(--muted); }
+  .kpi b { display:block; font-size:21px; font-weight:700; margin-top:1px; }
+  .kpi i { font-style:normal; font-size:10px; color:var(--faint); }
+  .kpi .go { position:absolute; right:10px; top:9px; font-size:10px; color:var(--info); font-weight:600; }
+  .up { color:var(--ok); font-weight:600; }
+  .pill { font-size:9.5px; font-weight:600; padding:2px 8px; border-radius:999px; display:inline-block; white-space:nowrap; }
+  .ok { background:var(--ok-bg); color:#166534; } .warn { background:var(--warn-bg); color:var(--warn); } .bad { background:var(--bad-bg); color:#991b1b; } .info { background:var(--info-bg); color:var(--info); } .neu { background:var(--neu-bg); color:var(--neu); }
+  table { width:100%; border-collapse:collapse; }
+  th { font-size:9px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:600; padding:6px; border-bottom:1px solid var(--border); text-align:center; }
+  td { padding:6px; border-bottom:1px solid var(--border); text-align:center; font-size:10.5px; }
+  tr:last-child td { border-bottom:0; }
+  td.l, th.l { text-align:left; }
+  .mono { font-family:ui-monospace,Consolas,monospace; font-size:10px; }
+  .muted { color:var(--muted); } .faint { color:var(--faint); }
+  .ch { display:inline-block; width:16px; height:16px; border-radius:4px; color:#fff; font-size:9px; font-weight:700; line-height:16px; text-align:center; }
+  .amz { background:#f59e0b; } .wm { background:#2563eb; } .tm { background:#ea580c; }
+  .hb { height:9px; border-radius:5px; background:var(--neu-bg); overflow:hidden; }
+  .hb u { display:block; height:100%; background:var(--ink); }
+  .row { display:flex; align-items:center; gap:8px; margin:6px 0; font-size:10.5px; }
+  .row .n { width:92px; } .row .v { width:48px; text-align:right; font-weight:600; } .row .hb { flex:1; }
+  .att { display:flex; align-items:center; gap:8px; padding:3px 0; border-bottom:1px solid var(--border); font-size:10.5px; }
+  .att:last-child { border:0; }
+  .att .dot { width:8px; height:8px; border-radius:50%; flex:none; }
+  .att .t { flex:1; min-width:0; } .att .t b { display:block; } .att .t span { color:var(--muted); font-size:10px; }
+  .link { color:var(--info); font-weight:600; font-size:10px; }
+  .legend { display:flex; gap:10px; font-size:9.5px; color:var(--muted); margin-top:4px; }
+  .legend s { text-decoration:none; display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:4px; }
+  h2 { font-size:15px; margin:0 0 6px; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  ul.t { margin:4px 0 0; padding-left:15px; } ul.t li { margin:3px 0; }
+  .spec td, .spec th { text-align:left; vertical-align:top; padding:5px 7px; font-size:10px; }
+  .tag { font-size:9px; font-weight:700; padding:1px 6px; border-radius:4px; white-space:nowrap; }
+  .have { background:var(--ok-bg); color:#166534; } .need { background:var(--warn-bg); color:var(--warn); }
+  .phone { width:150px; flex:none; border:2px solid var(--ink); border-radius:16px; padding:8px; background:var(--soft); }
+  .fgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:10px; align-items:end; }
+  .fgrid .w { grid-column:span 2; }
+  .fld label { display:block; font-size:10px; font-weight:500; margin-bottom:3px; color:var(--text); }
+  .ctl { height:34px; border:1px solid var(--border); border-radius:8px; background:#fff; padding:0 10px; display:flex; align-items:center; justify-content:space-between; font-size:10.5px; box-shadow:0 1px 2px rgba(0,0,0,.04); white-space:nowrap; overflow:hidden; }
+  .ctl.ph { color:var(--muted); }
+  .ctl.chg { border-color:var(--ink); box-shadow:0 0 0 1px var(--ink); }
+  .ctl svg { width:12px; height:12px; color:var(--muted); flex:none; margin-left:6px; }
+  .fact { display:flex; justify-content:flex-end; align-items:center; gap:8px; margin-top:8px; }
+  .hint { background:#fffbeb; color:#b45309; border-radius:999px; padding:3px 10px; font-size:10px; font-weight:500; }
+  .btn.dis { opacity:.45; }
+  .dots { font-size:14px; font-weight:700; letter-spacing:0; line-height:1; }
+  .big { font-size:19px; font-weight:700; margin:3px 0 2px; }
+
+  .stage{background:#fff;border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:4px}
+  .sh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .num{width:20px;height:20px;border-radius:50%;background:#2563eb;color:#fff;font-weight:700;font-size:11px;display:inline-flex;align-items:center;justify-content:center}
+  .rrow{border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:6px;background:var(--soft)}
+  .rrow.chg{border-color:#2563eb;box-shadow:0 0 0 1px #2563eb inset}
+  .ap{display:flex;align-items:center;gap:6px;font-size:10.5px;flex-wrap:wrap}
+  .tg{border:1px solid #cbd5e1;border-radius:999px;padding:2px 11px;background:#fff;color:#475569;font-size:10.5px}
+  .tg.on{background:#1e293b;border-color:#1e293b;color:#fff;font-weight:700}
+  .tg.dim{opacity:.4}
+  .who{display:flex;gap:6px;align-items:center;margin-top:7px;flex-wrap:wrap}
+  .pp{border:1px solid #bfdbfe;background:#eff6ff;border-radius:999px;padding:2px 10px;font-size:10.5px}
+  .add{border:1px solid var(--border);background:#fff;border-radius:6px;padding:3px 9px;color:var(--muted);font-size:10.5px}
+  .or{display:flex;align-items:center;gap:8px;color:#b45309;font-size:9.5px;font-weight:800;margin:2px 0 6px 4px}
+  .or:before,.or:after{content:"";flex:1;border-top:1px dashed #fcd34d}
+  .arrow{font-size:10px;color:var(--faint);margin:3px 0 3px 8px}
+  .callout{position:absolute;background:#fffbeb;border:1px solid #fcd34d;color:#78350f;font-size:9.5px;padding:3px 8px;border-radius:6px}
+  table.m td,table.m th{font-size:10.5px;padding:6px 8px;text-align:left}
+</style>
+</head>
+<body>
+<section class="page"><div class="doc"><span>Settings › Approvals · Payment request · Submit</span><span>Draft for review · schematic</span></div>
+<div class="note">A <b>stage</b> is one step of the chain. A stage holds one or more <b>rules</b>. A request takes the rule in that stage that matches its type (Shipment or Other payments), or the All payments rule. Stages run one after another; rules inside a stage never follow each other.</div>
+<div class="cols" style="grid-template-columns:1.35fr .8fr;gap:14px">
+<div>
+ <div class="stage"><div class="sh"><span class="num">1</span><b>Stage 1</b><span class="pill info">All payments</span></div>
+  <div class="rrow chg"><div class="ap"><span class="muted">Applies to</span><span class="tg on">✓ All payments</span><span class="muted">|</span><span class="tg dim">Shipment</span><span class="tg dim">Other payments</span><span class="muted" style="margin-left:auto">Move on when</span><span class="tg">Any one approves ▾</span></div><div class="who"><span class="add">+ Add person or department head</span><span class="pp">Radhika ×</span></div></div>
+  <div class="muted" style="font-size:10px">Runs for every payment request, whatever its type.</div></div>
+ <div class="arrow">↓ when approved</div>
+ <div class="stage"><div class="sh"><span class="num">2</span><b>Stage 2</b><span class="pill warn">Shipment or Other payments</span></div>
+  <div class="rrow chg"><div class="ap"><span class="muted">Applies to</span><span class="tg">All payments</span><span class="muted">|</span><span class="tg on">✓ Shipment</span><span class="tg">Other payments</span><span class="muted" style="margin-left:auto">Move on when</span><span class="tg">Any one approves ▾</span></div><div class="who"><span class="add">+ Add person or department head</span><span class="pp">Khanjan Thaker ×</span></div></div>
+  <div class="or">OR · the request's type picks one</div>
+  <div class="rrow chg"><div class="ap"><span class="muted">Applies to</span><span class="tg">All payments</span><span class="muted">|</span><span class="tg">Shipment</span><span class="tg on">✓ Other payments</span><span class="muted" style="margin-left:auto">Move on when</span><span class="tg">Any one approves ▾</span></div><div class="who"><span class="add">+ Add person or department head</span><span class="pp">Ali Irtiza ×</span></div></div>
+  <span class="add">+ Add rule to this stage</span></div>
+ <div class="arrow">↓ when approved</div>
+ <div class="stage"><div class="sh"><span class="num">3</span><b>Stage 3</b><span class="pill info">All payments</span></div>
+  <div class="rrow"><div class="ap"><span class="muted">Applies to</span><span class="tg on">✓ All payments</span><span class="muted">|</span><span class="tg dim">Shipment</span><span class="tg dim">Other payments</span><span class="muted" style="margin-left:auto">Move on when</span><span class="tg">Any one approves ▾</span></div><div class="who"><span class="add">+ Add person or department head</span><span class="pp">Salman Rehan ×</span></div></div></div>
+ <div style="margin-top:8px"><span class="add">+ Add stage</span></div>
+</div>
+<div>
+ <div class="panel" style="background:#fff;border:1px solid var(--border);border-radius:8px;padding:10px 12px">
+  <h3 style="margin:0 0 6px;font-size:12px">What changed on the toggles</h3>
+  <ul class="t"><li><b>All payments</b> is new, first in the row. When on, Shipment and Other payments go grey: the rule covers every request.</li>
+  <li>Picking Shipment or Other payments switches All payments off, and the other way round.</li>
+  <li>Shipment and Other payments can both be on in one rule only when the same people approve both. To use different people, add a second rule in the same stage (Stage 2 above).</li>
+  <li>The sub-kind pills (Invoice, PO, Sample) stay for narrowing Other payments.</li></ul></div>
+ <div class="panel" style="background:#fff;border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-top:8px">
+  <h3 style="margin:0 0 6px;font-size:12px">Today (wrong)</h3>
+  <ul class="t"><li>No All payments option, so Radhika's rule has to be ticked for each type.</li>
+  <li>Shipment and Other payments rules are separate steps, so a shipment request waits on both in order.</li></ul></div>
+</div></div></section>
+<section class="page"><div class="doc"><span>Settings › Approvals · how the rules run</span><span>Same rule as page 1</span></div>
+<h2>Route each request takes</h2>
+<table class="m" style="background:#fff;border:1px solid var(--border);border-radius:8px"><tr><th>Request</th><th>Path</th><th>Why</th></tr>
+<tr><td><b>Shipment</b></td><td>Radhika → Khanjan Thaker → Salman Rehan</td><td class="muted">Stage 1 and 3 are All payments; stage 2 picks the Shipment rule</td></tr>
+<tr><td><b>Other payment (Invoice, PO, Sample)</b></td><td>Radhika → Ali Irtiza → Salman Rehan</td><td class="muted">Stage 2 picks the Other payments rule</td></tr>
+<tr><td><b>Other payment, rule narrowed to PO only</b></td><td>a Sample request skips that rule, so stage 2 has no match and is skipped</td><td class="muted">No matching rule in a stage = stage skipped</td></tr></table>
+<div class="cols" style="margin-top:12px">
+<div class="panel" style="background:#fff;border:1px solid var(--border);border-radius:8px;padding:10px 12px"><h3 style="margin:0 0 6px;font-size:12px">Stored shape</h3>
+<ul class="t"><li>A rule's <span class="mono">appliesTo</span> empty = All payments (the server's <span class="mono">stepsFor</span> already treats it so).</li>
+<li>Rules in one stage share a new <span class="mono">stage</span> number; each keeps its own people and completion.</li>
+<li>Approval progress moves when every stage has an approved rule for that request's type.</li></ul></div>
+<div class="panel" style="background:#fff;border:1px solid var(--border);border-radius:8px;padding:10px 12px"><h3 style="margin:0 0 6px;font-size:12px">Save checks</h3>
+<ul class="t"><li>Every type must be covered or deliberately skipped in each stage; the live route preview shows both paths.</li>
+<li>Two rules in one stage cannot overlap on a type (All payments cannot sit beside another rule in the same stage).</li>
+<li>Every rule needs at least one person.</li></ul></div></div>
+<div class="verdict mid" style="background:#fffbeb;border:1px solid #fcd34d;color:#78350f;border-radius:8px;padding:8px 12px;margin-top:10px"><b>Needs your OK:</b> this adds a stage number to saved rules (small backend change). Shall I proceed once you approve the look?</div>
+</section>
+<section class="page"><div class="doc"><span>Settings › Approvals · adding and moving stages</span><span>Draft for review · schematic</span></div>
+<div class="note">The bottom button becomes <b>+ Add stage</b> with a choice. The new stage lands at the bottom and can be dragged anywhere: first, middle or last. The drag handle moves the whole stage, with all its rules.</div>
+<div class="cols" style="grid-template-columns:1fr 1.5fr;gap:14px;zoom:.78"><div>
+ <h3 style="font-size:12px;margin:0 0 6px">1. + Add stage ▾</h3><div style="border:1px solid var(--border);border-radius:8px;background:#fff;width:300px;box-shadow:0 4px 14px rgba(0,0,0,.12)">
+ <div style="padding:8px 12px;border-bottom:1px solid var(--border)"><b>All payments</b><div class="muted" style="font-size:10px">One rule for every request</div></div>
+ <div style="padding:8px 12px;background:#eff6ff"><b>Shipment or Other payments</b><div class="muted" style="font-size:10px">Two rules in one stage, different people for each</div></div></div>
+ <h3 style="font-size:12px;margin:14px 0 6px">2. Inside a stage</h3>
+ <ul class="t"><li><b>+ Add rule to this stage</b> shows only when the stage has no All payments rule and a type is still uncovered. It adds that missing type, so Shipment + Other payments is two clicks at most.</li>
+ <li>Removing one of the two rules leaves a normal single-rule stage. Removing the last rule removes the stage.</li>
+ <li>The stage badge follows the content: All payments, Shipment only, Other payments, Shipment or Other payments.</li></ul></div>
+<div>
+ <div class="stage"><div class="sh"><span style="color:var(--faint)">⋮⋮</span><span class="num">1</span><b>Stage 1</b><span class="pill warn">Shipment or Other payments</span></div>
+  <div class="rrow"><div class="ap"><span class="muted">Applies to</span><span class="tg">All payments</span><span class="muted">|</span><span class="tg on">✓ Shipment</span><span class="tg">Other payments</span><span class="muted" style="margin-left:auto">Move on when</span><span class="tg">Any one approves ▾</span></div><div class="who"><span class="add">+ Add person or department head</span><span class="pp">Khanjan Thaker ×</span></div></div><div class="or">OR · the request's type picks one</div><div class="rrow"><div class="ap"><span class="muted">Applies to</span><span class="tg">All payments</span><span class="muted">|</span><span class="tg">Shipment</span><span class="tg on">✓ Other payments</span><span class="muted" style="margin-left:auto">Move on when</span><span class="tg">Any one approves ▾</span></div><div class="who"><span class="add">+ Add person or department head</span><span class="pp">Ali Irtiza ×</span></div></div></div>
+ <div class="arrow">↓ when approved</div>
+ <div class="stage"><div class="sh"><span style="color:var(--faint)">⋮⋮</span><span class="num">2</span><b>Stage 2</b><span class="pill info">All payments</span></div><div class="rrow"><div class="ap"><span class="muted">Applies to</span><span class="tg on">✓ All payments</span><span class="muted">|</span><span class="tg dim">Shipment</span><span class="tg dim">Other payments</span><span class="muted" style="margin-left:auto">Move on when</span><span class="tg">Any one approves ▾</span></div><div class="who"><span class="add">+ Add person or department head</span><span class="pp">Radhika ×</span></div></div></div>
+ <div class="arrow">↓ when approved</div>
+ <div class="stage"><div class="sh"><span style="color:var(--faint)">⋮⋮</span><span class="num">3</span><b>Stage 3</b><span class="pill warn">Shipment or Other payments</span></div>
+  <div class="rrow"><div class="ap"><span class="muted">Applies to</span><span class="tg">All payments</span><span class="muted">|</span><span class="tg on">✓ Shipment</span><span class="tg">Other payments</span><span class="muted" style="margin-left:auto">Move on when</span><span class="tg">Any one approves ▾</span></div><div class="who"><span class="add">+ Add person or department head</span><span class="pp">Salman Rehan ×</span></div></div><div class="or">OR · the request's type picks one</div><div class="rrow"><div class="ap"><span class="muted">Applies to</span><span class="tg">All payments</span><span class="muted">|</span><span class="tg">Shipment</span><span class="tg on">✓ Other payments</span><span class="muted" style="margin-left:auto">Move on when</span><span class="tg">Any one approves ▾</span></div><div class="who"><span class="add">+ Add person or department head</span><span class="pp">Radhika ×</span></div></div></div>
+ <div style="margin-top:8px"><span class="add">+ Add stage ▾</span></div>
+ <div class="muted" style="font-size:10px;margin-top:6px">Same rule moved: the split stage can be first, middle or last, and any number of them can coexist.</div>
+</div></div></section>
+</body></html>
