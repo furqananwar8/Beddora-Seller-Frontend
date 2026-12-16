@@ -21,6 +21,8 @@ export interface AmazonPricingRow {
   referralRate: number | null
   landedCost: number | null
   previousLandedCost: number | null
+  /** What the ads console spent on the SKU in `month` (the last full month), with that month's units and sales; null without ads. */
+  ads: { month: string; spend: number; units: number; sales: number } | null
 }
 
 export interface AmazonStorageRates {
