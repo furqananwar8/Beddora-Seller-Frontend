@@ -176,7 +176,7 @@ export const ContainerFormModal: React.FC<ContainerFormModalProps> = ({ isOpen, 
 
   const submit = handleSubmit(async (values) => {
     const body: ContainerBody = {
-      containerNumber: nullable(values.containerNumber.replace(/\s+/g, '').toUpperCase()),
+      containerNumber: nullable(values.containerNumber.trim()),
       billOfLading: nullable(values.billOfLading),
       masterBillOfLading: nullable(values.masterBillOfLading),
       status: values.status,
