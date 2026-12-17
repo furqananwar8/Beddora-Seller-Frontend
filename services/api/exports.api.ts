@@ -12,6 +12,7 @@ export type ExportReport =
   | "channel-report-listings"
   | "break-even-analysis"
   | "sku-binding-history"
+  | "thrive-orders"
   | "purchase-orders"
   | "purchase-order-pdf"
   | "scan-handover"

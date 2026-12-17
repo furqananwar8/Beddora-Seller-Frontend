@@ -12,10 +12,11 @@ const LOGO: Partial<Record<PlatformId, { src: string; label: string }>> = {
   bestbuy: { src: '/channels/bestbuy.svg', label: 'Best Buy' },
   walmart_retail: { src: '/channels/walmart.svg', label: 'Walmart Retail' },
   faire: { src: '/channels/faire.svg', label: 'Faire' },
+  tiktok: { src: '/channels/tiktok.svg', label: 'TikTok' },
 }
 
 /** Initials for a shipment with no logo: no platform picked ('manual'), or a platform without one (Faire...). */
-const INITIALS: Record<Exclude<PlatformId, ChannelId> | 'manual', string> = { manual: 'MN', tiktok: 'TT' }
+const INITIALS: Record<'manual', string> = { manual: 'MN' }
 
 /** A sales channel's logo; platforms without one keep the initials badge. */
 export const ChannelBadge: React.FC<{ channel: PlatformId | 'manual'; className?: string }> = ({ channel, className }) =>

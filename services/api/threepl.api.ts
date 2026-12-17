@@ -133,10 +133,14 @@ export const threePlApi = baseApi.injectEndpoints({
       transformResponse: (response: Envelope<ThreePlSummary>) => unwrap(response),
       providesTags: ['ThreePlStats'],
     }),
-    getThreePlOrders: builder.query<ThreePlOrdersPage, { search?: string; page: number; limit: number }>({
+    getThreePlOrders: builder.query<ThreePlOrdersPage, { search?: string; channels?: string; page: number; limit: number }>({
       query: (params) => ({ url: '/threepl/orders', params }),
       transformResponse: (response: Envelope<ThreePlOrdersPage>) => unwrap(response),
       providesTags: ['ThreePlStats'],
+    }),
+    getThreePlOrderChannels: builder.query<Array<{ id: string; label: string }>, void>({
+      query: () => '/threepl/orders/channels',
+      transformResponse: (response: Envelope<Array<{ id: string; label: string }>>) => unwrap(response),
     }),
     getThreePlOrder: builder.query<ThreePlOrderDetail, number>({
       query: (orderId) => `/threepl/orders/${orderId}`,
@@ -185,6 +189,7 @@ export const threePlApi = baseApi.injectEndpoints({
 export const {
   useGetThreePlStatsQuery,
   useGetThreePlOrdersQuery,
+  useGetThreePlOrderChannelsQuery,
   useGetThreePlOrderQuery,
   usePreviewThreePlScheduleMutation,
   useSaveThreePlScheduleMutation,
