@@ -9,7 +9,7 @@ import { Container } from '@/components/layout'
 import { PaginationFooter } from '@/components/pagination-footer/PaginationFooter'
 import { SegmentedToggle } from '@/components/segmented-toggle/SegmentedToggle'
 import { Button } from '@/design-system/buttons'
-import { useReportExport } from '@/hooks/useReportExport'
+import { ExportExcelButton } from '@/components/export-button/ExportExcelButton'
 import { useGetInventoryAgingQuery, type AgeFilter, type AgingSortColumn, type SortOrder } from '@/services/api/inventoryAging.api'
 import { cn } from '@/utils/cn'
 import { InventoryAgingTable } from './InventoryAgingTable'
@@ -50,8 +50,6 @@ export const InventoryAgingScreen: React.FC = () => {
     page,
     limit: pageSize,
   })
-  // Built by the export worker; the file downloads by itself when the server announces it over SSE
-  const { start: startExport, isExporting } = useReportExport('inventory-aging')
 
   return (
     <Container size="full" className="py-4 sm:py-8">
@@ -63,9 +61,7 @@ export const InventoryAgingScreen: React.FC = () => {
             {data?.snapshotDate ? ` of ${data.snapshotDate}` : ''}. Stock over 180 days old is shown in red.
           </p>
         </div>
-        <Button type="button" variant="outline" size="sm" className="h-10" disabled={!data?.totalRecords || isExporting} onClick={() => void startExport('xlsx', query)}>
-          {isExporting ? 'Exporting…' : 'Export Excel'}
-        </Button>
+        <ExportExcelButton report="inventory-aging" filters={query} noun="inventory aging export" paging={data} />
       </div>
 
       <div className="mb-4 rounded-lg border border-border bg-surface p-4 shadow-sm">

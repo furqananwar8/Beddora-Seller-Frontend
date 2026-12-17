@@ -14,7 +14,7 @@ import { useUpdateCOGSPerSkuMutation } from '@/services/api/cogs.api'
 import { formatNumber } from '@/utils/format'
 import { SplitTable, ColumnDef, PaginationConfig } from '@/components/split-table/SplitTable'
 import { useMinLoading } from '@/hooks/user-min-loading'
-import { useReportExport } from '@/hooks/useReportExport'
+import { useScopedExport } from '@/components/export-button/useScopedExport'
 import { usePageSize } from '@/hooks/usePageSize'
 import { RowActionsMenu } from '@/components/row-actions-menu/RowActionsMenu'
 import { MultiSelectInput } from '@/components/multi-select-input/MultiSelectInput'
@@ -93,7 +93,7 @@ export const ProductsScreen: React.FC = () => {
   const totalPages = productsResponse?.totalPages ?? 0
 
   const [updateCOGS, { isLoading: isUpdatingCOGS }] = useUpdateCOGSPerSkuMutation()
-  const { start: startExport, isExporting } = useReportExport('products-cogs')
+  const productsExport = useScopedExport({ report: 'products-cogs', filters: { accountId: effectiveAccountId, cogsSet: cogsFilter.applied, search: search.applied }, noun: 'products export', paging: productsResponse })
 
   const showToast = (message: string, type: 'success' | 'error' | 'warning' | 'info') => {
     dispatch(addNotification({ message, type }))
@@ -508,13 +508,13 @@ export const ProductsScreen: React.FC = () => {
                   {
                     key: 'export-excel',
                     label: 'Export Excel',
-                    onSelect: () =>
-                      void startExport('xlsx', { accountId: effectiveAccountId, cogsSet: cogsFilter.applied, search: search.applied }),
-                    disabled: !effectiveAccountId || isExporting,
-                    disabledReason: isExporting ? 'An export is being prepared…' : undefined,
+                    onSelect: productsExport.request,
+                    disabled: !effectiveAccountId || productsExport.isExporting,
+                    disabledReason: productsExport.isExporting ? 'An export is being prepared…' : undefined,
                   },
                 ]}
               />
+              {productsExport.modal}
 
               {/* Not disabled while loading, so a click is never swallowed mid-fetch */}
               <Button variant="primary" onClick={handleApplyFilters} className="w-24 shrink-0 flex items-center justify-center">

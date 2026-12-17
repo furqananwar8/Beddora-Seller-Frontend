@@ -16,7 +16,7 @@ import { SegmentedToggle } from '@/components/segmented-toggle/SegmentedToggle'
 import { useApiFeedback } from '@/hooks/useApiFeedback'
 import { useAppAbility } from '@/hooks/useAppAbility'
 import { PAGED_TABLE_RESERVE, useFitToViewport } from '@/hooks/useFitToViewport'
-import { useReportExport } from '@/hooks/useReportExport'
+import { ExportExcelButton } from '@/components/export-button/ExportExcelButton'
 import { Button } from '@/design-system/buttons'
 import { PoImportButton } from './import/PoImportButton'
 import {
@@ -99,7 +99,6 @@ export const PoListScreen: React.FC = () => {
   const canRequestPayments = ability.can('write', 'finance:payment-request')
   const pdf = usePoPdfDownload()
   const fit = useFitToViewport<HTMLDivElement>(PAGED_TABLE_RESERVE + PO_LEGEND_CLOSED_HEIGHT)
-  const { start: startExport, isExporting } = useReportExport('purchase-orders')
   const decisions = usePoActions()
   const [approving, setApproving] = useState<PurchaseOrderListItem | null>(null)
   const [rejecting, setRejecting] = useState<PurchaseOrderListItem | null>(null)
@@ -170,18 +169,7 @@ export const PoListScreen: React.FC = () => {
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {/* The whole filtered result, not the page on screen: built in the background and downloaded when ready */}
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={isExporting}
-            onClick={() =>
-              void startExport('xlsx', { search: debouncedSearch || undefined, ...listFilters })
-            }
-          >
-            {isExporting ? 'Exporting…' : 'Export Excel'}
-          </Button>
+          <ExportExcelButton report="purchase-orders" filters={{ search: debouncedSearch || undefined, ...listFilters }} noun="purchase orders export" paging={data} />
           {canWrite && <PoImportButton />}
           {canWrite && (
             <Link href={`${BASE}/new`} className="ds-button ds-button-primary ds-button-sm">

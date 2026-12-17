@@ -10,7 +10,7 @@ import { PaginationFooter } from '@/components/pagination-footer/PaginationFoote
 import { SegmentedToggle } from '@/components/segmented-toggle/SegmentedToggle'
 import { SingleDatePicker } from '@/components/single-date-picker/SingleDatePicker'
 import { Button } from '@/design-system/buttons'
-import { useReportExport } from '@/hooks/useReportExport'
+import { ExportExcelButton } from '@/components/export-button/ExportExcelButton'
 import { MultiSelectInput } from '@/components/multi-select-input/MultiSelectInput'
 import { PLATFORMS, PLATFORM_META } from '@/features/procurement/shared/platformMeta'
 import type { ProductPlatform } from '@/services/api/procurement.api'
@@ -43,8 +43,6 @@ export const WarehouseInventoryScreen: React.FC = () => {
 
   const query = { asOf: applied.asOf, stock: applied.stock, brands: applied.brands, search: applied.search.trim() }
   const { data, isLoading, isFetching, isError } = useGetWarehouseInventoryQuery({ ...query, page, limit: pageSize })
-  // Built by the export worker; the file downloads by itself when the server announces it over SSE
-  const { start: startExport, isExporting } = useReportExport('warehouse-inventory')
 
   return (
     <Container size="full" className="py-4 sm:py-8">
@@ -53,9 +51,7 @@ export const WarehouseInventoryScreen: React.FC = () => {
           <h1 className="text-xl font-bold text-text-primary sm:text-2xl">Warehouse Inventory</h1>
           <p className="mt-1 text-sm text-text-muted">Stock per SKU at Amazon, in our warehouses and in containers on their way, with the pipeline at its landed cost.</p>
         </div>
-        <Button type="button" variant="outline" size="sm" className="h-10" disabled={!data?.totalRecords || isExporting} onClick={() => void startExport('xlsx', query)}>
-          {isExporting ? 'Exporting…' : 'Export Excel'}
-        </Button>
+        <ExportExcelButton report="warehouse-inventory" filters={query} noun="warehouse inventory export" paging={data} />
       </div>
 
       <div className="mb-4 rounded-lg border border-border bg-surface p-4 shadow-sm">

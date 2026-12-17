@@ -9,7 +9,7 @@ import { Container } from '@/components/layout'
 import { PaginationFooter } from '@/components/pagination-footer/PaginationFooter'
 import { Button } from '@/design-system/buttons'
 import { useDebounce } from '@/hooks/useDebounce'
-import { useReportExport } from '@/hooks/useReportExport'
+import { ExportExcelButton } from '@/components/export-button/ExportExcelButton'
 import { SegmentedToggle } from '@/components/segmented-toggle/SegmentedToggle'
 import { useGetChannelInvpQuery, type InvpChannelFilter } from '@/services/api/channelInvp.api'
 import { cn } from '@/utils/cn'
@@ -54,7 +54,6 @@ export const ChannelInvpScreen: React.FC = () => {
   }
   const { data, isLoading, isFetching, isError } = useGetChannelInvpQuery(query)
   // Built by the export worker; the file downloads by itself when the server announces it over SSE
-  const { start: startExport, isExporting } = useReportExport('channel-invp')
   const { page: _page, limit: _limit, ...exportFilters } = query
 
   return (
@@ -64,9 +63,7 @@ export const ChannelInvpScreen: React.FC = () => {
           <h1 className="text-xl font-bold text-text-primary sm:text-2xl">Channel INVP</h1>
           <p className="mt-1 text-sm text-text-muted">Live stock per SKU and its projection from today, week by week{data ? ` (as of ${data.asOf})` : ''}, against a 30-day clearance target.</p>
         </div>
-        <Button type="button" size="sm" variant="outline" disabled={!data?.totalRecords || isExporting} onClick={() => void startExport('xlsx', exportFilters)}>
-          {isExporting ? 'Exporting…' : 'Export Excel'}
-        </Button>
+        <ExportExcelButton report="channel-invp" filters={exportFilters} noun="channel INVP export" paging={data} />
       </div>
 
       <div className="mb-4 rounded-lg border border-border bg-surface p-4 shadow-sm">

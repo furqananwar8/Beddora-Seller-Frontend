@@ -9,7 +9,7 @@ import { Switch } from '@/components/switch/Switch'
 import { Card, CardContent } from '@/design-system/cards'
 import { Input } from '@/design-system/inputs'
 import { RowActionsMenu } from '@/components/row-actions-menu/RowActionsMenu'
-import { useReportExport } from '@/hooks/useReportExport'
+import { useScopedExport } from '@/components/export-button/useScopedExport'
 import { KpiCardSkeleton } from '@/design-system/loaders'
 import ProfitDashboardHeader from '@/features/profit/dashboard/components/ProfitDashboardHeader'
 import { TileDetailsModal } from '@/features/profit/dashboard/components/TileDetailsModal'
@@ -48,6 +48,9 @@ const UNLINKED_OPTION = { id: '__unlinked', name: 'Only unlinked listings', desc
 /** The Live Report always reads Business Report data (orders by order date). */
 const REPORT_BASIS: ReportBasis = 'business'
 const PAGE_SIZE = 8
+
+/** The channel's listing ids under a table row (a listing row is its own). */
+const listingIdsOf = (row?: ProductRow): string[] => (!row ? [] : row.key.startsWith('listing:') ? [row.key.slice('listing:'.length)] : (row.children ?? []).flatMap(listingIdsOf))
 const NO_CHANNELS: ChannelId[] = []
 /** Tile cells the Live Report leaves out. */
 const HIDDEN_TILE_METRICS: SummaryTileMetric[] = ['refunds', 'secondary']
@@ -255,7 +258,6 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
   )
 
   // Excel export of the products table, with the same filters the table shows
-  const { start: startExport, isExporting } = useReportExport('channel-report-listings')
   const exportFilters = {
     ...baseParams,
     channels: tableChannels.length ? tableChannels : appliedChannels,
@@ -264,6 +266,19 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
     onlyUnlinked,
     search: debouncedTableSearch || debouncedSearch,
   }
+  // The table sorts and pages in the browser, so the export is told which listings the chosen pages hold, in the table's order
+  const [tableView, setTableView] = useState<{ keys: string[]; page: number }>({ keys: [], page: 1 })
+  const channelExport = useScopedExport({
+    report: 'channel-report-listings',
+    filters: exportFilters,
+    noun: 'channel report export',
+    paging: { page: tableView.page, limit: PAGE_SIZE, totalRecords: tableView.keys.length, totalPages: Math.ceil(tableView.keys.length / PAGE_SIZE) },
+    resolve: (scope) => {
+      const keys = scope.mode === 'all' ? tableView.keys : tableView.keys.slice((scope.fromPage - 1) * scope.pageSize, scope.toPage * scope.pageSize)
+      const rowByKey = new Map(rows.map((row) => [row.key, row]))
+      return { filters: { ...exportFilters, listingIds: keys.flatMap((key) => listingIdsOf(rowByKey.get(key))) }, scope: { mode: 'all' } }
+    },
+  })
 
   const tableFilterValue = onlyUnlinked ? [...tableChannels, UNLINKED_OPTION.id] : tableChannels
   const handleTableFilterChange = (value: string[]) => {
@@ -387,12 +402,13 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
                       {
                         key: 'export-excel',
                         label: 'Export Excel',
-                        onSelect: () => startExport('xlsx', exportFilters),
-                        disabled: noChannels || isExporting,
-                        disabledReason: isExporting ? 'An export is being prepared…' : undefined,
+                        onSelect: channelExport.request,
+                        disabled: noChannels || channelExport.isExporting,
+                        disabledReason: channelExport.isExporting ? 'An export is being prepared…' : undefined,
                       },
                     ]}
                   />
+                  {channelExport.modal}
                   <div className="relative w-[220px]">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
                     <Input
@@ -417,6 +433,7 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
                 getRowKey={(row: ProductRow) => row.key}
                 getRowClassName={(row: ProductRow) => (isCancelledOnly(row) ? 'bg-danger-50 text-text-secondary' : undefined)}
                 pageSize={PAGE_SIZE}
+                onViewChange={setTableView}
                 searchTerm={debouncedTableSearch || debouncedSearch}
                 emptyMessage="No listings match these filters."
                 footerContent={({ to, total }) => (

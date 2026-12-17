@@ -9,7 +9,7 @@ import { Button } from '@/design-system/buttons'
 import { formatCurrencyAmount } from '@/features/finance/shared/format'
 import { useAppAbility } from '@/hooks/useAppAbility'
 import { PAGED_TABLE_RESERVE, useFitToViewport } from '@/hooks/useFitToViewport'
-import { useReportExport } from '@/hooks/useReportExport'
+import { ExportExcelButton } from '@/components/export-button/ExportExcelButton'
 import { useGetContainerCostsQuery, type ContainerCostItem } from '@/services/api/procurement.api'
 import { cn } from '@/utils/cn'
 import { ContainerStatusBadge, DESTINATION_ROW_TINT } from '../../shared/poMeta'
@@ -53,8 +53,6 @@ export const CostAnalysisScreen: React.FC = () => {
   const { data, isLoading, isFetching, isError } = useGetContainerCostsQuery(list.params)
   const canMap = useAppAbility().can('write', 'containers:cost-analysis.mapping')
   const [mapping, setMapping] = useState(false)
-  // Built by the export worker; the file downloads by itself when the server announces it over SSE
-  const { start: startExport, isExporting } = useReportExport('container-cost-analysis')
   const { page: _page, limit: _limit, ...exportFilters } = list.params
 
   return (
@@ -65,9 +63,7 @@ export const CostAnalysisScreen: React.FC = () => {
           <p className="text-sm text-text-muted">Landed cost per SKU: invoice price and expenses, plus freight and trucking by CBM, duties and brokerage by value</p>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          <Button type="button" size="sm" variant="outline" disabled={!data?.totalRecords || isExporting} onClick={() => void startExport('xlsx', exportFilters)}>
-            {isExporting ? 'Exporting…' : 'Export Excel'}
-          </Button>
+          <ExportExcelButton report="container-cost-analysis" filters={exportFilters} noun="cost analysis export" paging={data} />
           {canMap && (
             <Button type="button" size="sm" variant="outline" onClick={() => setMapping(true)}>
               Map expense columns

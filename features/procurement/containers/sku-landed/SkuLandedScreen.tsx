@@ -14,7 +14,7 @@ import { SingleDatePicker } from '@/components/single-date-picker/SingleDatePick
 import { Button } from '@/design-system/buttons'
 import { formatCurrencyAmount } from '@/features/finance/shared/format'
 import { useAppAbility } from '@/hooks/useAppAbility'
-import { useReportExport } from '@/hooks/useReportExport'
+import { ExportExcelButton } from '@/components/export-button/ExportExcelButton'
 import { formatCbmPerPiece } from '@/utils/cartonMetrics'
 import { useGetSkuLandedQuery, type InboundChannel, type LandedAmounts, type OpexCountry, type SkuLandedRow } from '@/services/api/procurement.api'
 import { cn } from '@/utils/cn'
@@ -136,7 +136,6 @@ export const SkuLandedScreen: React.FC = () => {
   const canWrite = useAppAbility().can('write', 'containers:sku-landed')
   const [dialog, setDialog] = useState<'overhead' | 'mapping' | null>(null)
   const [history, setHistory] = useState<LandedHistoryTarget | null>(null)
-  const { start: startExport, isExporting } = useReportExport('sku-landed')
 
   return (
     <Container size="full" className="py-4 sm:py-8">
@@ -157,9 +156,7 @@ export const SkuLandedScreen: React.FC = () => {
           <Button type="button" size="sm" variant="outline" onClick={() => setDialog('overhead')}>
             Warehouse overhead
           </Button>
-          <Button type="button" size="sm" variant="outline" disabled={isExporting} onClick={() => void startExport('xlsx', { search: applied.search.trim(), asOf: applied.asOf })}>
-            {isExporting ? 'Exporting…' : 'Export Excel'}
-          </Button>
+          <ExportExcelButton report="sku-landed" filters={{ search: applied.search.trim(), asOf: applied.asOf }} noun="SKU landed cost export" paging={data} />
           {canWrite && (
             <Button type="button" size="sm" variant="outline" onClick={() => setDialog('mapping')}>
               Map expense columns

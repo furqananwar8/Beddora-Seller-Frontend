@@ -1,11 +1,11 @@
 'use client'
 
-import React, { useState } from 'react'
+import React from 'react'
 import { Button } from '@/design-system/buttons'
-import { useReportExport } from '@/hooks/useReportExport'
 import type { ExportReport } from '@/services/api/exports.api'
 import { etaSeconds, formatEta } from './ExportProgressPanel'
-import { ExportScopeModal, type ExportPaging } from './ExportScopeModal'
+import type { ExportPaging } from './ExportScopeModal'
+import { useScopedExport } from './useScopedExport'
 
 interface ExportExcelButtonProps {
   report: ExportReport
@@ -23,9 +23,7 @@ interface ExportExcelButtonProps {
  * someone just built for the same filters is handed over without building it again, and one being built right now is shared.
  */
 export const ExportExcelButton: React.FC<ExportExcelButtonProps> = ({ report, filters, noun = 'export', paging }) => {
-  const { start, isExporting, progress } = useReportExport(report, { noun })
-  const [open, setOpen] = useState(false)
-  const asksScope = !!paging && paging.totalPages > 1
+  const { request, isExporting, progress, modal } = useScopedExport({ report, filters, noun, paging })
   const eta = progress ? etaSeconds(progress.percent, progress.startedAt, Date.now()) : null
 
   return (
@@ -35,23 +33,11 @@ export const ExportExcelButton: React.FC<ExportExcelButtonProps> = ({ report, fi
         size="sm"
         variant="outline"
         disabled={isExporting}
-        onClick={() => (asksScope ? setOpen(true) : void start('xlsx', filters))}
+        onClick={request}
       >
         {isExporting ? `Exporting ${progress?.percent ?? 0}%${eta !== null ? ` · ${formatEta(eta)}` : ''}` : 'Export Excel'}
       </Button>
-      {asksScope && (
-        <ExportScopeModal
-          key={paging.totalPages}
-          isOpen={open}
-          onClose={() => setOpen(false)}
-          noun={noun}
-          paging={paging}
-          onStart={(scope) => {
-            setOpen(false)
-            void start('xlsx', filters, scope)
-          }}
-        />
-      )}
+      {modal}
     </>
   )
 }

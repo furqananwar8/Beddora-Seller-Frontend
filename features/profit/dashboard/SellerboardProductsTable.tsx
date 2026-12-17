@@ -81,6 +81,8 @@ export interface SellerboardProductsTableProps {
   defaultSortColumn?: string
   /** Rows per page. Defaults to 20. */
   pageSize?: number
+  /** Tells the screen which rows the table shows and in what order (top-level rows, after sorting) and which page is open, so an export can follow it. */
+  onViewChange?: (view: { keys: string[]; page: number }) => void
   /** Replaces the "Showing x to y" text and keeps the footer visible with a single page. */
   footerContent?: React.ReactNode | ((range: { from: number; to: number; total: number }) => React.ReactNode)
   /** Message when no rows match. */
@@ -542,6 +544,7 @@ export const SellerboardProductsTable: React.FC<
     getRowClassName,
     defaultSortColumn = 'netProfit',
     pageSize = 20,
+    onViewChange,
     footerContent,
     emptyMessage = 'No products found matching your search criteria.',
     fitWindowReserve,
@@ -787,6 +790,11 @@ export const SellerboardProductsTable: React.FC<
     }, [sortedProducts, currentPage])
 
     const totalPages = Math.ceil(sortedProducts.length / itemsPerPage)
+
+    useEffect(() => {
+      onViewChange?.({ keys: sortedProducts.map(rowKeyOf), page: currentPage })
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [sortedProducts, currentPage])
 
     // One stock lookup for every product on the page, children included (they show when expanded)
     const pageSkus = useMemo(

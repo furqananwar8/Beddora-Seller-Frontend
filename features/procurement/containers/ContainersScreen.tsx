@@ -8,7 +8,7 @@ import { TreeTable, type TreeColumn } from '@/components/tree-table/TreeTable'
 import { Button } from '@/design-system/buttons'
 import { useAppAbility } from '@/hooks/useAppAbility'
 import { PAGED_TABLE_RESERVE, useFitToViewport } from '@/hooks/useFitToViewport'
-import { useReportExport } from '@/hooks/useReportExport'
+import { ExportExcelButton } from '@/components/export-button/ExportExcelButton'
 import { SortHeader } from '@/components/sort-header/SortHeader'
 import { useGetContainersQuery, useGetContainerSummaryQuery, type ContainerItem, type ContainerSortColumn } from '@/services/api/procurement.api'
 import { cn } from '@/utils/cn'
@@ -46,7 +46,6 @@ export const ContainersScreen: React.FC = () => {
   const list = useContainerListState()
   const { data, isLoading, isFetching, isError } = useGetContainersQuery(list.params)
   const { data: summary } = useGetContainerSummaryQuery()
-  const { start: startExport, isExporting } = useReportExport('containers')
 
   const sortHeader = (column: ContainerSortColumn, label: string) => (
     <SortHeader direction={list.sort?.column === column ? list.sort.order : null} onClick={() => list.toggleSort(column)}>
@@ -165,9 +164,7 @@ export const ContainersScreen: React.FC = () => {
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" size="sm" variant="outline" disabled={isExporting} onClick={() => void startExport('xlsx', { search: list.params.search, status: list.params.status, destination: list.params.destination, platform: list.params.platform })}>
-            {isExporting ? 'Exporting…' : 'Export Excel'}
-          </Button>
+          <ExportExcelButton report="containers" filters={{ search: list.params.search, status: list.params.status, destination: list.params.destination, platform: list.params.platform }} noun="containers export" paging={data} />
           {canMap && (
             <Button type="button" size="sm" variant="outline" onClick={() => setMapping(true)}>
               Map expense columns
