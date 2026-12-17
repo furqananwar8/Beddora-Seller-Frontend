@@ -92,6 +92,8 @@ export interface ThreePlOrder {
   carrier: string | null
   trackingNumber: string | null
   processDate: string | null
+  /** The sales channel that holds this order's reference (null when none of ours does). */
+  channel: { id: string; label: string } | null
   /** The integration the order came into the 3PL through. */
   importChannelName: string | null
   poNum: string | null
