@@ -22,7 +22,8 @@ export const Toast: React.FC<ToastProps> = ({
   message,
   type,
   onClose,
-  duration = 5000,
+  // Errors stay longer: they are often long and need reading (e.g. several validation issues at once)
+  duration = type === 'error' ? 12000 : 5000,
 }) => {
   useEffect(() => {
     const timer = setTimeout(() => {
