@@ -58,7 +58,7 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
   // A list in a container has shipped: it stays read-only until it is taken out
   const container = existing?.container ?? null
   // Only a final list is locked by its container; a tentative one keeps changing and the container follows
-  const locked = container !== null && existing?.kind === 'FINAL'
+  const locked = container !== null && existing?.kind === 'FINAL' && !existing.canEditFinal
   // Converting a tentative list to final: the units become editable "Final units", next to the drafted "Units"
   const converting = !isNew && params.get('convert') === '1' && canWrite && !locked && existing?.kind === 'TENTATIVE' && container !== null
   const editing = !isNew && (params.get('edit') === '1' || converting) && canWrite && !locked

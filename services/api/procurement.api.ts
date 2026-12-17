@@ -696,6 +696,8 @@ export interface PackagingListDetail {
   id: number
   plNo: string
   kind: PackagingListKind
+  /** True for the anonymous account: it may edit a final list that sits in a container. */
+  canEditFinal: boolean
   finalizedAt: string | null
   suppliers: Array<{ id: number; name: string }>
   destination: PoDestination
