@@ -3,6 +3,7 @@
 import React, { useState } from 'react'
 import { ConfirmDialog } from '@/components/confirm-dialog/ConfirmDialog'
 import { SignaturePad } from '@/components/signature-pad/SignaturePad'
+import { ScanCaptureField } from '@/features/barcode/ScanCaptureField'
 import { Button } from '@/design-system/buttons'
 import { Modal } from '@/design-system/modals'
 import { Tabs } from '@/design-system/tabs'
@@ -59,7 +60,7 @@ export const ScanTrackingModal: React.FC<ScanTrackingModalProps> = ({ orders, on
           </div>
         ) : step === 'scan' ? (
           <>
-            <Tabs items={tabs} activeTab={String(scan.active)} onChange={(id) => scan.select(Number(id))} className="mb-4" />
+            <Tabs items={tabs} activeTab={String(scan.active)} onChange={(id) => scan.select(Number(id))} className="mb-4 w-full flex-wrap gap-1" />
             <div className="grid gap-4 md:grid-cols-2">
               <OrderPanel order={scan.current} />
               <ScanPanel scan={scan} />
@@ -152,6 +153,7 @@ const ScanPanel: React.FC<{ scan: ReturnType<typeof useTrackingScan> }> = ({ sca
   if (scan.phase === 'armed')
     return (
       <div className={cn(box, 'border-dashed border-text-primary')}>
+        <ScanCaptureField onScan={(code) => void scan.submit(code.barcode)} />
         <b>● Ready: pull the scanner trigger</b>
         {scan.notice?.kind === 'error' && <p className="text-sm text-danger-600">{scan.notice.text}</p>}
         <Button type="button" variant="outline" size="sm" onClick={scan.disarm}>Stop scanning</Button>
