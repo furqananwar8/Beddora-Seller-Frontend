@@ -2,6 +2,7 @@
 
 import { SPACED_FOOTER_RESERVE, useFitToViewport } from '@/hooks/useFitToViewport'
 import React from 'react'
+import { StatusBadge } from '@/components/status-badge/StatusBadge'
 import { Table, TABLE_STATUS_VIEWPORT, TableBody, TableCell, TableHead, TableHeader, TableRow, TableStatusRow } from '@/design-system/tables'
 import type { WarehouseEntryKind, WarehouseInventoryReport, WarehouseInventoryRow } from '@/services/api/warehouseInventory.api'
 import { cn } from '@/utils/cn'
@@ -114,7 +115,7 @@ export const WarehouseInventoryTable: React.FC<WarehouseInventoryTableProps> = (
                     </div>
                   </TableCell>
                   <TableCell className={CELL}>
-                    <PlatformBadge platform={row.product.platform} />
+                    {row.unmatched ? <StatusBadge label="3PL only" tone="warning" /> : <PlatformBadge platform={row.product.platform} />}
                   </TableCell>
                   <TableCell className={CELL}>{row.asins.length ? row.asins.map((asin) => <div key={asin}>{asin}</div>) : <span className="text-text-muted">—</span>}</TableCell>
                   <TableCell className={cn(CELL, 'whitespace-nowrap')}>{row.product.upc ?? <span className="text-text-muted">—</span>}</TableCell>

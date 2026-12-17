@@ -9,6 +9,8 @@ export type StockFilter = 'all' | 'in-stock' | 'out-of-stock'
 export interface WarehouseInventoryRow {
   product: { id: number; sku: string; name: string; upc: string | null; platform: ProductPlatform }
   asins: string[]
+  /** A 3PL SKU no product holds or has bound: only its 3PL stock is shown. */
+  unmatched?: true
   /** Units per column; null while that stock is not kept yet. */
   stock: Record<StockColumn, number | null>
   totalAvailable: number
