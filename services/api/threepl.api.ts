@@ -92,7 +92,28 @@ export interface ThreePlOrder {
   carrier: string | null
   trackingNumber: string | null
   processDate: string | null
+  /** The integration the order came into the 3PL through. */
+  importChannelName: string | null
+  poNum: string | null
+  carrierService: string | null
+  placedAt: string | null
+  shipToName: string | null
+  shipToCity: string | null
+  shipToState: string | null
+  shipToCountry: string | null
   items: Array<{ sku: string; qty: number; mapped: boolean }>
+}
+
+/** One order with the whole document the 3PL returned (contacts, packages, billing, saved elements, per-line prices). */
+export interface ThreePlOrderDetail extends ThreePlOrder {
+  notes: string | null
+  shippingNotes: string | null
+  description: string | null
+  externalId: string | null
+  shipToCompany: string | null
+  shipToZip: string | null
+  totalWeight: number | null
+  details: Record<string, any> | null
 }
 
 export interface ThreePlOrdersPage {
@@ -115,6 +136,10 @@ export const threePlApi = baseApi.injectEndpoints({
       transformResponse: (response: Envelope<ThreePlOrdersPage>) => unwrap(response),
       providesTags: ['ThreePlStats'],
     }),
+    getThreePlOrder: builder.query<ThreePlOrderDetail, number>({
+      query: (orderId) => `/threepl/orders/${orderId}`,
+      transformResponse: (response: Envelope<ThreePlOrderDetail>) => unwrap(response),
+    }),
     previewThreePlSchedule: builder.mutation<ThreePlPlan, ThreePlScheduleChange>({
       query: (body) => ({ url: '/threepl/stats/jobs/plan', method: 'POST', body }),
       transformResponse: (response: Envelope<ThreePlPlan>) => unwrap(response),
@@ -123,6 +148,10 @@ export const threePlApi = baseApi.injectEndpoints({
       query: ({ jobKey, ...body }) => ({ url: `/threepl/stats/jobs/${jobKey}`, method: 'PUT', body }),
       transformResponse: (response: Envelope<ThreePlJob[]>) => unwrap(response),
       invalidatesTags: ['ThreePlStats'],
+    }),
+    /** Pulls Shipped orders for a date range (whole days, yyyy-MM-dd): older orders the schedule's window no longer reaches. */
+    pullThreePlOrders: builder.mutation<{ queued: string }, { from: string; to: string }>({
+      query: (body) => ({ url: '/threepl/stats/jobs/orders/run', method: 'POST', body }),
     }),
     runThreePlJob: builder.mutation<{ queued: string }, string>({
       query: (jobKey) => ({ url: `/threepl/stats/jobs/${jobKey}/run`, method: 'POST' }),
@@ -154,9 +183,11 @@ export const threePlApi = baseApi.injectEndpoints({
 export const {
   useGetThreePlStatsQuery,
   useGetThreePlOrdersQuery,
+  useGetThreePlOrderQuery,
   usePreviewThreePlScheduleMutation,
   useSaveThreePlScheduleMutation,
   useRunThreePlJobMutation,
+  usePullThreePlOrdersMutation,
   useGrantThreePlOverrideMutation,
   useRevokeThreePlOverrideMutation,
   useAdjustThreePlUsageMutation,
