@@ -76,7 +76,7 @@ export const WarehouseEntriesModal: React.FC<WarehouseEntriesModalProps> = ({ ta
   const signed = kind === 'units' || kind === 'platform-ca' || kind === 'platform-us'
 
   return (
-    <Modal isOpen={target !== null} onClose={onClose} title={target ? `${label} · ${target.product.sku}` : label} size="2xl">
+    <Modal isOpen={target !== null} onClose={onClose} title={target ? `${label} · ${target.product.sku}` : label} size="2xl" className="max-w-[90rem]">
       {target && (
         <p className="mb-3 text-sm text-text-muted">
           {target.product.name} · {units.toLocaleString('en-CA')} {units === 1 ? 'unit' : 'units'} {KIND_SUMMARY[kind]}
@@ -148,7 +148,7 @@ export const WarehouseEntriesModal: React.FC<WarehouseEntriesModalProps> = ({ ta
                     {entry.tag === 'excess' && <span className="ml-2 rounded-full bg-warning-100 px-2 py-0.5 text-xs font-semibold text-warning-700">Excess</span>}
                     {entry.note && !['units', 'damaged', 'return'].includes(kind) && <span className="block text-xs text-text-muted">{entry.note}</span>}
                   </TableCell>
-                  <TableCell className="min-w-[9rem] max-w-none overflow-visible text-clip whitespace-normal break-all px-3 py-2 font-mono text-xs [&_a]:whitespace-normal [&_a]:break-all">
+                  <TableCell className="min-w-[16rem] max-w-none overflow-visible text-clip whitespace-normal break-words px-3 py-2 font-mono text-xs [&_a]:whitespace-normal [&_a]:break-words">
                     {entry.ref && entry.record ? (
                       <NewTabLink href={recordHref(entry.record)} title={`Open this ${entry.record.type} in a new tab`}>
                         {entry.ref}
