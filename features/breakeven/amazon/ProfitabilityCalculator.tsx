@@ -37,7 +37,7 @@ export const ProfitabilityCalculator: React.FC<{ line: PricingLine; currency: st
 }
 
 /** The figures the calculator lets the user try; anything not typed follows the row. Percentages are whole numbers. */
-type Tryout = Partial<Record<'sellingPrice' | 'commissionPct' | 'fbaFee' | 'shippingCost' | 'marketingPct' | 'returnPct' | 'overheadPct' | 'storage' | 'landedCost', number>>
+type Tryout = Partial<Record<'sellingPrice' | 'commissionPct' | 'fbaFee' | 'shippingCost' | 'marketingPct' | 'returnPct' | 'overheadPct' | 'promoPct' | 'storage' | 'landedCost', number>>
 
 const CalculatorModal: React.FC<{ line: PricingLine; currency: string; country: PricingCountry; rates: StorageRateTable; onClose: () => void }> = ({ line, currency, country, rates, onClose }) => {
   const { row } = line
@@ -63,7 +63,9 @@ const CalculatorModal: React.FC<{ line: PricingLine; currency: string; country: 
   )
 
   const items: Array<{ label: string; value: number | null | undefined; note?: string; control?: React.ReactNode; amount?: React.ReactNode }> = [
-    { label: 'Referral (commission) fee', value: result.commission, control: control('commissionPct', values.commissionPct, 'Referral commission percent', { suffix: '%' }) },
+    { label: 'Operational overhead', value: price * ((values.overheadPct ?? 0) / 100), control: control('overheadPct', values.overheadPct, 'Operational overhead percent', { suffix: '%' }) },
+    { label: 'Promo discount', value: price * promo, note: promo > 0 ? `price after: ${money(price * (1 - promo))}` : undefined, control: control('promoPct', values.promoPct, 'Promo discount percent', { suffix: '%' }) },
+    { label: 'Referral (commission) fee', value: result.commission, note: `${values.commissionPct ?? '—'}% · Not editable` },
     fba
       ? { label: 'FBA fulfilment fee', value: values.fbaFee, control: control('fbaFee', values.fbaFee, 'FBA fulfilment fee', { prefix: '$' }) }
       : { label: 'Shipping (FBM)', value: values.shippingCost, control: control('shippingCost', values.shippingCost, 'Shipping cost', { prefix: '$' }) },
@@ -90,7 +92,6 @@ const CalculatorModal: React.FC<{ line: PricingLine; currency: string; country: 
         />
       ),
     },
-    { label: 'Operational overhead', value: price * ((values.overheadPct ?? 0) / 100), control: control('overheadPct', values.overheadPct, 'Operational overhead percent', { suffix: '%' }) },
     { label: 'Estimated returns', value: result.returnCost, control: control('returnPct', values.returnPct, 'Estimated return percent', { suffix: '%' }) },
     { label: 'Landed cost', value: values.landedCost, control: control('landedCost', values.landedCost, 'Landed cost', { prefix: '$' }) },
   ]
@@ -111,7 +112,6 @@ const CalculatorModal: React.FC<{ line: PricingLine; currency: string; country: 
       <div className="mt-4 divide-y divide-border rounded-lg border border-border text-sm">
         <Row label="Current selling price" value={money(row.currentPrice)} note="Not editable" />
         <Row label="Selling price" value={money(price)} bold control={control('sellingPrice', values.sellingPrice, 'Selling price', { prefix: '$' })} />
-        {promo > 0 && <Row label="After promo discount" value={money(price * (1 - promo))} note={`${values.promoPct}% off`} />}
         {items.map((item) => (
           <Row key={item.label} label={item.label} value={item.amount ?? (item.value === null || item.value === undefined ? '—' : `− ${money(item.value)}`)} note={item.note} control={item.control} />
         ))}

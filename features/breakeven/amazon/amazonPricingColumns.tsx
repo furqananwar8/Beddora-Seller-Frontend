@@ -293,8 +293,8 @@ export const PRICING_COLUMNS: PricingColumn[] = [
     width: 130,
     align: 'right',
     parentOnly: true,
-    // starts at the SKU's real ad spend; a typed amount replaces it and the next column follows at once
-    cell: input('actualMarketing', 'Actual marketing', { prefix: symbol, title: ({ row }) => (row.ads ? `Ads console spend, ${row.ads.month}` : 'No ads spend on record; type an amount to test') }),
+    // blank until an amount is typed; the next column follows at once
+    cell: input('actualMarketing', 'Actual marketing', { prefix: symbol, title: () => 'Type a marketing amount to see the profit after it' }),
   },
   {
     id: 'profitAfterMarketing',

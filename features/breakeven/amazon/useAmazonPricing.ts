@@ -76,7 +76,8 @@ function defaultsOf(row: AmazonPricingRow, globals: PricingGlobals): Record<Edit
     netTakeHome: globals.netTakeHome,
     targetPct: globals.targetPct,
     // what the ads console really spent on the SKU last full month, for the Parent calculator's what-if
-    actualMarketing: row.ads?.spend ?? null,
+    // empty until typed: the what-if starts with no marketing
+    actualMarketing: null,
     // units to work the totals on: last full month's units where there are any, else one
     qty: row.ads?.units || 1,
   }
