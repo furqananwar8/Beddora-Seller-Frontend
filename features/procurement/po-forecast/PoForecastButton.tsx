@@ -10,7 +10,7 @@ import { VerdictBadge } from './poForecastMeta'
 /** In a saved PO's header: opens the PO Forecast page, which says why when the PO is outside its scope. Hidden without the right to see costs and profit. */
 export const PoForecastButton: React.FC<{ purchaseOrderId: number }> = ({ purchaseOrderId }) => {
   const router = useRouter()
-  const allowed = useAppAbility().can('read', 'procurement:dashboard')
+  const allowed = useAppAbility().can('read', 'procurement:po-forecast')
   const { data } = useGetPoForecastQuery(purchaseOrderId, { skip: !allowed })
   if (!allowed) return null
   return (
