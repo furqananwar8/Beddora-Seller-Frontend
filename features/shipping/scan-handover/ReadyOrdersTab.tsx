@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import DateRangePicker, { type DateRangeValue } from '@/components/date-range-picker/DateRangePicker'
 import { FilterBar, FilterItem } from '@/components/filter-bar/FilterBar'
 import { useStagedFilters } from '@/components/filter-bar/useStagedFilters'
@@ -54,6 +54,13 @@ export const ReadyOrdersTab: React.FC = () => {
   const rows = data?.data ?? []
   const pickable = rows.filter((row) => !lockedByOther(row))
   const allOnPage = pickable.length > 0 && pickable.every((row) => selected.has(orderKey(row)))
+
+  // An order someone else took after it was picked leaves the pick, so the count never includes what cannot be scanned
+  useEffect(() => {
+    const taken = new Set(rows.filter(lockedByOther).map(orderKey))
+    if (taken.size === 0) return
+    setSelected((current) => (current.size && [...current.keys()].some((key) => taken.has(key)) ? new Map([...current].filter(([key]) => !taken.has(key))) : current))
+  }, [rows])
 
   const toggle = (row: ReadyHandoverOrder) =>
     setSelected((current) => {
