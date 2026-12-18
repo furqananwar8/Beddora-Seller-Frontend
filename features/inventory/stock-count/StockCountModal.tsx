@@ -111,6 +111,7 @@ const CountForm: React.FC<{ row: StockCountRow; saving: boolean; onSave: StockCo
           <div className="flex flex-col gap-2">
             <SegmentedToggle
               ariaLabel="Increment or decrement"
+              className="self-start"
               variant="primary"
               value={direction}
               onChange={(next) => applyUnits(next, units)}
