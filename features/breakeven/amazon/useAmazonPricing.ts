@@ -35,6 +35,7 @@ export type EditableField =
   | 'netTakeHome'
   | 'targetPct'
   | 'actualMarketing'
+  | 'qty'
 
 export type RowEdits = Partial<Record<EditableField, number>> & { sessionMode?: SessionMode }
 
@@ -76,6 +77,8 @@ function defaultsOf(row: AmazonPricingRow, globals: PricingGlobals): Record<Edit
     targetPct: globals.targetPct,
     // what the ads console really spent on the SKU last full month, for the Parent calculator's what-if
     actualMarketing: row.ads?.spend ?? null,
+    // units to work the totals on: last full month's units where there are any, else one
+    qty: row.ads?.units || 1,
   }
 }
 

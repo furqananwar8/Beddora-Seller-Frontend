@@ -48,6 +48,8 @@ export interface PricingColumn {
   hideOnParent?: boolean
   /** The user types into this column: it is tinted to stand apart from the worked-out ones. */
   manual?: boolean
+  /** The light tint of a manual column (header and cells); each manual column has its own. */
+  tint?: { head: string; cell: string }
   cell: (line: PricingLine, context: ColumnContext) => React.ReactNode
 }
 
@@ -130,7 +132,7 @@ export const PRICING_COLUMNS: PricingColumn[] = [
     id: 'session',
     letter: 'S',
     header: 'Season / Mode',
-    width: 150,
+    width: 190,
     align: 'center',
     // starts at the applied filter's mode; a row's own pick is tinted, and picking the filter's mode again clears it
     cell: (line, { setMode }) => (
@@ -230,29 +232,6 @@ export const PRICING_COLUMNS: PricingColumn[] = [
       )
     },
   },
-  {
-    id: 'actualMarketing',
-    header: 'Actual Marketing ($)',
-    width: 130,
-    align: 'right',
-    parentOnly: true,
-    // starts at the SKU's real ad spend; a typed amount replaces it and the next column follows at once
-    cell: input('actualMarketing', 'Actual marketing', { prefix: symbol, title: ({ row }) => (row.ads ? `Ads console spend, ${row.ads.month}` : 'No ads spend on record; type an amount to test') }),
-  },
-  {
-    id: 'profitAfterMarketing',
-    header: 'Profit After Actual Marketing',
-    width: 150,
-    align: 'right',
-    parentOnly: true,
-    // profit per unit before marketing, times the month's units, less the actual marketing amount
-    cell: ({ result, values, row }, { currency }) => {
-      const units = row.ads?.units
-      if (result.realizedNetProfit === null || !units) return DASH
-      const profit = (result.realizedNetProfit + (result.marketingCost ?? 0)) * units - (values.actualMarketing ?? 0)
-      return <Figure tone={profitTone(profit)} bold>{formatCurrency(profit, currency)}</Figure>
-    },
-  },
   { id: 'totalFee', letter: 'AF', header: 'Total Amazon Fee', width: 120, align: 'right', cell: ({ result }, { currency }) => money(result.totalAmazonFee, currency) },
   { id: 'totalCost', letter: 'AG', header: 'Total Cost', width: 110, align: 'right', cell: ({ result }, { currency }) => money(result.totalCost, currency) },
   {
@@ -299,17 +278,61 @@ export const PRICING_COLUMNS: PricingColumn[] = [
     // one drives the recommended price at a time: a net take home set here wins over the margin
     cell: input('targetPct', 'Target margin', { suffix: '%', disabled: ({ values }) => values.netTakeHome !== null, title: ({ values }) => (values.netTakeHome !== null ? 'Net take home is set; clear it to use a target margin' : undefined) }),
   },
+  { id: 'qty', header: 'Qty', width: 90, align: 'right', parentOnly: true, cell: input('qty', 'Quantity') },
+  {
+    id: 'totalNetProfit',
+    header: 'Total Net Profit ($)',
+    width: 120,
+    align: 'right',
+    parentOnly: true,
+    cell: ({ result, values }, { currency }) => (result.realizedNetProfit === null ? DASH : <Figure tone={profitTone(result.realizedNetProfit)} bold>{formatCurrency(result.realizedNetProfit * (values.qty ?? 1), currency)}</Figure>),
+  },
+  {
+    id: 'actualMarketing',
+    header: 'Actual Marketing ($)',
+    width: 130,
+    align: 'right',
+    parentOnly: true,
+    // starts at the SKU's real ad spend; a typed amount replaces it and the next column follows at once
+    cell: input('actualMarketing', 'Actual marketing', { prefix: symbol, title: ({ row }) => (row.ads ? `Ads console spend, ${row.ads.month}` : 'No ads spend on record; type an amount to test') }),
+  },
+  {
+    id: 'profitAfterMarketing',
+    header: 'Profit After Actual Marketing ($)',
+    width: 150,
+    align: 'right',
+    parentOnly: true,
+    // profit before any marketing, on the quantity, less the actual marketing amount
+    cell: ({ result, values }, { currency }) => {
+      if (result.realizedNetProfit === null) return DASH
+      const profit = (result.realizedNetProfit + (result.marketingCost ?? 0)) * (values.qty ?? 1) - (values.actualMarketing ?? 0)
+      return <Figure tone={profitTone(profit)} bold>{formatCurrency(profit, currency)}</Figure>
+    },
+  },
 ]
 
 /** Narrowest a data column gets, so its header reads in full (a long header wraps onto a second line). */
 const MIN_COLUMN_WIDTH = 140
 
 /** A marketplace's columns (the inbound placement fee is USA only), each data column wide enough for its header. */
-const MANUAL_IDS = new Set(['session', 'days', 'sellingPrice', 'overhead', 'inboundPlacement', 'marketingPct', 'marketing', 'actualMarketing', 'promo', 'returnRate', 'shipping', 'netTakeHome', 'target'])
+const MANUAL_IDS = new Set(['session', 'days', 'sellingPrice', 'overhead', 'inboundPlacement', 'marketingPct', 'marketing', 'qty', 'actualMarketing', 'promo', 'returnRate', 'shipping', 'netTakeHome', 'target'])
 
-export const columnsFor = (country: PricingCountry, parentTab = false): PricingColumn[] =>
-  PRICING_COLUMNS.filter((column) => (!column.usOnly || country === 'US') && (!column.parentOnly || parentTab) && (!column.hideOnParent || !parentTab)).map((column) => ({
-    ...column,
-    manual: MANUAL_IDS.has(column.id),
-    width: column.frozen ? column.width : Math.max(column.width, MIN_COLUMN_WIDTH),
-  }))
+// full class names so Tailwind finds them
+const TINTS = [
+  { head: 'bg-sky-100', cell: 'bg-sky-50' },
+  { head: 'bg-emerald-100', cell: 'bg-emerald-50' },
+  { head: 'bg-amber-100', cell: 'bg-amber-50' },
+  { head: 'bg-violet-100', cell: 'bg-violet-50' },
+  { head: 'bg-rose-100', cell: 'bg-rose-50' },
+  { head: 'bg-teal-100', cell: 'bg-teal-50' },
+  { head: 'bg-orange-100', cell: 'bg-orange-50' },
+  { head: 'bg-indigo-100', cell: 'bg-indigo-50' },
+]
+
+export const columnsFor = (country: PricingCountry, parentTab = false): PricingColumn[] => {
+  let manual = 0
+  return PRICING_COLUMNS.filter((column) => (!column.usOnly || country === 'US') && (!column.parentOnly || parentTab) && (!column.hideOnParent || !parentTab)).map((column) => {
+    const isManual = MANUAL_IDS.has(column.id)
+    return { ...column, manual: isManual, tint: isManual ? TINTS[manual++ % TINTS.length] : undefined, width: column.frozen ? column.width : Math.max(column.width, MIN_COLUMN_WIDTH) }
+  })
+}

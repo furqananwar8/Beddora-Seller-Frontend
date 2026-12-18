@@ -202,7 +202,7 @@ const AmazonPricingBoard: React.FC<{ country: PricingCountry; onCountryChange: (
             <thead>
               <tr>
                 {columns.map((column) => (
-                  <th key={column.id} scope="col" style={frozenStyle(layout, column, 'head')} className={cn(HEAD, column.manual && MANUAL_HEAD, column.id === lastFrozenId && EDGE)}>
+                  <th key={column.id} scope="col" style={frozenStyle(layout, column, 'head')} className={cn(HEAD, column.tint?.head, column.id === lastFrozenId && EDGE)}>
                     <span className="block leading-tight">{column.header}</span>
                     {resizeOf[column.id] && <ColumnResizeHandle resize={resizeOf[column.id]} column={column.header} />}
                   </th>
@@ -220,7 +220,7 @@ const AmazonPricingBoard: React.FC<{ country: PricingCountry; onCountryChange: (
                 pageLines.map((line) => (
                   <tr key={line.key} className="group">
                     {columns.map((column) => (
-                      <td key={column.id} style={frozenStyle(layout, column, 'body')} className={cn(CELL, column.frozen ? 'bg-surface' : column.manual ? 'bg-primary-50/60' : 'group-hover:bg-secondary-50', column.id === lastFrozenId && EDGE)}>
+                      <td key={column.id} style={frozenStyle(layout, column, 'body')} className={cn(CELL, column.frozen ? 'bg-surface' : column.manual ? `${column.tint?.cell} !align-top pt-4` : 'group-hover:bg-secondary-50', column.id === lastFrozenId && EDGE)}>
                         {column.cell(line, context)}
                       </td>
                     ))}
@@ -240,7 +240,6 @@ const AmazonPricingBoard: React.FC<{ country: PricingCountry; onCountryChange: (
 
 // every header and cell is centred both ways; long text (a SKU, a header) wraps onto the next line instead of being cut off
 const HEAD = 'relative !whitespace-normal break-words !overflow-visible border-b border-border bg-surface px-3 py-2.5 text-center align-middle text-xs font-semibold uppercase tracking-wide text-text-muted'
-const MANUAL_HEAD = 'bg-primary-50'
 const CELL = 'break-words border-b border-border/60 px-3 py-2 text-center align-middle'
 const EDGE = 'border-r border-border shadow-[2px_0_4px_rgba(0,0,0,0.05)]'
 
