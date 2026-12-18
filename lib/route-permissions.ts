@@ -57,6 +57,7 @@ export const ROUTE_PERMISSIONS: RoutePermission[] = [
   // Shipping
   { pattern: '/dashboard/shipping/fbm-dashboard', subject: 'shipping:fbm-dashboard' },
   { pattern: '/dashboard/shipping/orders', subject: 'shipping:orders' },
+  { pattern: '/dashboard/shipping/sku-change-requests', subject: 'shipping:sku-change-requests' },
   { pattern: '/dashboard/shipping/stock-dispatch', subject: 'shipping:stock-dispatch' },
   { pattern: '/dashboard/shipping/scan-handover', subject: 'shipping:scan-handover' },
   { pattern: '/dashboard/shipping/thrive-orders', subject: 'shipping:thrive-orders' },

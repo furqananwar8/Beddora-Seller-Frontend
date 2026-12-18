@@ -85,7 +85,7 @@ const MappedSkus: React.FC<{ line: ChannelOrderListItem['lines'][number] }> = ({
 /** A shipment booked by hand with no platform (or a draft) has only internal SKUs: no channel listing to link to, no mapping to show. One booked for a platform is treated like that platform's order. */
 const isPlainManual = (row: ChannelOrderListItem) => row.origin === 'MANUAL' && (row.channel === 'manual' || row.bookingId === null)
 
-const LineSkus: React.FC<{ line: ChannelOrderListItem['lines'][number]; channel: string; manual: boolean }> = ({ line, channel, manual }) => {
+const LineSkus: React.FC<{ line: ChannelOrderListItem['lines'][number]; channel: string; manual: boolean; tag?: React.ReactNode }> = ({ line, channel, manual, tag }) => {
   const mapped = line.mappedSkus ?? []
   const scanned = line.scannedSkus ?? []
   const channelHref = `/dashboard/inventory/channel-inventory?${new URLSearchParams({ ...(['amazon', 'walmart', 'temu', 'tiktok'].includes(channel) ? { channel } : {}), search: line.sku })}`
@@ -99,6 +99,7 @@ const LineSkus: React.FC<{ line: ChannelOrderListItem['lines'][number]; channel:
         </a>
       )}
       <SkuHistoryButton sku={line.sku} history={line.skuHistory} />
+      {tag}
       {!manual && scanned.length > 0 && (
         <>
           {scanned.map((item) => (
@@ -120,13 +121,13 @@ const LineMapping: React.FC<{ line: ChannelOrderListItem['lines'][number] }> = (
 }
 
 /** Each mapping sits at the top of a block as tall as its line in the SKU column (an invisible copy of that line sizes it), so the two columns line up. */
-const SkuMappings: React.FC<{ lines: ChannelOrderListItem['lines']; channel: string; manual: boolean }> = ({ lines, channel, manual }) =>
+const SkuMappings: React.FC<{ lines: ChannelOrderListItem['lines']; channel: string; manual: boolean; tagFor?: (line: ChannelOrderListItem['lines'][number]) => React.ReactNode }> = ({ lines, channel, manual, tagFor }) =>
   lines.length && !manual ? (
     <span className="mx-auto block space-y-2">
       {lines.map((line) => (
         <span key={line.lineNumber} className="relative block">
           <span aria-hidden inert className="invisible block w-[12rem] max-w-none pointer-events-none">
-            <LineSkus line={line} channel={channel} manual={false} />
+            <LineSkus line={line} channel={channel} manual={false} tag={tagFor?.(line)} />
           </span>
           <span className="absolute inset-x-0 top-0 block">
             <LineMapping line={line} />
@@ -138,10 +139,10 @@ const SkuMappings: React.FC<{ lines: ChannelOrderListItem['lines']; channel: str
     MUTED
   )
 
-const Skus: React.FC<{ lines: ChannelOrderListItem['lines']; channel: string; manual: boolean }> = ({ lines, channel, manual }) =>
+const Skus: React.FC<{ lines: ChannelOrderListItem['lines']; channel: string; manual: boolean; tagFor?: (line: ChannelOrderListItem['lines'][number]) => React.ReactNode }> = ({ lines, channel, manual, tagFor }) =>
   lines.length ? (
     <span className="mx-auto block min-w-[12rem] max-w-[16rem] space-y-2">
-      {lines.map((line) => <LineSkus key={line.lineNumber} line={line} channel={channel} manual={manual} />)}
+      {lines.map((line) => <LineSkus key={line.lineNumber} line={line} channel={channel} manual={manual} tag={tagFor?.(line)} />)}
     </span>
   ) : (
     MUTED
@@ -369,10 +370,10 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
               </td>
               <td className={`${CELL} whitespace-nowrap`}>{shortDateTime(row.orderDate)}</td>
               <td className={CELL}>
-                <Skus lines={row.lines} channel={row.channel} manual={isPlainManual(row)} />
+                <Skus lines={row.lines} channel={row.channel} manual={isPlainManual(row)} tagFor={(line) => skuChange.tagFor(row, line)} />
               </td>
               <td className={CELL}>
-                <SkuMappings lines={row.lines} channel={row.channel} manual={isPlainManual(row)} />
+                <SkuMappings lines={row.lines} channel={row.channel} manual={isPlainManual(row)} tagFor={(line) => skuChange.tagFor(row, line)} />
               </td>
               {/* every SKU's units, as the SKU column shows only the first */}
               <td className={`${CELL} tabular-nums`}>{row.lines.reduce((sum, line) => sum + line.quantity, 0)}</td>

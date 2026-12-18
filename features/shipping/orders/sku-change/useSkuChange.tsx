@@ -6,7 +6,6 @@ import type { RowActionItem } from '@/components/row-actions-menu/RowActionsMenu
 import { useGetSkuChangeQuery, useGetSkuChangesQuery, type SkuChangeRequest } from '@/services/api/skuChange.api'
 import type { ChannelOrderLine, OrderListItem } from '../../types'
 import { ChangeSkuDialog } from './ChangeSkuDialog'
-import { DecideSkuChangeDialog } from './DecideSkuChangeDialog'
 import { RequestSkuChangeDialog } from './RequestSkuChangeDialog'
 
 export interface SkuChangeTarget {
@@ -24,7 +23,6 @@ export function useSkuChange(rows: OrderListItem[], canRequest: boolean) {
   const keys = [...new Set(rows.filter((row) => row.origin === 'CHANNEL').map(orderAttr))].join(',')
   const { data: requests = [] } = useGetSkuChangesQuery(keys, { skip: !keys })
   const [requesting, setRequesting] = React.useState<SkuChangeTarget | null>(null)
-  const [deciding, setDeciding] = React.useState<SkuChangeRequest | null>(null)
   const [changing, setChanging] = React.useState<SkuChangeRequest | null>(null)
 
   const linked = Number(useSearchParams().get('skuChange')) || 0
@@ -48,24 +46,37 @@ export function useSkuChange(rows: OrderListItem[], canRequest: boolean) {
       const request = open(row, line)
       const key = `sku-change-${line.lineNumber}`
       if (!request) return canRequest ? [{ key, label: `Request SKU change${suffix}`, onSelect: () => setRequesting({ row, line }) }] : []
-      if (request.status === 'PENDING') {
-        return request.can.decide
-          ? [{ key, label: `Approve SKU change request${suffix}`, onSelect: () => setDeciding(request) }]
-          : [{ key, label: `SKU change requested${suffix}`, onSelect: () => undefined, disabled: true, disabledReason: 'Waiting for an approver' }]
-      }
+      // approving and rejecting happen on Shipping > SKU Change Requests
+      if (request.status === 'PENDING') return [{ key, label: `SKU change requested${suffix}`, onSelect: () => undefined, disabled: true, disabledReason: 'Waiting for an approver' }]
       return request.can.apply
         ? [{ key, label: `Change SKU${suffix}`, onSelect: () => setChanging(request) }]
         : [{ key, label: `SKU change approved${suffix}`, onSelect: () => undefined, disabled: true, disabledReason: `${request.requestedBy?.name ?? 'The requester'} can now change the SKU` }]
     })
   }
 
+  /** The status of the line's latest request, under its SKU: pending, approved, or rejected with the approver's full reason. */
+  const tagFor = (row: OrderListItem, line: ChannelOrderLine): React.ReactNode => {
+    const latest = requests.filter((request) => request.channel === row.channel && request.market === row.market && request.orderId === row.orderId && request.lineNumber === line.lineNumber && request.status !== 'APPLIED').pop()
+    if (!latest) return null
+    if (latest.status === 'REJECTED')
+      return (
+        <span className="mt-1 block">
+          <span className="inline-block rounded-full bg-danger-50 px-2 py-0.5 font-sans text-[10px] font-semibold text-danger-700">✕ SKU change rejected</span>
+          <span className="mx-auto mt-1 block max-w-[16rem] whitespace-normal break-words font-sans text-[11px] leading-snug text-text-muted">
+            <b className="text-text-secondary">{latest.decidedBy?.name ?? 'An approver'}:</b> {latest.decisionNote}
+          </span>
+        </span>
+      )
+    const pending = latest.status === 'PENDING'
+    return <span className={`mt-1 inline-block rounded-full px-2 py-0.5 font-sans text-[10px] font-semibold ${pending ? 'bg-warning-50 text-warning-700' : 'bg-sky-50 text-sky-700'}`}>{pending ? '⏳ SKU change pending' : '✓ SKU change approved'}</span>
+  }
+
   const dialogs = (
     <>
       <RequestSkuChangeDialog target={requesting} onClose={() => setRequesting(null)} />
-      <DecideSkuChangeDialog request={deciding} onClose={() => setDeciding(null)} />
       <ChangeSkuDialog request={changing} row={changing ? (rows.find((row) => orderAttr(row) === `${changing.channel}|${changing.market}|${changing.orderId}`) ?? null) : null} onClose={() => setChanging(null)} />
     </>
   )
 
-  return { itemsFor, dialogs, highlighted: found ? highlighted : null }
+  return { itemsFor, tagFor, dialogs, highlighted: found ? highlighted : null }
 }

@@ -57,6 +57,7 @@ const FIT_BELOW_HEADER_EXACT = [
   '/dashboard/procurement/packaging-lists',
   '/dashboard/procurement/price-analysis',
   '/dashboard/shipping/orders',
+  '/dashboard/shipping/sku-change-requests',
   '/dashboard/shipping/custom-orders',
   '/dashboard/shipping/stock-dispatch',
   '/dashboard/shipping/scan-handover',
@@ -374,6 +375,7 @@ export default function DashboardLayout({
             children: [
               { label: 'FBM Dashboard', subject: 'shipping:fbm-dashboard', action: 'read', href: '/dashboard/shipping/fbm-dashboard' },
               { label: 'Orders', subject: 'shipping:orders', action: 'read', href: '/dashboard/shipping/orders' },
+              { label: 'SKU Change Requests', subject: 'shipping:sku-change-requests', action: 'read', href: '/dashboard/shipping/sku-change-requests' },
               { label: 'Custom Orders', subject: 'shipping:orders', action: 'read', href: '/dashboard/shipping/custom-orders' },
               { label: 'Scanned Handover', subject: 'shipping:scan-handover', action: 'read', href: '/dashboard/shipping/scan-handover' },
               { label: 'Stock Dispatch', subject: 'shipping:stock-dispatch', action: 'read', href: '/dashboard/shipping/stock-dispatch' },

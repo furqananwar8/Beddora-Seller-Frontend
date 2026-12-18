@@ -24,6 +24,8 @@ export interface SkuChangeRequest {
   can: { decide: boolean; apply: boolean; cancel: boolean }
 }
 
+export type SkuChangeQueueStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
+
 export interface SkuChangeOption {
   sku: string
   title: string | null
@@ -40,6 +42,12 @@ export const skuChangeApi = baseApi.injectEndpoints({
     /** The open and applied requests of the orders on screen (`channel|market|orderId`, comma separated). */
     getSkuChanges: b.query<SkuChangeRequest[], string>({
       query: (orders) => ({ url: BASE, params: { orders } }),
+      transformResponse: unwrap,
+      providesTags: ['SkuChangeRequests'],
+    }),
+    /** The approvers' screen: what waits for the signed-in person, or what was decided. */
+    getSkuChangeQueue: b.query<SkuChangeRequest[], SkuChangeQueueStatus>({
+      query: (status) => ({ url: `${BASE}/queue`, params: { status } }),
       transformResponse: unwrap,
       providesTags: ['SkuChangeRequests'],
     }),
@@ -78,6 +86,7 @@ export const skuChangeApi = baseApi.injectEndpoints({
 
 export const {
   useGetSkuChangesQuery,
+  useGetSkuChangeQueueQuery,
   useGetSkuChangeQuery,
   useSearchSkuChangeOptionsQuery,
   useRequestSkuChangeMutation,
