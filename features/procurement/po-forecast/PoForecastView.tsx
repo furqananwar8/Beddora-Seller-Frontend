@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 import { StatusBadge } from '@/components/status-badge/StatusBadge'
-import { SegmentedToggle } from '@/components/segmented-toggle/SegmentedToggle'
+import { Tabs } from '@/design-system/tabs'
 import { BarChart } from '@/design-system/charts'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/design-system/tables'
 import type { PoForecast } from '@/services/api/poForecast.api'
@@ -52,7 +52,7 @@ const DataUsed: React.FC<{ forecast: PoForecast }> = ({ forecast: f }) => (
   </div>
 )
 
-export const PoForecastView: React.FC<{ forecast: PoForecast }> = ({ forecast: f }) => {
+export const PoForecastView: React.FC<{ forecast: PoForecast; onEditPlan: (productId: number) => void }> = ({ forecast: f, onEditPlan }) => {
   const [tab, setTab] = useState<Tab>('summary')
   const { verdict, totals: t, timeline } = f
   const chart = f.months.map((m) => ({ month: m.month, 'Money still out': m.cum < 0 ? Math.round(m.cum) : 0, 'Money back': m.cum >= 0 ? Math.round(m.cum) : 0 }))
@@ -60,7 +60,7 @@ export const PoForecastView: React.FC<{ forecast: PoForecast }> = ({ forecast: f
 
   return (
     <div className="space-y-4">
-      <SegmentedToggle<Tab> ariaLabel="Forecast view" value={tab} onChange={setTab} options={[{ value: 'summary', label: 'Summary' }, { value: 'pl', label: 'P&L' }, { value: 'data', label: 'Data used' }]} />
+      <Tabs activeTab={tab} onChange={(id) => setTab(id as Tab)} items={[{ id: 'summary', label: 'Summary' }, { id: 'pl', label: 'P&L' }, { id: 'data', label: 'Data used' }]} />
 
       {tab === 'summary' ? (
         <>
@@ -74,23 +74,20 @@ export const PoForecastView: React.FC<{ forecast: PoForecast }> = ({ forecast: f
             <Kpi label="Expected profit" value={cad(t.profit)} sub={`target ${cad(f.policy.minProfit)}`} bad={t.profit < f.policy.minProfit} />
             <Kpi label="Return on money (ROI)" value={pct(verdict.roi)} sub={`target ${roiTarget}%`} bad={verdict.roi < roiTarget} />
           </div>
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-            <Panel title="Cash position of this PO by month" note="Red = money still out. Green = money back plus profit." className="xl:col-span-2">
+          <Panel title="Cash position of this PO by month" note="Red = money still out. Green = money back plus profit.">
               <BarChart data={chart} xKey="month" stacked height={240} yKeys={[{ key: 'Money still out', name: 'Money still out', color: '#dc2626' }, { key: 'Money back', name: 'Money back', color: '#16a34a' }]} />
-            </Panel>
-            <Panel title="Timeline">
-              <ol className="space-y-3 text-sm">
-                {([['1. Advance', timeline.payAdvance, 'paid on approval'], ['2. Goods ready', timeline.goodsReady, 'ERD or ARD'], ['3. Ready to sell', timeline.onSale, 'port + days to Amazon'], ['4. Cash back', timeline.cashBack, 'running total turns positive']] as const).map(([label, date, hint]) => (
-                  <li key={label} className="border-l-2 border-primary-600 pl-3">
-                    <span className="block text-xs text-text-muted">{label}</span>
-                    <span className="font-medium text-text-primary">{day(date)}</span>
-                    <span className="block text-xs text-text-muted">{hint}</span>
-                  </li>
-                ))}
-                <li className="pl-3 text-xs text-text-muted">All stock sold by {day(timeline.soldOutBy)}</li>
-              </ol>
-            </Panel>
-          </div>
+          </Panel>
+          <Panel title="Timeline" note={`All stock sold by ${day(timeline.soldOutBy)}`}>
+            <ol className="grid grid-cols-2 gap-3 text-sm lg:grid-cols-4">
+              {([['1. Advance', timeline.payAdvance, 'paid on approval'], ['2. Goods ready', timeline.goodsReady, 'ERD or ARD'], ['3. Ready to sell', timeline.onSale, 'port + days to Amazon'], ['4. Cash back', timeline.cashBack, 'running total turns positive']] as const).map(([label, date, hint]) => (
+                <li key={label} className="border-l-2 border-primary-600 pl-3">
+                  <span className="block text-xs text-text-muted">{label}</span>
+                  <span className="font-medium text-text-primary">{day(date)}</span>
+                  <span className="block text-xs text-text-muted">{hint}</span>
+                </li>
+              ))}
+            </ol>
+          </Panel>
           <Panel title="Products">
             <Table>
               <TableHeader>
@@ -102,7 +99,7 @@ export const PoForecastView: React.FC<{ forecast: PoForecast }> = ({ forecast: f
               <TableBody>
                 {f.lines.map((l) => (
                   <TableRow key={l.sku}>
-                    <TableCell className="font-mono text-xs">{l.code}{l.isNew && <span className="ml-2 rounded bg-warning-100 px-1.5 py-0.5 text-[10px] font-semibold text-warning-700">NEW SKU</span>}{l.est && <span className="ml-2 rounded bg-secondary-100 px-1.5 py-0.5 text-[10px] font-semibold text-secondary-700">est.</span>}</TableCell>
+                    <TableCell className="font-mono text-xs">{l.code}{l.isNew && <button type="button" title="Edit launch plan" onClick={() => onEditPlan(l.sku)} className="ml-2 rounded bg-warning-100 px-1.5 py-0.5 text-[10px] font-semibold text-warning-700 hover:underline">NEW SKU</button>}{l.est && <span className="ml-2 rounded bg-secondary-100 px-1.5 py-0.5 text-[10px] font-semibold text-secondary-700">est.</span>}</TableCell>
                     <Num>{l.units.toLocaleString()}</Num><Num>{l.unit.toFixed(2)}</Num><Num>{l.sellPrice.toFixed(2)}</Num>
                     <Num className={l.profit / l.units < f.policy.minPerUnit ? 'text-danger-600' : ''}>{(l.profit / l.units).toFixed(2)}</Num><TableCell>{day(l.first)}</TableCell><TableCell>{day(l.last)}</TableCell>
                   </TableRow>
@@ -124,7 +121,7 @@ export const PoForecastView: React.FC<{ forecast: PoForecast }> = ({ forecast: f
       ) : tab === 'data' ? (
         <DataUsed forecast={f} />
       ) : (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <div className="space-y-4">
           <div className="space-y-4">
             <Panel title="Profit & Loss" note="CAD, % of net sales">
               <Table>
