@@ -82,7 +82,7 @@ export const variationSchema = z.object({
   /** Rebuilt from name, color and size whenever one of them changes (see useVariantNameSync); editable in between. */
   variantName: z.string().trim().min(1, 'Variant name is required').max(200, 'Too long'),
   color: z.string().trim().min(1, 'Color is required').max(60, 'Color is too long'),
-  material: z.string().trim().max(120, 'Too long'),
+  material: z.string().trim().max(300, 'Too long'),
   packaging: z.string().trim().max(120, 'Too long'),
   sizeName: z.string().trim().max(60, 'Too long'),
   construction: z.string().trim().max(60, 'Too long'),
@@ -143,7 +143,7 @@ export const productFormSchema = z
     sku: skuField,
     category: z.custom<CategoryRef | null>(),
     /** Material every variation takes whenever this changes (see useMasterDefaultsSync); a variation can be edited again afterwards. */
-    material: z.string().trim().max(120, 'Too long'),
+    material: z.string().trim().max(300, 'Too long'),
     /** Packaging every variation takes whenever this changes (see useMasterDefaultsSync); a variation can be edited again afterwards. */
     packaging: z.string().trim().max(120, 'Too long'),
     /** Default HS code for the variations. */
