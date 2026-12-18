@@ -76,7 +76,7 @@ const isBelow = (row: BreakEvenItem, amazon: AmazonPriceBySku) => {
 
 const fromAmazon = (id: string, header: string, amazon: AmazonPriceBySku, pick: 'price' | 'breakeven'): ProductTableColumn<BreakEvenItem> => {
   const value = (row: BreakEvenItem) => amazon.get(row.sku.trim().toLowerCase())?.[pick] ?? null
-  return { id, header, sortValue: (row) => value(row) ?? -1, render: (row) => (value(row) === null ? <span className="text-text-muted">—</span> : formatCurrency(value(row)!)) }
+  return { id, header, sortValue: (row) => value(row) ?? -1, render: (row) => (value(row) === null ? <span className="text-text-muted">â€”</span> : formatCurrency(value(row)!)) }
 }
 
 const columnsFor = (targetMargin: number, amazon: AmazonPriceBySku, country: string, onFees: (row: BreakEvenItem, anchor: HTMLElement) => void): ProductTableColumn<BreakEvenItem>[] => [

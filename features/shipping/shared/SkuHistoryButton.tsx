@@ -52,8 +52,8 @@ export const SkuHistoryButton: React.FC<{ sku: string; history?: LineSkuChange[]
                   <Row label="Date" value={shortDateTime(change.changedAt)} />
                   {change.request ? (
                     <>
-                      <Row label="Requested by" value={change.request.requestedBy ?? '—'} />
-                      <Row label="Approved by" value={change.request.approvedBy ?? '—'} />
+                      <Row label="Requested by" value={change.request.requestedBy ?? 'â€”'} />
+                      <Row label="Approved by" value={change.request.approvedBy ?? 'â€”'} />
                       <Row label="Reason" value={change.request.reason} />
                     </>
                   ) : (
