@@ -171,10 +171,10 @@ export default function PeriodAnalysis() {
   const [feeStat, setFeeStat] = useState<{ data: StatModalData; anchor: DOMRect } | null>(null);
   const columns = useMemo(
     () =>
-      buildBreakEvenColumns(targetMargin, amazon, (row, anchor) =>
+      buildBreakEvenColumns(targetMargin, amazon, country, (row, anchor) =>
         setFeeStat({ data: feeBreakdownOf(row), anchor: anchor.getBoundingClientRect() }),
       ),
-    [targetMargin, amazon],
+    [targetMargin, amazon, country],
   );
   // The status filter narrows the rows already loaded; the summary still covers every SKU
   const rows = useMemo(

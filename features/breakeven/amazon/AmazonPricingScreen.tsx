@@ -1,7 +1,8 @@
 'use client'
 
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Search } from 'lucide-react'
+import { useSearchParams } from 'next/navigation'
 
 import { MultiSelectInput } from '@/components/multi-select-input/MultiSelectInput'
 import { NumericInput } from '@/components/form-field/NumericInput'
@@ -55,13 +56,18 @@ interface Layout {
   tableWidth: number
 }
 
+const COUNTRIES: PricingCountry[] = ['CA', 'US', 'MX']
+
 export const AmazonPricingScreen: React.FC = () => {
-  const [country, setCountry] = useState<PricingCountry>('CA')
+  // a link (the below break-even icon, a notification) opens on one marketplace and highlights one SKU
+  const params = useSearchParams()
+  const linked = params.get('country')?.toUpperCase()
+  const [country, setCountry] = useState<PricingCountry>(COUNTRIES.find((code) => code === linked) ?? 'CA')
   // the board keeps its filters and edits per marketplace, so each marketplace gets its own
-  return <AmazonPricingBoard key={country} country={country} onCountryChange={setCountry} />
+  return <AmazonPricingBoard key={country} country={country} onCountryChange={setCountry} focusSku={params.get('sku')} />
 }
 
-const AmazonPricingBoard: React.FC<{ country: PricingCountry; onCountryChange: (country: PricingCountry) => void }> = ({ country, onCountryChange }) => {
+const AmazonPricingBoard: React.FC<{ country: PricingCountry; onCountryChange: (country: PricingCountry) => void; focusSku: string | null }> = ({ country, onCountryChange, focusSku }) => {
   const fit = useFitToViewport<HTMLDivElement>(PAGED_TABLE_RESERVE)
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebounce(search.trim(), 300)
@@ -89,6 +95,16 @@ const AmazonPricingBoard: React.FC<{ country: PricingCountry; onCountryChange: (
   const family = useMemo(() => allLines.filter((line) => parent && line.row.parentSku === parent), [allLines, parent])
   const shown = tab === 'parent' ? family : lines
   useEffect(() => setPage(1), [tab, parent])
+
+  // Opened on a SKU: show the page it is on once, and scroll to it
+  const focused = useRef(false)
+  useEffect(() => {
+    const index = focusSku ? shown.findIndex((line) => line.row.sku === focusSku) : -1
+    if (focused.current || index < 0) return
+    focused.current = true
+    setPage(Math.floor(index / pageSize) + 1)
+    setTimeout(() => document.getElementById('focused-sku-row')?.scrollIntoView({ block: 'center' }), 0)
+  }, [focusSku, shown, pageSize])
 
   const totalPages = Math.max(1, Math.ceil(shown.length / pageSize))
   const pageLines = useMemo(() => shown.slice((page - 1) * pageSize, page * pageSize), [shown, page, pageSize])
@@ -218,7 +234,7 @@ const AmazonPricingBoard: React.FC<{ country: PricingCountry; onCountryChange: (
                 <StatusRow>{tab === 'parent' ? 'Pick a parent to see its listings.' : debouncedSearch ? 'No listings match your search.' : 'No listings for this marketplace.'}</StatusRow>
               ) : (
                 pageLines.map((line) => (
-                  <tr key={line.key} className="group">
+                  <tr key={line.key} id={line.row.sku === focusSku ? 'focused-sku-row' : undefined} className={cn('group', line.row.sku === focusSku && '[&>td]:!bg-warning-100')}>
                     {columns.map((column) => (
                       <td key={column.id} style={frozenStyle(layout, column, 'body')} className={cn(CELL, column.frozen ? 'bg-surface' : column.manual ? `${column.tint?.cell} !align-top pt-4` : 'group-hover:bg-secondary-50', column.id === lastFrozenId && EDGE)}>
                         {column.cell(line, context)}

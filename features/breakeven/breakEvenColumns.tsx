@@ -2,6 +2,7 @@
 
 import React from 'react'
 
+import { BelowBreakEvenFlag } from './BelowBreakEvenFlag'
 import { ProductIdentityCell } from '@/features/profit/dashboard/ProductIdentityCell'
 import type { ProductTableColumn } from '@/features/profit/dashboard/SellerboardProductsTable'
 import type { BreakEvenItem, BreakEvenStatus } from '@/services/api/breakEven.api'
@@ -67,19 +68,26 @@ export const amazonFeesOf = (row: BreakEvenItem) => Math.abs(Number(row.totalFee
 /** Storage: what Amazon billed (settled) when there is any, else the estimate for months not billed yet; plus the long-term surcharge. */
 export const storageOf = (row: BreakEvenItem) => (settledStorageOf(row) || Number(row.estimatedStorageFee || 0)) + Number(row.longTermStorageFee || 0)
 
+/** The listing's price is under the break-even price the Amazon analysis works out for it. */
+const isBelow = (row: BreakEvenItem, amazon: AmazonPriceBySku) => {
+  const found = amazon.get(row.sku.trim().toLowerCase())
+  return found?.price != null && found.breakeven !== null && found.price < found.breakeven
+}
+
 const fromAmazon = (id: string, header: string, amazon: AmazonPriceBySku, pick: 'price' | 'breakeven'): ProductTableColumn<BreakEvenItem> => {
   const value = (row: BreakEvenItem) => amazon.get(row.sku.trim().toLowerCase())?.[pick] ?? null
   return { id, header, sortValue: (row) => value(row) ?? -1, render: (row) => (value(row) === null ? <span className="text-text-muted">—</span> : formatCurrency(value(row)!)) }
 }
 
-const columnsFor = (targetMargin: number, amazon: AmazonPriceBySku, onFees: (row: BreakEvenItem, anchor: HTMLElement) => void): ProductTableColumn<BreakEvenItem>[] => [
+const columnsFor = (targetMargin: number, amazon: AmazonPriceBySku, country: string, onFees: (row: BreakEvenItem, anchor: HTMLElement) => void): ProductTableColumn<BreakEvenItem>[] => [
   {
     id: 'name',
     header: 'Product',
     minWidth: 300,
     sortValue: (row) => (row.productTitle || row.sku || '').toLowerCase(),
     render: (row) => (
-      <div className="flex justify-center">
+      <div className="relative flex justify-center">
+        {isBelow(row, amazon) && <BelowBreakEvenFlag sku={row.sku} country={country} />}
         {/* As on the Settlement Report: no unit stats line, the title on hover */}
         <ProductIdentityCell product={row} titleInTooltip showUnitStats={false} />
       </div>
@@ -142,5 +150,5 @@ const columnsFor = (targetMargin: number, amazon: AmazonPriceBySku, onFees: (row
   },
 ]
 
-export const buildBreakEvenColumns = (targetMargin: number, amazon: AmazonPriceBySku, onFees: (row: BreakEvenItem, anchor: HTMLElement) => void): ProductTableColumn<BreakEvenItem>[] =>
-  columnsFor(targetMargin, amazon, onFees).map((column) => ({ ...column, align: 'center' }))
+export const buildBreakEvenColumns = (targetMargin: number, amazon: AmazonPriceBySku, country: string, onFees: (row: BreakEvenItem, anchor: HTMLElement) => void): ProductTableColumn<BreakEvenItem>[] =>
+  columnsFor(targetMargin, amazon, country, onFees).map((column) => ({ ...column, align: 'center' }))

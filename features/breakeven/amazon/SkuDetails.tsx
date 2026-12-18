@@ -3,6 +3,7 @@
 import React, { useState } from 'react'
 import { Button } from '@/design-system/buttons'
 import { Modal } from '@/design-system/modals'
+import { BelowBreakEvenFlag } from '../BelowBreakEvenFlag'
 import type { PricingLine } from './useAmazonPricing'
 
 /**
@@ -36,9 +37,12 @@ function detailsOf({ row, duplicate, result }: PricingLine): Array<[label: strin
 
 export const SkuDetails: React.FC<{ line: PricingLine }> = ({ line }) => {
   const [open, setOpen] = useState(false)
+  const { sellingPrice } = line.values
+  const below = sellingPrice !== null && line.result.breakEvenPrice !== null && sellingPrice < line.result.breakEvenPrice
 
   return (
-    <>
+    <div className="relative">
+      {below && <BelowBreakEvenFlag sku={line.row.sku} />}
       <button
         type="button"
         onClick={() => setOpen(true)}
@@ -64,6 +68,6 @@ export const SkuDetails: React.FC<{ line: PricingLine }> = ({ line }) => {
           </Button>
         </div>
       </Modal>
-    </>
+    </div>
   )
 }
