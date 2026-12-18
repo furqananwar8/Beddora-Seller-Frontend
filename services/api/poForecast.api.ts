@@ -49,6 +49,14 @@ export interface ForecastLineRow {
   last: string | null
 }
 
+/** One number the forecast used and where it came from; `level` says how far to trust it. */
+export interface ForecastFact {
+  label: string
+  value: string
+  level: 'page' | 'calc' | 'est' | 'plan'
+  source: string
+}
+
 export interface ForecastScenarioRow {
   name: string
   profit: number
@@ -62,13 +70,14 @@ export interface PoForecast {
   covered: true
   ready: true
   verdict: ForecastVerdict
-  policy: { minRoi: number; maxPay: number }
+  policy: { minRoi: number; minProfit: number; minPerUnit: number; maxPay: number }
   totals: ForecastTotals
   peakCash: number
   timeline: { payAdvance: string; goodsReady: string; shipped: string; port: string; onSale: string; cashBack: string | null; soldOutBy: string | null }
   lines: ForecastLineRow[]
   months: { month: string; in: number; out: number; cum: number }[]
   scenarios: ForecastScenarioRow[]
+  inputs: { shared: ForecastFact[]; skus: { sku: number; code: string; facts: ForecastFact[] }[] }
   company: { bankCash: number; lowest: number; lowestOn: string | null }
 }
 
@@ -92,6 +101,8 @@ export interface ForecastOverview {
 
 export interface PoForecastSettings {
   minRoi: number
+  minProfit: number
+  minPerUnit: number
   maxPay: number
   r1: number
   r2: number

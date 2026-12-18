@@ -1,6 +1,6 @@
 import React from 'react'
 import { StatusBadge, type StatusTone } from '@/components/status-badge/StatusBadge'
-import type { ForecastLevel } from '@/services/api/poForecast.api'
+import type { ForecastFact, ForecastLevel } from '@/services/api/poForecast.api'
 import { formatDate } from '@/utils/format'
 
 export const LEVEL_META: Record<ForecastLevel, { label: string; tone: StatusTone; box: string }> = {
@@ -19,3 +19,10 @@ export const cad = (value: number) => MONEY.format(value).replace('CA$', 'CA$').
 export const pct = (value: number) => `${Math.round(value)}%`
 export const months = (days: number) => (days / 30.4375).toFixed(1)
 export const day = (value: string | null) => (value ? formatDate(value) : '—')
+
+export const FACT_LEVEL: Record<ForecastFact['level'], { label: string; tone: StatusTone }> = {
+  page: { label: 'From page', tone: 'success' },
+  calc: { label: 'Calculated', tone: 'info' },
+  est: { label: 'Estimate', tone: 'warning' },
+  plan: { label: 'Launch plan', tone: 'neutral' },
+}
