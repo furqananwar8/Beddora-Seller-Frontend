@@ -2,9 +2,9 @@
 
 import { MentionField } from '@/components/mention-textarea/MentionField'
 import React, { useMemo, useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
 import { ChoiceSelect, type Choice } from '@/components/choice-select/ChoiceSelect'
-import { QuantityStepper } from './QuantityStepper'
+import { SegmentedToggle } from '@/components/segmented-toggle/SegmentedToggle'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormField } from '@/components/form-field/FormField'
 import { Button } from '@/design-system/buttons'
@@ -20,6 +20,7 @@ const n = (value: number) => value.toLocaleString()
 const signed = (value: number) => (value > 0 ? `+${n(value)}` : n(value))
 
 type AdjustMode = 'quantity' | 'physical'
+type Direction = 'increment' | 'decrement'
 const MODES: ReadonlyArray<Choice<AdjustMode>> = [
   { value: 'quantity', label: 'Quantity Count' },
   { value: 'physical', label: 'Physical Count' },
@@ -54,10 +55,21 @@ const CountForm: React.FC<{ row: StockCountRow; saving: boolean; onSave: StockCo
     formState: { errors },
   } = useForm<CountFormValues>({ resolver: zodResolver(schema), defaultValues: { counted: row.systemOnHand, note: '' } })
   const [mode, setMode] = useState<AdjustMode>('physical')
+  // Quantity Count: the person says which way (Increment by default) and types a plain number of units
+  const [direction, setDirection] = useState<Direction>('increment')
+  const [units, setUnits] = useState('')
   // Both modes edit the same counted value, so switching starts again from the system quantity
   const changeMode = (next: AdjustMode) => {
     setMode(next)
+    setDirection('increment')
+    setUnits('')
     setValue('counted', row.systemOnHand)
+  }
+  const applyUnits = (nextDirection: Direction, text: string) => {
+    setDirection(nextDirection)
+    setUnits(text)
+    const amount = text === '' ? 0 : Number(text)
+    setValue('counted', Number.isFinite(amount) ? row.systemOnHand + (nextDirection === 'increment' ? amount : -amount) : Number.NaN, { shouldValidate: true })
   }
 
   const counted = watch('counted')
@@ -95,12 +107,20 @@ const CountForm: React.FC<{ row: StockCountRow; saving: boolean; onSave: StockCo
           <Input id="stock-count-counted" type="number" step={1} autoFocus {...register('counted', { valueAsNumber: true })} />
         </FormField>
       ) : (
-        <FormField label={`Add or remove units on ${row.asOf}`} htmlFor="stock-count-delta" required error={errors.counted?.message}>
-          <Controller
-            control={control}
-            name="counted"
-            render={({ field }) => <QuantityStepper id="stock-count-delta" value={field.value - row.systemOnHand} onChange={(delta) => field.onChange(row.systemOnHand + delta)} />}
-          />
+        <FormField label={`Units to ${direction === 'increment' ? 'add' : 'remove'} on ${row.asOf}`} htmlFor="stock-count-delta" required error={errors.counted?.message}>
+          <div className="flex flex-col gap-2">
+            <SegmentedToggle
+              ariaLabel="Increment or decrement"
+              variant="primary"
+              value={direction}
+              onChange={(next) => applyUnits(next, units)}
+              options={[
+                { value: 'increment', label: 'Increment' },
+                { value: 'decrement', label: 'Decrement' },
+              ]}
+            />
+            <Input id="stock-count-delta" type="number" step={1} min={0} inputMode="numeric" placeholder="Number of units" autoFocus value={units} onChange={(event) => applyUnits(direction, event.target.value.replace('-', ''))} />
+          </div>
         </FormField>
       )}
 
