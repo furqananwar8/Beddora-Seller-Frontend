@@ -41,9 +41,8 @@ export const DecideSkuChangeDialog: React.FC<{ request: SkuChangeRequest | null;
             <dd>
               {request.files.length === 0 && '—'}
               {request.files.map((file) => (
-                <button key={file.id} type="button" disabled={file.status !== 'READY'} className="block text-blue-600 hover:underline disabled:text-text-muted disabled:no-underline" onClick={() => void downloadApiFile(skuChangeFileUrl(file.id), file.originalName).catch((error) => failure(error, 'Could not open the file'))}>
+                <button key={file.id} type="button" className="block text-blue-600 hover:underline" onClick={() => void downloadApiFile(skuChangeFileUrl(file.id), file.originalName).catch((error) => failure(error, 'Could not open the file'))}>
                   {file.originalName}
-                  {file.status === 'UPLOADING' ? ' (still uploading)' : file.status === 'FAILED' ? ' (upload failed)' : ''}
                 </button>
               ))}
             </dd>

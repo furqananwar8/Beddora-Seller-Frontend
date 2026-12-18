@@ -380,6 +380,8 @@ export interface LineSkuChange {
   fromSku: string
   toSku: string
   changedAt: string
+  /** Who asked and who approved, when it came from a SKU change request; null when the channel changed it. */
+  request: { reason: string; requestedBy: string | null; approvedBy: string | null } | null
 }
 
 /** What an order's total is made of. Discounts are negative; tax is null when the channel doesn't report it. */

@@ -21,7 +21,7 @@ export const SkuHistoryButton: React.FC<{ sku: string; history?: LineSkuChange[]
           event.stopPropagation()
           setOpen(true)
         }}
-        title="SKU was changed on the channel: see history"
+        title="SKU was changed: see history"
         aria-label={`SKU history of ${sku}`}
         className="ml-1 inline-flex align-middle text-warning-600 hover:text-warning-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
       >
@@ -31,7 +31,7 @@ export const SkuHistoryButton: React.FC<{ sku: string; history?: LineSkuChange[]
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>SKU history</DialogTitle>
-            <DialogDescription>Changed on the channel while this order was still to book. Booked and shipped orders keep their SKU.</DialogDescription>
+            <DialogDescription>Changed on the channel, or by an approved SKU change request, while this order was still to book. Booked and shipped orders keep their SKU.</DialogDescription>
           </DialogHeader>
           <ol className="mt-4 space-y-3">
             {history.map((change) => (
@@ -40,6 +40,12 @@ export const SkuHistoryButton: React.FC<{ sku: string; history?: LineSkuChange[]
                 <span className="mx-2 text-text-muted">→</span>
                 <span className="font-mono text-xs text-text-primary">{change.toSku}</span>
                 <span className="block text-xs text-text-muted">{shortDateTime(change.changedAt)}</span>
+                {change.request && (
+                  <span className="block text-xs text-text-muted">
+                    SKU change request · asked by {change.request.requestedBy ?? '—'} · approved by {change.request.approvedBy ?? '—'}
+                    <span className="block">Reason: {change.request.reason}</span>
+                  </span>
+                )}
               </li>
             ))}
           </ol>

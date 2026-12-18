@@ -19,7 +19,7 @@ export interface SkuChangeRequest {
   appliedAt: string | null
   requestedBy: { id: number; name: string } | null
   decidedBy: { id: number; name: string } | null
-  files: Array<{ id: number; originalName: string; mimeType: string; sizeBytes: number; status: 'UPLOADING' | 'READY' | 'FAILED' }>
+  files: Array<{ id: number; originalName: string; mimeType: string; sizeBytes: number }>
   /** What the signed-in user may do with it now. */
   can: { decide: boolean; apply: boolean; cancel: boolean }
 }

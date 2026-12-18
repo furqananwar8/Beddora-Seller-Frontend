@@ -12,6 +12,7 @@ import { PrintDialog } from '../print/PrintDialog'
 import { ChannelBadge } from '../shared/ChannelBadge'
 import { ChannelSyncNotice } from '../shared/ChannelSyncNotice'
 import { PriceBreakdownTable } from '../shared/PriceBreakdownTable'
+import { SkuChangeCard } from './sku-change/SkuChangeCard'
 import { DrawerDetail as Detail, DrawerDetails, DrawerSection as Section, SideDrawer } from '../shared/SideDrawer'
 import { ProviderLogo } from '../shared/ProviderLogo'
 import { TrackingNumber } from '../shared/TrackingNumber'
@@ -129,6 +130,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({ shipmentId, canWri
               <ChannelSyncNotice shipmentId={shipment.id} channelLabel={CHANNEL_LABEL[shipment.channelOrder.channel]} sync={shipment.channelOrder.sync} message={shipment.channelOrder.syncMessage} />
             </Section>
           )}
+          {shipment.channelOrder && <SkuChangeCard order={shipment.channelOrder} />}
 
           {/* A manual shipment: the platform and marketplace it was created for, with no order behind it */}
           {!shipment.channelOrder && shipment.channel && (
