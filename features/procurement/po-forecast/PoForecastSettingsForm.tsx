@@ -14,8 +14,8 @@ type Key = keyof PoForecastSettings
 const FIELDS: { title: string; note: string; items: [Key, string, { max?: number; whole?: boolean }?][] }[] = [
   {
     title: 'Set by management',
-    note: 'Company policy: these decide the verdict colour.',
-    items: [['minRoi', 'Target return (ROI %) to recommend approval', { max: 100 }], ['maxPay', 'Cash should come back within (days)', { whole: true }], ['r1', 'New SKU: month 1 sales % of expected', { max: 100 }], ['r2', 'New SKU: month 2 sales % of expected', { max: 100 }], ['bankCash', 'Bank cash today (CAD)']],
+    note: 'Company policy: a PO is recommended only when the return, the total profit and each SKU’s profit per unit all meet these.',
+    items: [['minRoi', 'Target return (ROI %) to recommend approval', { max: 100 }], ['minProfit', 'Minimum total profit (CAD) to recommend approval'], ['minPerUnit', 'Minimum profit per unit (CAD), every SKU'], ['maxPay', 'Cash should come back within (days)', { whole: true }], ['r1', 'New SKU: month 1 sales % of expected', { max: 100 }], ['r2', 'New SKU: month 2 sales % of expected', { max: 100 }], ['bankCash', 'Bank cash today (CAD)']],
   },
   {
     title: 'Estimates',

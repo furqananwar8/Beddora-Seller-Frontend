@@ -1,14 +1,15 @@
 'use client'
 
 import React, { useState } from 'react'
+import { StatusBadge } from '@/components/status-badge/StatusBadge'
 import { SegmentedToggle } from '@/components/segmented-toggle/SegmentedToggle'
 import { BarChart } from '@/design-system/charts'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/design-system/tables'
 import type { PoForecast } from '@/services/api/poForecast.api'
 import { cn } from '@/utils/cn'
-import { cad, day, LEVEL_META, months, pct } from './poForecastMeta'
+import { cad, day, FACT_LEVEL, LEVEL_META, months, pct } from './poForecastMeta'
 
-type Tab = 'summary' | 'pl'
+type Tab = 'summary' | 'pl' | 'data'
 
 const Panel: React.FC<{ title: string; note?: string; children: React.ReactNode; className?: string }> = ({ title, note, children, className }) => (
   <section className={cn('rounded-lg border border-border bg-surface p-4', className)}>
@@ -28,6 +29,29 @@ const Kpi: React.FC<{ label: string; value: string; sub: string; bad?: boolean }
 
 const Num: React.FC<React.ComponentProps<typeof TableCell>> = ({ className, ...props }) => <TableCell className={cn('text-right tabular-nums', className)} {...props} />
 
+const FactsTable: React.FC<{ facts: PoForecast['inputs']['shared'] }> = ({ facts }) => (
+  <Table>
+    <TableHeader><TableRow><TableHead>Value</TableHead><TableHead className="text-right">Number used</TableHead><TableHead>Level</TableHead><TableHead>Source</TableHead></TableRow></TableHeader>
+    <TableBody>
+      {facts.map((x) => (
+        <TableRow key={x.label}>
+          <TableCell>{x.label}</TableCell><Num>{x.value}</Num>
+          <TableCell><StatusBadge label={FACT_LEVEL[x.level].label} tone={FACT_LEVEL[x.level].tone} /></TableCell>
+          <TableCell className="text-xs text-text-muted">{x.source}</TableCell>
+        </TableRow>
+      ))}
+    </TableBody>
+  </Table>
+)
+
+/** Every number the forecast used, with where it came from, so a verdict can be checked rather than trusted. */
+const DataUsed: React.FC<{ forecast: PoForecast }> = ({ forecast: f }) => (
+  <div className="space-y-4">
+    <Panel title="Dates and shared values" note="Estimates are set under Settings and replaced as real sources are connected."><FactsTable facts={f.inputs.shared} /></Panel>
+    {f.inputs.skus.map((s) => <Panel key={s.sku} title={s.code}><FactsTable facts={s.facts} /></Panel>)}
+  </div>
+)
+
 export const PoForecastView: React.FC<{ forecast: PoForecast }> = ({ forecast: f }) => {
   const [tab, setTab] = useState<Tab>('summary')
   const { verdict, totals: t, timeline } = f
@@ -36,7 +60,7 @@ export const PoForecastView: React.FC<{ forecast: PoForecast }> = ({ forecast: f
 
   return (
     <div className="space-y-4">
-      <SegmentedToggle<Tab> ariaLabel="Forecast view" value={tab} onChange={setTab} options={[{ value: 'summary', label: 'Summary' }, { value: 'pl', label: 'P&L' }]} />
+      <SegmentedToggle<Tab> ariaLabel="Forecast view" value={tab} onChange={setTab} options={[{ value: 'summary', label: 'Summary' }, { value: 'pl', label: 'P&L' }, { value: 'data', label: 'Data used' }]} />
 
       {tab === 'summary' ? (
         <>
@@ -47,7 +71,7 @@ export const PoForecastView: React.FC<{ forecast: PoForecast }> = ({ forecast: f
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Kpi label="Total cost of this PO" value={cad(t.invest)} sub="CAD, landed at Amazon" />
             <Kpi label="Cash comes back by" value={timeline.cashBack ? day(timeline.cashBack) : 'Not recovered'} sub={verdict.cashBackDays !== null ? `${months(verdict.cashBackDays)} months after the advance` : ''} bad={!timeline.cashBack} />
-            <Kpi label="Expected profit" value={cad(t.profit)} sub="after all Amazon fees and costs" bad={t.profit < 0} />
+            <Kpi label="Expected profit" value={cad(t.profit)} sub={`target ${cad(f.policy.minProfit)}`} bad={t.profit < f.policy.minProfit} />
             <Kpi label="Return on money (ROI)" value={pct(verdict.roi)} sub={`target ${roiTarget}%`} bad={verdict.roi < roiTarget} />
           </div>
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
@@ -56,10 +80,11 @@ export const PoForecastView: React.FC<{ forecast: PoForecast }> = ({ forecast: f
             </Panel>
             <Panel title="Timeline">
               <ol className="space-y-3 text-sm">
-                {[['1. Pay advance', timeline.payAdvance], ['2. Goods ready', timeline.goodsReady], ['3. Selling on Amazon', timeline.onSale], ['4. Cash back', timeline.cashBack]].map(([label, date]) => (
+                {([['1. Advance', timeline.payAdvance, 'paid on approval'], ['2. Goods ready', timeline.goodsReady, 'ERD or ARD'], ['3. Ready to sell', timeline.onSale, 'port + days to Amazon'], ['4. Cash back', timeline.cashBack, 'running total turns positive']] as const).map(([label, date, hint]) => (
                   <li key={label} className="border-l-2 border-primary-600 pl-3">
                     <span className="block text-xs text-text-muted">{label}</span>
                     <span className="font-medium text-text-primary">{day(date)}</span>
+                    <span className="block text-xs text-text-muted">{hint}</span>
                   </li>
                 ))}
                 <li className="pl-3 text-xs text-text-muted">All stock sold by {day(timeline.soldOutBy)}</li>
@@ -71,15 +96,15 @@ export const PoForecastView: React.FC<{ forecast: PoForecast }> = ({ forecast: f
               <TableHeader>
                 <TableRow>
                   <TableHead>SKU</TableHead><TableHead className="text-right">Units</TableHead><TableHead className="text-right">Cost / unit</TableHead>
-                  <TableHead className="text-right">Sell price</TableHead><TableHead className="text-right">Profit / unit</TableHead><TableHead>Sold out by</TableHead>
+                  <TableHead className="text-right">Sell price</TableHead><TableHead className="text-right">Profit / unit</TableHead><TableHead>Selling from</TableHead><TableHead>Sold out by</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {f.lines.map((l) => (
                   <TableRow key={l.sku}>
-                    <TableCell className="font-mono text-xs">{l.code}{l.isNew && <span className="ml-2 rounded bg-warning-100 px-1.5 py-0.5 text-[10px] font-semibold text-warning-700">NEW SKU</span>}</TableCell>
+                    <TableCell className="font-mono text-xs">{l.code}{l.isNew && <span className="ml-2 rounded bg-warning-100 px-1.5 py-0.5 text-[10px] font-semibold text-warning-700">NEW SKU</span>}{l.est && <span className="ml-2 rounded bg-secondary-100 px-1.5 py-0.5 text-[10px] font-semibold text-secondary-700">est.</span>}</TableCell>
                     <Num>{l.units.toLocaleString()}</Num><Num>{l.unit.toFixed(2)}</Num><Num>{l.sellPrice.toFixed(2)}</Num>
-                    <Num className={l.profit < 0 ? 'text-danger-600' : ''}>{(l.profit / l.units).toFixed(2)}</Num><TableCell>{day(l.last)}</TableCell>
+                    <Num className={l.profit / l.units < f.policy.minPerUnit ? 'text-danger-600' : ''}>{(l.profit / l.units).toFixed(2)}</Num><TableCell>{day(l.first)}</TableCell><TableCell>{day(l.last)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -96,6 +121,8 @@ export const PoForecastView: React.FC<{ forecast: PoForecast }> = ({ forecast: f
             </Table>
           </Panel>
         </>
+      ) : tab === 'data' ? (
+        <DataUsed forecast={f} />
       ) : (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           <div className="space-y-4">
