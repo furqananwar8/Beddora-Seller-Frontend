@@ -7,7 +7,7 @@ import { SkuDetails } from './SkuDetails'
 import { ProfitabilityCalculator } from './ProfitabilityCalculator'
 import type { PricingCountry } from '@/services/api/amazonPricing.api'
 import type { SessionMode, StorageRateTable } from './amazonPricing.calc'
-import type { EditableField, PricingGlobals, PricingLine } from './useAmazonPricing'
+import { adRatios, type EditableField, type PricingGlobals, type PricingLine } from './useAmazonPricing'
 
 /**
  * The Amazon tab's columns, in the order of the "Price & Profit Analysis" sheet (A to AU), SKU and ASIN stay in view while the rest scrolls behind them; the title, parent and the other descriptive columns open in a modal when the SKU is clicked.
@@ -36,12 +36,15 @@ export interface PricingColumn {
   frozen?: boolean
   /** Only shown for the USA marketplace. */
   usOnly?: boolean
+  /** Only shown on the Parent calculator tab. */
+  parentOnly?: boolean
   cell: (line: PricingLine, context: ColumnContext) => React.ReactNode
 }
 
 const DASH = <span className="text-text-subtle">—</span>
 const money = (value: number | null, currency: string) => (value === null ? DASH : <Figure>{formatCurrency(value, currency)}</Figure>)
 const percent = (value: number | null, digits = 1) => (value === null ? DASH : <Figure>{(value * 100).toFixed(digits)}%</Figure>)
+const percentText = (value: number | null) => (value === null ? '—' : `${(value * 100).toFixed(1)}%`)
 const text = (value: string | number | null | undefined) => (value === null || value === undefined || value === '' ? DASH : <span>{value}</span>)
 
 /** An editable cell bound to one field of a row. */
@@ -61,6 +64,7 @@ function input(field: EditableField, label: string, options: { prefix?: (currenc
 }
 
 const symbol = () => '$'
+
 
 /** A default taken from the listing's data (Amazon, landed cost): shown, not editable. */
 const fixed = (field: EditableField) => (line: PricingLine, { currency }: ColumnContext) => money(line.values[field], currency)
@@ -168,7 +172,10 @@ export const PRICING_COLUMNS: PricingColumn[] = [
     cell: (line, context) =>
       stacked(
         input('marketingPct', 'Marketing', { suffix: '%' })(line, context),
-        line.row.ads && <Note>Ads console: {formatCurrency(line.row.ads.spend, context.currency)} ({line.row.ads.month})</Note>,
+        <>
+          <Note>ACOS {percentText(adRatios(line).acos)}</Note>
+          <Note>TACOS {percentText(adRatios(line).tacos)}</Note>
+        </>,
       ),
   },
   {
@@ -178,7 +185,11 @@ export const PRICING_COLUMNS: PricingColumn[] = [
     width: 110,
     align: 'right',
     // typing an amount sets the Marketing Cost % it stands for on the selling price
-    cell: (line, { setEdit }) => (
+    cell: (line, { currency, setEdit }) => {
+      const { acos, tacos } = adRatios(line)
+      const price = line.values.sellingPrice ?? 0
+      const perUnit = (ratio: number | null) => (ratio === null || !price ? '—' : formatCurrency(ratio * price, currency))
+      return stacked(
       <CellInput
         ariaLabel={`Marketing cost of ${line.row.sku}`}
         value={line.result.marketingCost}
@@ -187,15 +198,36 @@ export const PRICING_COLUMNS: PricingColumn[] = [
         disabled={!line.values.sellingPrice}
         title={line.values.sellingPrice ? undefined : 'Needs a selling price'}
         onChange={(value) => line.values.sellingPrice && setEdit(line.key, 'marketingPct', value === undefined ? undefined : Math.round((value / line.values.sellingPrice) * 1_000_000) / 10_000)}
-      />
-    ),
+      />,
+      <>
+        <Note>ACOS/unit {perUnit(acos)}</Note>
+        <Note>TACOS/unit {perUnit(tacos)}</Note>
+      </>,
+      )
+    },
   },
   {
-    id: 'adSpendPerUnit',
-    header: 'Ad Spend per Unit Sold',
-    width: 120,
+    id: 'actualMarketing',
+    header: 'Actual Marketing ($)',
+    width: 130,
     align: 'right',
-    cell: ({ row }, { currency }) => (row.ads && row.ads.units > 0 ? stacked(money(row.ads.spend / row.ads.units, currency), <Note>{row.ads.units} units · {row.ads.month}</Note>) : DASH),
+    parentOnly: true,
+    // starts at the SKU's real ad spend; a typed amount replaces it and the next column follows at once
+    cell: input('actualMarketing', 'Actual marketing', { prefix: symbol, title: ({ row }) => (row.ads ? `Ads console spend, ${row.ads.month}` : 'No ads spend on record; type an amount to test') }),
+  },
+  {
+    id: 'profitAfterMarketing',
+    header: 'Profit After Actual Marketing',
+    width: 150,
+    align: 'right',
+    parentOnly: true,
+    // profit per unit before marketing, times the month's units, less the actual marketing amount
+    cell: ({ result, values, row }, { currency }) => {
+      const units = row.ads?.units
+      if (result.realizedNetProfit === null || !units) return DASH
+      const profit = (result.realizedNetProfit + (result.marketingCost ?? 0)) * units - (values.actualMarketing ?? 0)
+      return <Figure tone={profitTone(profit)} bold>{formatCurrency(profit, currency)}</Figure>
+    },
   },
   { id: 'totalFee', letter: 'AF', header: 'Total Amazon Fee', width: 120, align: 'right', cell: ({ result }, { currency }) => money(result.totalAmazonFee, currency) },
   { id: 'totalCost', letter: 'AG', header: 'Total Cost', width: 110, align: 'right', cell: ({ result }, { currency }) => money(result.totalCost, currency) },
@@ -219,7 +251,7 @@ export const PRICING_COLUMNS: PricingColumn[] = [
     header: 'Est. Shipping Cost',
     width: 130,
     align: 'right',
-    cell: input('shippingCost', 'Shipping cost', { prefix: symbol, title: () => 'Per unit; comes off the Realized Net Profit' }),
+    cell: input('shippingCost', 'Shipping cost', { prefix: symbol, disabled: ({ row }) => row.fulfillment === 'FBA', title: ({ row }) => (row.fulfillment === 'FBA' ? 'FBA shipping is inside the FBA fee; only FBM has its own' : 'Per unit; comes off the Realized Net Profit') }),
   },
   { id: 'realizedProfit', letter: 'AP', header: 'Realized Net Profit', width: 120, align: 'right', cell: ({ result }, { currency }) => (result.realizedNetProfit === null ? DASH : <Figure tone={profitTone(result.realizedNetProfit)} bold>{formatCurrency(result.realizedNetProfit, currency)}</Figure>) },
   { id: 'realizedMargin', letter: 'AQ', header: 'Realized Net Margin %', width: 120, align: 'right', cell: ({ result }) => percent(result.realizedNetMargin, 2) },
@@ -262,5 +294,5 @@ export const PRICING_COLUMNS: PricingColumn[] = [
 const MIN_COLUMN_WIDTH = 140
 
 /** A marketplace's columns (the inbound placement fee is USA only), each data column wide enough for its header. */
-export const columnsFor = (country: PricingCountry): PricingColumn[] =>
-  PRICING_COLUMNS.filter((column) => !column.usOnly || country === 'US').map((column) => (column.frozen ? column : { ...column, width: Math.max(column.width, MIN_COLUMN_WIDTH) }))
+export const columnsFor = (country: PricingCountry, parentTab = false): PricingColumn[] =>
+  PRICING_COLUMNS.filter((column) => (!column.usOnly || country === 'US') && (!column.parentOnly || parentTab)).map((column) => (column.frozen ? column : { ...column, width: Math.max(column.width, MIN_COLUMN_WIDTH) }))

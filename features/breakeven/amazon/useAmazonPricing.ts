@@ -12,9 +12,12 @@ export interface PricingGlobals {
   marketingPct: number
   promoPct: number
   returnPct: number
+  targetPct: number
+  /** A profit per unit to price for; null leaves the target margin in charge. */
+  netTakeHome: number | null
 }
 
-export const DEFAULT_GLOBALS: PricingGlobals = { sessionMode: 'Weighted Average', fulfillment: 'All', daysInStock: 45, overheadPct: 5, marketingPct: 5, promoPct: 0, returnPct: 3 }
+export const DEFAULT_GLOBALS: PricingGlobals = { sessionMode: 'Weighted Average', fulfillment: 'All', daysInStock: 45, overheadPct: 5, marketingPct: 5, promoPct: 0, returnPct: 3, targetPct: 15, netTakeHome: null }
 
 /** The cells a row lets the user change; anything not changed follows the listing's data or the globals. */
 export type EditableField =
@@ -31,12 +34,12 @@ export type EditableField =
   | 'shippingCost'
   | 'netTakeHome'
   | 'targetPct'
+  | 'actualMarketing'
 
 export type RowEdits = Partial<Record<EditableField, number>> & { sessionMode?: SessionMode }
 
 /** What the sheet assumes when nothing says otherwise. */
 const DEFAULT_COMMISSION_PCT = 15
-const DEFAULT_TARGET_PCT = 15
 
 export interface PricingLine {
   key: string
@@ -69,10 +72,18 @@ function defaultsOf(row: AmazonPricingRow, globals: PricingGlobals): Record<Edit
     promoPct: globals.promoPct,
     returnPct: globals.returnPct,
     shippingCost: null,
-    netTakeHome: null,
-    targetPct: DEFAULT_TARGET_PCT,
+    netTakeHome: globals.netTakeHome,
+    targetPct: globals.targetPct,
+    // what the ads console really spent on the SKU last full month, for the Parent calculator's what-if
+    actualMarketing: row.ads?.spend ?? null,
   }
 }
+
+/** The SKU's ads-console ratios for its last full month: ACOS on ad-attributed sales, TACOS on all sales. */
+export const adRatios = ({ row }: PricingLine) => ({
+  acos: row.ads && row.ads.adSales > 0 ? row.ads.spend / row.ads.adSales : null,
+  tacos: row.ads && row.ads.sales > 0 ? row.ads.spend / row.ads.sales : null,
+})
 
 const pct = (value: number | null) => (value === null ? null : value / 100)
 
@@ -94,7 +105,8 @@ export function pricingInputsOf(row: AmazonPricingRow, values: Record<EditableFi
     marketingRate: pct(values.marketingPct) ?? 0,
     promoRate: pct(values.promoPct) ?? 0,
     returnRate: pct(values.returnPct) ?? 0,
-    shippingCost: values.shippingCost,
+    // an FBA unit's shipping is inside the FBA fee, so only FBM carries its own
+    shippingCost: row.fulfillment === 'FBM' ? values.shippingCost : null,
     netTakeHome: values.netTakeHome,
     targetMargin: pct(values.targetPct) ?? 0,
   }
@@ -107,11 +119,16 @@ const search = (row: AmazonPricingRow, term: string) => [row.sku, row.parentSku,
  * it, run through the sheet's formulas. The applied filters (shared by every marketplace) and the edits (per marketplace)
  * are kept in this browser; mount it with a `key` of the country.
  */
-export function useAmazonPricing(country: PricingCountry, searchTerm: string) {
+export type PricingScope = 'listings' | 'parent'
+
+export function useAmazonPricing(country: PricingCountry, searchTerm: string, scope: PricingScope = 'listings') {
   const query = useGetAmazonPricingQuery(country)
   // The applied filters are shared by every marketplace; the edits made in the table belong to one
   const [savedGlobals, setSavedGlobals] = useLocalStorage<PricingGlobals>('breakeven-amazon:filters', DEFAULT_GLOBALS)
-  const [edits, setEdits] = useLocalStorage<Record<string, RowEdits>>(`breakeven-amazon:edits:${country}`, {})
+  // each tab keeps its own edits (the listings tab keeps the original key); both are read so switching tabs needs no remount
+  const [listingEdits, setListingEdits] = useLocalStorage<Record<string, RowEdits>>(`breakeven-amazon:edits:${country}`, {})
+  const [parentEdits, setParentEdits] = useLocalStorage<Record<string, RowEdits>>(`breakeven-amazon:edits:${country}:parent`, {})
+  const [edits, setEdits] = scope === 'parent' ? [parentEdits, setParentEdits] : [listingEdits, setListingEdits]
   const globals = useMemo(() => ({ ...DEFAULT_GLOBALS, ...savedGlobals }), [savedGlobals])
 
   /** Applies the filters picked above the table (the Apply Filters button). */

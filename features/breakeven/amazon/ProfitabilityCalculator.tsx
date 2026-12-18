@@ -9,7 +9,7 @@ import { cn } from '@/utils/cn'
 import type { PricingCountry } from '@/services/api/amazonPricing.api'
 import { calculatePricing, type StorageRateTable } from './amazonPricing.calc'
 import { CellInput } from './PricingCells'
-import { pricingInputsOf, type PricingLine } from './useAmazonPricing'
+import { adRatios, pricingInputsOf, type PricingLine } from './useAmazonPricing'
 
 /**
  * A revenue-calculator style breakdown of one listing, opened from the icon beside its ASIN: what a unit sells for and
@@ -37,7 +37,7 @@ export const ProfitabilityCalculator: React.FC<{ line: PricingLine; currency: st
 }
 
 /** The figures the calculator lets the user try; anything not typed follows the row. Percentages are whole numbers. */
-type Tryout = Partial<Record<'sellingPrice' | 'commissionPct' | 'fbaFee' | 'shippingCost' | 'marketingPct' | 'returnPct' | 'overheadPct' | 'storage', number>>
+type Tryout = Partial<Record<'sellingPrice' | 'commissionPct' | 'fbaFee' | 'shippingCost' | 'marketingPct' | 'returnPct' | 'overheadPct' | 'storage' | 'landedCost', number>>
 
 const CalculatorModal: React.FC<{ line: PricingLine; currency: string; country: PricingCountry; rates: StorageRateTable; onClose: () => void }> = ({ line, currency, country, rates, onClose }) => {
   const { row } = line
@@ -53,6 +53,8 @@ const CalculatorModal: React.FC<{ line: PricingLine; currency: string; country: 
   const result = calculatePricing({ ...pricingInputsOf(row, values, line.sessionMode, country), storagePerUnitSoldOverride: storage }, rates)
 
   const price = values.sellingPrice ?? 0
+  const { acos, tacos } = adRatios(line)
+  const percentText = (ratio: number | null) => (ratio === null ? '—' : `${(ratio * 100).toFixed(1)}%`)
   const promo = (values.promoPct ?? 0) / 100
   const fba = row.fulfillment === 'FBA'
   const money = (value: number | null | undefined) => (value === null || value === undefined ? '—' : formatCurrency(value, currency))
@@ -60,7 +62,7 @@ const CalculatorModal: React.FC<{ line: PricingLine; currency: string; country: 
     <CellInput ariaLabel={label} value={value} edited={tryout[field] !== undefined} onChange={set(field)} {...unit} />
   )
 
-  const items: Array<{ label: string; value: number | null | undefined; note?: string; control?: React.ReactNode }> = [
+  const items: Array<{ label: string; value: number | null | undefined; note?: string; control?: React.ReactNode; amount?: React.ReactNode; display?: string }> = [
     { label: 'Referral (commission) fee', value: result.commission, control: control('commissionPct', values.commissionPct, 'Referral commission percent', { suffix: '%' }) },
     fba
       ? { label: 'FBA fulfilment fee', value: values.fbaFee, control: control('fbaFee', values.fbaFee, 'FBA fulfilment fee', { prefix: '$' }) }
@@ -72,10 +74,27 @@ const CalculatorModal: React.FC<{ line: PricingLine; currency: string; country: 
       note: fba ? `${values.daysInStock ?? 0} days` : undefined,
       control: control('storage', result.storagePerUnitSold, 'Storage fee per unit sold', { prefix: '$' }),
     },
-    { label: 'Marketing', value: result.marketingCost, note: marketingTotal !== undefined ? 'Total marketing below is used' : undefined, control: marketingTotal !== undefined ? undefined : control('marketingPct', values.marketingPct, 'Marketing percent', { suffix: '%' }) },
+    {
+      label: 'Marketing',
+      value: result.marketingCost,
+      note: marketingTotal !== undefined ? 'Total marketing below is used' : undefined,
+      control: marketingTotal !== undefined ? undefined : control('marketingPct', values.marketingPct, 'Marketing percent', { suffix: '%' }),
+      // typing an amount sets the percent of the selling price it stands for
+      amount: marketingTotal !== undefined || !price ? undefined : (
+        <CellInput
+          ariaLabel="Marketing amount"
+          prefix="$"
+          value={result.marketingCost}
+          edited={tryout.marketingPct !== undefined}
+          onChange={(amount) => set('marketingPct')(amount === undefined ? undefined : Math.round((amount / price) * 1_000_000) / 10_000)}
+        />
+      ),
+    },
+    { label: 'ACOS %', value: null, note: 'Not editable', display: percentText(acos) },
+    { label: 'TACOS %', value: null, note: 'Not editable', display: percentText(tacos) },
     { label: 'Operational overhead', value: price * ((values.overheadPct ?? 0) / 100), control: control('overheadPct', values.overheadPct, 'Operational overhead percent', { suffix: '%' }) },
     { label: 'Estimated returns', value: result.returnCost, control: control('returnPct', values.returnPct, 'Estimated return percent', { suffix: '%' }) },
-    { label: 'Landed cost', value: values.landedCost, note: 'Not editable' },
+    { label: 'Landed cost', value: values.landedCost, control: control('landedCost', values.landedCost, 'Landed cost', { prefix: '$' }) },
   ]
 
   const profit = result.realizedNetProfit
@@ -96,7 +115,7 @@ const CalculatorModal: React.FC<{ line: PricingLine; currency: string; country: 
         <Row label="Selling price" value={money(price)} bold control={control('sellingPrice', values.sellingPrice, 'Selling price', { prefix: '$' })} />
         {promo > 0 && <Row label="After promo discount" value={money(price * (1 - promo))} note={`${values.promoPct}% off`} />}
         {items.map((item) => (
-          <Row key={item.label} label={item.label} value={item.value === null || item.value === undefined ? '—' : `− ${money(item.value)}`} note={item.note} control={item.control} />
+          <Row key={item.label} label={item.label} value={item.amount ?? item.display ?? (item.value === null || item.value === undefined ? '—' : `− ${money(item.value)}`)} note={item.note} control={item.control} />
         ))}
         <Row label="Net profit per unit" value={money(profit)} bold className={cn('bg-surface-secondary', tone)} />
       </div>

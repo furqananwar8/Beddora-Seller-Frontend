@@ -67,7 +67,8 @@ const AmazonPricingBoard: React.FC<{ country: PricingCountry; onCountryChange: (
   const debouncedSearch = useDebounce(search.trim(), 300)
   const [page, setPage] = useState(1)
   const pageSize = usePageSize(PAGE_SIZE)
-  const { data, isLoading, isFetching, error, globals, applyGlobals, setEdit, setMode, resetEdits, editedCount, lines, allLines } = useAmazonPricing(country, debouncedSearch)
+  const [tab, setTab] = useState<'listings' | 'parent'>('listings')
+  const { data, isLoading, isFetching, error, globals, applyGlobals, setEdit, setMode, resetEdits, editedCount, lines, allLines } = useAmazonPricing(country, debouncedSearch, tab)
 
   // The filters are picked as a draft and take effect together when Apply Filters is pressed (search applies as you type)
   const [draft, setDraft] = useState<PricingGlobals>(globals)
@@ -83,7 +84,6 @@ const AmazonPricingBoard: React.FC<{ country: PricingCountry; onCountryChange: (
   useEffect(() => setPage(1), [debouncedSearch, globals.fulfillment])
 
   // The Parent calculator tab shows the same table, narrowed to the picked parent's listings
-  const [tab, setTab] = useState<'listings' | 'parent'>('listings')
   const [parent, setParent] = useState<string | null>(null)
   const parents = useMemo(() => [...new Set(allLines.flatMap((line) => (line.row.parentSku ? [line.row.parentSku] : [])))].sort(), [allLines])
   const family = useMemo(() => allLines.filter((line) => parent && line.row.parentSku === parent), [allLines, parent])
@@ -99,12 +99,12 @@ const AmazonPricingBoard: React.FC<{ country: PricingCountry; onCountryChange: (
   const asinResize = useColumnResize({ initial: FROZEN_WIDTHS[1], min: 130, max: 360, storageKey: 'breakeven-amazon-asin-column-width' })
   const resizeOf: Record<string, ReturnType<typeof useColumnResize>> = { sku: skuResize, asin: asinResize }
   const layout = useMemo<Layout>(() => {
-    const columns = columnsFor(country).map((column) => (resizeOf[column.id] ? { ...column, width: resizeOf[column.id].width } : column))
+    const columns = columnsFor(country, tab === 'parent').map((column) => (resizeOf[column.id] ? { ...column, width: resizeOf[column.id].width } : column))
     const frozen = columns.filter((column) => column.frozen)
     const frozenLeft = frozen.map((_, index) => frozen.slice(0, index).reduce((sum, column) => sum + column.width, 0))
     return { columns, frozen, frozenLeft, tableWidth: columns.reduce((sum, column) => sum + column.width, 0) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [country, skuResize.width, asinResize.width])
+  }, [country, tab, skuResize.width, asinResize.width])
   const { columns, frozen } = layout
   const lastFrozenId = frozen[frozen.length - 1].id
 
@@ -173,6 +173,8 @@ const AmazonPricingBoard: React.FC<{ country: PricingCountry; onCountryChange: (
           <GlobalInput id="marketing" label="Marketing" suffix="%" value={draft.marketingPct} onChange={(value) => update('marketingPct', value)} />
           <GlobalInput id="promo" label="Promo discount" suffix="%" value={draft.promoPct} onChange={(value) => update('promoPct', value)} />
           <GlobalInput id="return" label="Est. return rate" suffix="%" value={draft.returnPct} onChange={(value) => update('returnPct', value)} />
+          <GlobalInput id="target" label="Target net margin" suffix="%" value={draft.targetPct} onChange={(value) => update('targetPct', value)} />
+          <GlobalInput id="takeHome" label="Net take home" value={draft.netTakeHome} onChange={(value) => update('netTakeHome', value || null)} />
 
           <div className="flex-1" />
           {editedCount > 0 && (
@@ -256,9 +258,9 @@ const StatusRow: React.FC<{ children: React.ReactNode; tone?: 'danger' }> = ({ c
 )
 
 /** A number above the table: digits only, so never negative; emptied, it counts as zero. */
-const GlobalInput: React.FC<{ id: string; label: string; suffix?: string; value: number; onChange: (value: number) => void }> = ({ id, label, suffix, value, onChange }) => {
+const GlobalInput: React.FC<{ id: string; label: string; suffix?: string; value: number | null; onChange: (value: number) => void }> = ({ id, label, suffix, value, onChange }) => {
   // the typed text is kept as typed ("5." stays "5.") while the number it stands for is what the board uses
-  const [draft, setDraft] = useState(String(value))
+  const [draft, setDraft] = useState(value === null ? '' : String(value))
   return (
     <div className="flex items-center">
       <label htmlFor={id} className="whitespace-nowrap rounded-l-lg bg-primary-500 px-3 py-2.5 text-sm text-white">
@@ -273,7 +275,7 @@ const GlobalInput: React.FC<{ id: string; label: string; suffix?: string; value:
           setDraft(event.target.value)
           onChange(parseFloat(event.target.value) || 0)
         }}
-        onBlur={() => setDraft(String(value))}
+        onBlur={() => setDraft(value === null ? '' : String(value))}
         className="w-20 rounded-r-lg border border-border bg-surface-primary px-2 py-2.5 text-center text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-primary-500"
       />
     </div>

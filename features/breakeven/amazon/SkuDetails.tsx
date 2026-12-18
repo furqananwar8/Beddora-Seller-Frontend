@@ -46,6 +46,7 @@ export const SkuDetails: React.FC<{ line: PricingLine }> = ({ line }) => {
         className="block w-full break-all text-center font-medium text-primary-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
       >
         {line.row.sku}
+        {line.row.parentSku && <span className="block text-xs font-normal text-text-muted">{line.row.parentSku}</span>}
       </button>
       <Modal isOpen={open} onClose={() => setOpen(false)} title={line.row.sku} size="md">
         <div className="text-sm font-semibold leading-snug text-text-primary">{line.row.title}</div>
