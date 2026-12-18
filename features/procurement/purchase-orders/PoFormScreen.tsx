@@ -63,6 +63,7 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
   const remainingOf = Number(params.get('fromRemaining')) || undefined
   const duplicateOf = Number(params.get('duplicateOf')) || undefined
   const ability = useAppAbility()
+  const canForecast = ability.can('read', 'procurement:po-forecast')
   const canWrite = ability.can('write', 'procurement:purchase-orders')
   const me = Number(useAppSelector((state) => state.auth.user?.id))
   const { success, failure, info } = useApiFeedback()
@@ -197,6 +198,9 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
             // The other actions (packaging lists, purchase invoices, payment requests) are in the list's Actions menu
             <div className="flex items-center gap-4">
               <DownloadPoPdfButton purchaseOrderId={po.id} />
+              {canForecast && (
+                <Link href={`/dashboard/procurement/po-forecast?poId=${po.id}`} className="ds-button ds-button-outline ds-button-sm">PO Forecast</Link>
+              )}
               <label className="flex items-center gap-2 text-sm font-medium text-text-primary">
                 <Switch
                   checked={po.isOpen}

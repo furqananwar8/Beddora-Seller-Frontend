@@ -94,6 +94,7 @@ export const PoListScreen: React.FC = () => {
   const canWrite = ability.can('write', 'procurement:purchase-orders')
   const canEdit = ability.can('write', 'procurement:purchase-orders.edit')
   const canDecide = ability.can('write', 'procurement:po-approval')
+  const canForecast = ability.can('read', 'procurement:po-forecast')
   const canViewPayments = ability.can('read', 'finance:payment-request')
   const canInvoice = ability.can('write', 'procurement:purchase-invoices')
   const canRequestPayments = ability.can('write', 'finance:payment-request')
@@ -258,6 +259,8 @@ export const PoListScreen: React.FC = () => {
             canWrite={canWrite}
             canEdit={canEdit}
             canDecide={canDecide}
+            canForecast={canForecast}
+            onForecast={(row) => router.push(`/dashboard/procurement/po-forecast?poId=${row.id}`)}
             canViewPayments={canViewPayments}
             canInvoice={canInvoice}
             canRequestPayments={canRequestPayments}

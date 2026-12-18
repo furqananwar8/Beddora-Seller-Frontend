@@ -29,6 +29,8 @@ export interface PoRowActions {
   canEdit: boolean
   /** Holds the PO approval permission. */
   canDecide: boolean
+  /** Holds the PO Forecast permission. */
+  canForecast: boolean
   /** May open Finance > Payment Requests. */
   canViewPayments: boolean
   /** May raise purchase invoices. */
@@ -39,6 +41,7 @@ export interface PoRowActions {
   onCreatePurchaseInvoice: (row: PurchaseOrderListItem) => void
   onViewPackagingLists: (row: PurchaseOrderListItem) => void
   onViewPayments: (row: PurchaseOrderListItem) => void
+  onForecast: (row: PurchaseOrderListItem) => void
   onDownloadPdf: (row: PurchaseOrderListItem) => void
   /** A PDF is being prepared; the action waits until it has downloaded. */
   pdfBusy: boolean
@@ -66,6 +69,7 @@ function actionsFor(row: PurchaseOrderListItem, actions: PoRowActions): RowActio
     { key: 'view', label: 'View purchase order', onSelect: () => actions.onOpen(row) },
     { key: 'pdf', label: actions.pdfBusy ? 'Preparing PDF…' : 'Download PDF', disabled: actions.pdfBusy, onSelect: () => actions.onDownloadPdf(row) },
   ]
+  if (actions.canForecast) items.push({ key: 'forecast', label: 'PO Forecast', onSelect: () => actions.onForecast(row) })
   if (approved) items.push({ key: 'lists', label: 'View packaging lists', onSelect: () => actions.onViewPackagingLists(row) })
   if (actions.canInvoice && approved) items.push({ key: 'invoice', label: 'Create purchase invoice', onSelect: () => actions.onCreatePurchaseInvoice(row) })
   if (actions.canRequestPayments && canRequestPayment(row)) items.push({ key: 'pay', label: 'Create payment request', onSelect: () => actions.onCreatePaymentRequest(row) })
