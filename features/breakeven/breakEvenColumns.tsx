@@ -56,7 +56,23 @@ const cost = (id: string, header: string, value: (row: BreakEvenItem) => number)
   render: (row) => <Cost value={value(row)} />,
 })
 
-const columnsFor = (targetMargin: number): ProductTableColumn<BreakEvenItem>[] => [
+/** What the Amazon analysis holds for a SKU: the listing's price from Amazon and the break-even price its sheet works out. */
+export type AmazonPriceBySku = ReadonlyMap<string, { price: number | null; breakeven: number | null }>
+
+const settledStorageOf = (row: BreakEvenItem) => Math.abs(Number(row.fbaStorageFee || 0))
+
+/** All fees but storage: the report's total fees hold the settled storage, so it comes out. */
+export const amazonFeesOf = (row: BreakEvenItem) => Math.abs(Number(row.totalFees || 0)) - settledStorageOf(row)
+
+/** Storage: what Amazon billed (settled) when there is any, else the estimate for months not billed yet; plus the long-term surcharge. */
+export const storageOf = (row: BreakEvenItem) => (settledStorageOf(row) || Number(row.estimatedStorageFee || 0)) + Number(row.longTermStorageFee || 0)
+
+const fromAmazon = (id: string, header: string, amazon: AmazonPriceBySku, pick: 'price' | 'breakeven'): ProductTableColumn<BreakEvenItem> => {
+  const value = (row: BreakEvenItem) => amazon.get(row.sku.trim().toLowerCase())?.[pick] ?? null
+  return { id, header, sortValue: (row) => value(row) ?? -1, render: (row) => (value(row) === null ? <span className="text-text-muted">—</span> : formatCurrency(value(row)!)) }
+}
+
+const columnsFor = (targetMargin: number, amazon: AmazonPriceBySku, onFees: (row: BreakEvenItem, anchor: HTMLElement) => void): ProductTableColumn<BreakEvenItem>[] => [
   {
     id: 'name',
     header: 'Product',
@@ -78,7 +94,17 @@ const columnsFor = (targetMargin: number): ProductTableColumn<BreakEvenItem>[] =
   },
   cost('promo', 'Promo', (row) => row.promoRebates),
   cost('ads', 'Ads', (row) => row.advertisingCost),
-  cost('amazonFees', 'Amazon fees', (row) => row.totalFees),
+  {
+    id: 'amazonFees',
+    header: 'Amazon fees',
+    sortValue: amazonFeesOf,
+    render: (row) => (
+      <button type="button" title="Show the fee breakdown" onClick={(event) => onFees(row, event.currentTarget)} className="underline decoration-dotted underline-offset-2 hover:opacity-80">
+        <Cost value={amazonFeesOf(row)} />
+      </button>
+    ),
+  },
+  cost('storage', 'Storage', storageOf),
   cost('cogs', 'COGS', (row) => row.totalCOGS),
   {
     id: 'netProfit',
@@ -87,9 +113,8 @@ const columnsFor = (targetMargin: number): ProductTableColumn<BreakEvenItem>[] =
     render: (row) => <Signed value={row.netProfit} />,
   },
   { id: 'margin', header: 'Margin', sortValue: (row) => row.margin || 0, render: (row) => formatPercentage(row.margin || 0) },
-  money('avgPrice', 'Avg selling price', (row) => row.breakEven.avgSellingPrice),
-  money('breakevenPrice', 'Break-even price', (row) => row.breakEven.breakevenPrice),
-  money('breakevenExclAds', 'Break-even excl. ads', (row) => row.breakEven.breakevenPriceExclAds),
+  fromAmazon('sellingPrice', 'Selling price', amazon, 'price'),
+  fromAmazon('breakevenPrice', 'Break-even price', amazon, 'breakeven'),
   money('targetPrice', `Price for ${targetMargin}% margin`, (row) => row.breakEven.targetPrice),
   money('targetProfit', `Profit at ${targetMargin}%`, (row) => row.breakEven.targetProfit),
   {
@@ -117,5 +142,5 @@ const columnsFor = (targetMargin: number): ProductTableColumn<BreakEvenItem>[] =
   },
 ]
 
-export const buildBreakEvenColumns = (targetMargin: number): ProductTableColumn<BreakEvenItem>[] =>
-  columnsFor(targetMargin).map((column) => ({ ...column, align: 'center' }))
+export const buildBreakEvenColumns = (targetMargin: number, amazon: AmazonPriceBySku, onFees: (row: BreakEvenItem, anchor: HTMLElement) => void): ProductTableColumn<BreakEvenItem>[] =>
+  columnsFor(targetMargin, amazon, onFees).map((column) => ({ ...column, align: 'center' }))

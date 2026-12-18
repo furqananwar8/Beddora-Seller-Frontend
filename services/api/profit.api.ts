@@ -128,6 +128,8 @@ export interface ProductProfitBreakdown {
 
   // Amazon fees
   totalFees: number
+  /** Storage Amazon has billed (settled) in the period; it is already inside totalFees. */
+  fbaStorageFee?: number
   /** Long-term storage surcharge: shown beside the profit, not part of totalFees. */
   longTermStorageFee?: number
   /** Storage estimate of months not billed yet: shown beside the profit, not part of totalFees. */

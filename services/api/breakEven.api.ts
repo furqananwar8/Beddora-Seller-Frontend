@@ -22,7 +22,6 @@ export interface BreakEvenMetrics {
   costPerUnit: number;
   /** Price per unit at which net profit is zero. */
   breakevenPrice: number;
-  breakevenPriceExclAds: number;
   /** Price per unit that earns the target margin. */
   targetPrice: number;
   targetProfit: number;

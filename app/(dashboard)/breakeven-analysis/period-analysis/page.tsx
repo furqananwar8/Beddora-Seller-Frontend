@@ -10,12 +10,16 @@ import DateRangePicker from "@/components/date-range-picker/DateRangePicker";
 import {
   STATUS_TONES,
   breakEvenRowClassName,
+  amazonFeesOf,
   buildBreakEvenColumns,
 } from "@/features/breakeven/breakEvenColumns";
 import { ApplyFiltersButton } from "@/features/profit/dashboard/components/ApplyFiltersButton";
 import { TableSearchInput } from "@/features/profit/dashboard/components/TableSearchInput";
 import { RowActionsMenu } from "@/components/row-actions-menu/RowActionsMenu";
 import { useReportExport } from "@/hooks/useReportExport";
+import { StatModal, type StatModalData } from "@/components/stats/stats.modal";
+import { useAmazonPricing } from "@/features/breakeven/amazon/useAmazonPricing";
+import type { PricingCountry } from "@/services/api/amazonPricing.api";
 import { SellerboardProductsTable } from "@/features/profit/dashboard/SellerboardProductsTable";
 import {
   useGetBreakEvenDataQuery,
@@ -24,7 +28,7 @@ import {
 } from "@/services/api/breakEven.api";
 import { useDebounce } from "@/utils/debounce";
 import { formatCurrency, formatPercentage } from "@/utils/format";
-import { MARKETPLACES } from "@/utils/marketplaces";
+import { MARKETPLACES, marketplaceCode } from "@/utils/marketplaces";
 import {
   REPORT_CURRENCY_OPTIONS,
   currencyForMarketplaceSelection,
@@ -152,9 +156,25 @@ export default function PeriodAnalysis() {
     "break-even-analysis",
   );
 
+  // Selling price and break-even price come from the Amazon analysis of the first marketplace picked (with the sheet's own filters and edits)
+  const country = (marketplaceCode(marketplaces[0] ?? "Amazon.ca") || "CA") as PricingCountry;
+  const { allLines } = useAmazonPricing(country, "");
+  const amazon = useMemo(() => {
+    const bySku = new Map<string, { price: number | null; breakeven: number | null }>();
+    for (const line of allLines) {
+      const key = line.row.sku.trim().toLowerCase();
+      if (!bySku.has(key)) bySku.set(key, { price: line.values.sellingPrice, breakeven: line.result.breakEvenPrice });
+    }
+    return bySku;
+  }, [allLines]);
+
+  const [feeStat, setFeeStat] = useState<{ data: StatModalData; anchor: DOMRect } | null>(null);
   const columns = useMemo(
-    () => buildBreakEvenColumns(targetMargin),
-    [targetMargin],
+    () =>
+      buildBreakEvenColumns(targetMargin, amazon, (row, anchor) =>
+        setFeeStat({ data: feeBreakdownOf(row), anchor: anchor.getBoundingClientRect() }),
+      ),
+    [targetMargin, amazon],
   );
   // The status filter narrows the rows already loaded; the summary still covers every SKU
   const rows = useMemo(
@@ -333,6 +353,8 @@ export default function PeriodAnalysis() {
         </div>
       ) : null}
 
+      <StatModal isOpen={!!feeStat} onClose={() => setFeeStat(null)} data={feeStat?.data ?? null} currency={currency} anchorRect={feeStat?.anchor ?? null} />
+
       {/* Products: header bar as on the profit dashboard (period, export menu, table search) */}
       <div className="bg-surface border border-border rounded-xl">
         <div className="flex items-center justify-between px-6 pt-4 pb-2 border-b border-border flex-wrap gap-3">
@@ -404,6 +426,26 @@ export default function PeriodAnalysis() {
       </div>
     </div>
   );
+}
+
+/** The Amazon fees of one SKU split as the profit dashboard's modal splits them (storage is its own column, not a fee here). */
+function feeBreakdownOf(row: BreakEvenItem): StatModalData {
+  const fulfillment = Math.abs(row.fbaFulfillmentFee || 0);
+  const fbaOther = Math.abs(row.fbaFees || 0) - Math.abs(row.fbaStorageFee || 0) - fulfillment;
+  const children = [
+    { label: "FBA fulfillment fee", value: fulfillment },
+    { label: "Other FBA fees (pick & pack, inbound placement, AWD, disposal)", value: fbaOther },
+    { label: "Selling fees / Referral fee", value: row.sellingFees },
+    { label: "Reversal reimbursement", value: row.reversalReimbursements },
+    { label: "Other Amazon adjustments", value: row.otherAmazonAdjustments },
+  ]
+    .map((item) => ({ ...item, value: Number(item.value || 0), currency: true }))
+    .filter((item) => item.value !== 0);
+  return {
+    title: row.productTitle || row.sku,
+    unitCount: row.unitsSold,
+    sections: [{ title: "Amazon fees (excluding storage)", value: amazonFeesOf(row), currency: true, defaultOpen: true, children }],
+  };
 }
 
 function StatusCount({
