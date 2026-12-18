@@ -12,6 +12,7 @@ import { DrawerDetail as Detail, DrawerDetails, DrawerSection as Section, SideDr
 import { TrackingNumber } from '../shared/TrackingNumber'
 import { TrackingTimeline } from '../shared/TrackingTimeline'
 import { bookingHref, bookOrderHref, FULFILLMENT_META, money, shortDateTime, skuQty, STATUS_TONE, titleCase } from '../shippingMeta'
+import { SkuChangeCard } from './sku-change/SkuChangeCard'
 import type { ChannelOrderListItem, ChannelOrderRef, ChannelTracking, ShipAddress, SkuQuantity } from '../types'
 
 interface OrderDrawerProps {
@@ -271,6 +272,8 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({ order: ref, canWrite, 
               <p className="text-sm text-text-muted">{order.channelLabel} has not shared a tracking number for this order.</p>
             </Section>
           )}
+
+          <SkuChangeCard order={order} />
 
           <Section title="Items">
             <OrderItems order={order} />
