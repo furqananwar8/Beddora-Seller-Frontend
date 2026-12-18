@@ -16,17 +16,16 @@ import { ANY_DATE, LIST_DATE_PRESETS } from '@/utils/dateRangeFilter'
 import { cn } from '@/utils/cn'
 import { LineCells, OrderLink, orderKey } from './OrderLinks'
 
-type SignedFilter = 'any' | 'signed' | 'unsigned'
+type SignedFilter = 'signed' | 'unsigned'
 interface Filters extends Record<string, unknown> {
   search: string
   createdBy: number[]
   created: DateRangeValue
-  signed: SignedFilter
+  signed: SignedFilter[]
 }
-const DEFAULT_FILTERS: Filters = { search: '', createdBy: [], created: ANY_DATE, signed: 'any' }
+const DEFAULT_FILTERS: Filters = { search: '', createdBy: [], created: ANY_DATE, signed: [] }
 const INPUT = 'ds-input ds-input-default rounded-lg'
 const SIGNED_OPTIONS: Array<{ value: SignedFilter; label: string }> = [
-  { value: 'any', label: 'Any' },
   { value: 'signed', label: 'Signed' },
   { value: 'unsigned', label: 'Not signed' },
 ]
@@ -48,7 +47,8 @@ export const HandoverGroupsTab: React.FC = () => {
     createdBy: applied.createdBy.length ? applied.createdBy.join(',') : undefined,
     from: applied.created.startDate || undefined,
     to: applied.created.endDate || undefined,
-    signed: applied.signed === 'any' ? undefined : applied.signed,
+    // The API takes one value: nothing picked, or both, is every group
+    signed: applied.signed.length === 1 ? applied.signed[0] : undefined,
   })
   const rows = data?.data ?? []
 
@@ -79,13 +79,7 @@ export const HandoverGroupsTab: React.FC = () => {
           </FilterItem>
           <FilterItem>
             <FormField label="Signature" htmlFor="hg-signed">
-              <select id="hg-signed" value={draft.signed} onChange={(e) => setDraft('signed', e.target.value as SignedFilter)} className={cn(INPUT, changed.has('signed') && 'ring-1 ring-primary-500')}>
-                {SIGNED_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+              <FilterMultiSelect id="hg-signed" options={SIGNED_OPTIONS} value={draft.signed} onChange={(v) => setDraft('signed', v)} anyLabel="Any" highlighted={changed.has('signed')} />
             </FormField>
           </FilterItem>
         </FilterBar>
