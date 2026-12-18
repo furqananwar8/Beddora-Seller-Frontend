@@ -68,10 +68,11 @@ export function useTrackingScan(orders: ReadyHandoverOrder[], onRejected?: () =>
           disarm()
         }
       } catch (error) {
+        // arm() clears the notice, so it runs first or the error would never be shown
+        arm()
         setNotice({ kind: 'error', text: apiErrorMessage(error, 'Could not save the tracking') })
         // 409: another user holds this order, so the modal re-checks all holds and drops what is lost
         if ((error as { status?: number }).status === 409) onRejected?.()
-        arm()
       }
     },
     [at, orders, scanTracking, trackings, arm, disarm, onRejected]
