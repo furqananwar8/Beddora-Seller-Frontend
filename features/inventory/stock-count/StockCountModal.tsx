@@ -1,8 +1,10 @@
 'use client'
 
 import { MentionField } from '@/components/mention-textarea/MentionField'
-import React, { useMemo } from 'react'
-import { useForm } from 'react-hook-form'
+import React, { useMemo, useState } from 'react'
+import { Controller, useForm } from 'react-hook-form'
+import { ChoiceSelect, type Choice } from '@/components/choice-select/ChoiceSelect'
+import { QuantityStepper } from './QuantityStepper'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormField } from '@/components/form-field/FormField'
 import { Button } from '@/design-system/buttons'
@@ -16,6 +18,12 @@ import { CountFormValues, makeCountSchema, onHandAfter, varianceOf } from './sto
 
 const n = (value: number) => value.toLocaleString()
 const signed = (value: number) => (value > 0 ? `+${n(value)}` : n(value))
+
+type AdjustMode = 'quantity' | 'physical'
+const MODES: ReadonlyArray<Choice<AdjustMode>> = [
+  { value: 'quantity', label: 'Quantity Count' },
+  { value: 'physical', label: 'Physical Count' },
+]
 
 interface StockCountModalProps {
   row: StockCountRow | null
@@ -42,8 +50,15 @@ const CountForm: React.FC<{ row: StockCountRow; saving: boolean; onSave: StockCo
     control,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors },
   } = useForm<CountFormValues>({ resolver: zodResolver(schema), defaultValues: { counted: row.systemOnHand, note: '' } })
+  const [mode, setMode] = useState<AdjustMode>('physical')
+  // Both modes edit the same counted value, so switching starts again from the system quantity
+  const changeMode = (next: AdjustMode) => {
+    setMode(next)
+    setValue('counted', row.systemOnHand)
+  }
 
   const counted = watch('counted')
   const valid = schema.shape.counted.safeParse(counted).success
@@ -71,9 +86,23 @@ const CountForm: React.FC<{ row: StockCountRow; saving: boolean; onSave: StockCo
         <dd className="text-right font-semibold">{n(row.currentOnHand)}</dd>
       </dl>
 
-      <FormField label={`Physical count on ${row.asOf}`} htmlFor="stock-count-counted" required error={errors.counted?.message}>
-        <Input id="stock-count-counted" type="number" step={1} autoFocus {...register('counted', { valueAsNumber: true })} />
+      <FormField label="Adjustment type" htmlFor="stock-count-mode">
+        <ChoiceSelect id="stock-count-mode" title="Adjustment type" value={mode} onChange={changeMode} options={MODES} />
       </FormField>
+
+      {mode === 'physical' ? (
+        <FormField label={`Physical count on ${row.asOf}`} htmlFor="stock-count-counted" required error={errors.counted?.message}>
+          <Input id="stock-count-counted" type="number" step={1} autoFocus {...register('counted', { valueAsNumber: true })} />
+        </FormField>
+      ) : (
+        <FormField label={`Add or remove units on ${row.asOf}`} htmlFor="stock-count-delta" required error={errors.counted?.message}>
+          <Controller
+            control={control}
+            name="counted"
+            render={({ field }) => <QuantityStepper id="stock-count-delta" value={field.value - row.systemOnHand} onChange={(delta) => field.onChange(row.systemOnHand + delta)} />}
+          />
+        </FormField>
+      )}
 
       {valid && (
         <div className="rounded-md border border-border text-sm">
