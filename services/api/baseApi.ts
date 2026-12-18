@@ -97,6 +97,7 @@ export const tagTypes = [
   'ProcurementPriceAnalysis',
   'Notifications',
   'SkuMapping',
+  'SkuChangeRequests',
   'CompanyDetails',
   'Warehouses',
   'GstRates',

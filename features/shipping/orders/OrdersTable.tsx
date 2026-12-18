@@ -18,6 +18,8 @@ import { useFrozenColumns } from '@/hooks/useFrozenColumns'
 import { ColumnResizeHandle } from '@/components/column-resize-handle/ColumnResizeHandle'
 import { CopyButton } from '@/components/copy-button/CopyButton'
 import { MappingSnapshotDialog } from './MappingSnapshotDialog'
+import { orderAttr, useSkuChange } from './sku-change/useSkuChange'
+import { useAppAbility } from '@/hooks/useAppAbility'
 import { CarrierPageLink, TrackingNumber } from '../shared/TrackingNumber'
 import { BOOKED_BY_META, bookedByOf, bookingHref, BULK_BOOK_HREF, draftHref, FULFILLMENT_META, money, shortDateTime, skuQty, STATUS_LABEL, STATUS_TONE } from '../shippingMeta'
 import type { OrderListItem as ChannelOrderListItem, ParcelStatus, SkuQuantity } from '../types'
@@ -203,6 +205,7 @@ const ShipStatusCell: React.FC<{ row: ChannelOrderListItem; onHistory: (row: Cha
 /** Channel orders: book the seller-fulfilled ones, follow the ones shipped on the channel. */
 export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isError, filtered, canWrite, retrying, onRetrySync, onOpen, onPrintLabel, onHistory, onPickLabel, onDeleteDraft, onDownloadInvoice, onScanItems, scanLockedBy, invoiceBusy, selection }) => {
   const router = useRouter()
+  const skuChange = useSkuChange(rows, useAppAbility().can('write', 'shipping:orders.sku-change-request'))
   // The same frozen block (one drag handle, width remembered) as the Purchase Orders table
   const { frozen, resize: frozenBlock } = useFrozenColumns(selection ? FROZEN_WIDTHS.selectable : FROZEN_WIDTHS.plain, 'orders-frozen-width', selection ? 1 : 0)
   const pageSelectable = rows.filter(isSelectable)
@@ -276,10 +279,12 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
     }
     const scanItem = scanItemOf(row)
     if (scanItem) items.push(scanItem)
+    items.push(...skuChange.itemsFor(row))
     return items
   }
 
   return (
+    <>
     <table className="w-full">
       <thead className="sticky top-0 z-10 bg-surface">
         <tr className="border-b border-border">
@@ -327,7 +332,7 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
         {rows.map((row) => {
           const tracking = trackingOf(row)
           return (
-            <tr key={`${row.channel}:${row.market}:${row.orderId}`} className="group/row border-b border-border last:border-0 hover:bg-secondary-50">
+            <tr key={`${row.channel}:${row.market}:${row.orderId}`} data-order={orderAttr(row)} className={cn('group/row border-b border-border last:border-0 hover:bg-secondary-50', skuChange.highlighted === orderAttr(row) && 'bg-warning-50 ring-2 ring-inset ring-warning-400')}>
               {selection && (
                 <td {...frozen.cell(0)} className={cn(CELL, frozen.cell(0).className)}>
                   {isSelectable(row) ? (
@@ -417,7 +422,7 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
               <td className={`${CELL} whitespace-nowrap tabular-nums`}>{row.origin === 'MANUAL' ? MUTED : money(row.amounts.items + row.amounts.shipping + row.amounts.discount, row.currency)}</td>
               <td className={`${CELL} whitespace-nowrap tabular-nums`}>{row.origin === 'MANUAL' || row.amounts.tax === null ? MUTED : money(row.amounts.tax, row.currency)}</td>
               <td className={`${CELL} whitespace-nowrap tabular-nums`}>{row.origin === 'MANUAL' ? MUTED : money(row.total, row.currency)}</td>
-              <td className={CELL}>
+              <td className={CELL} data-action-cell>
                 <div className="flex justify-center">
                   <RowActionsMenu label={row.orderId} items={actionsOf(row)} />
                 </div>
@@ -427,5 +432,7 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
         })}
       </tbody>
     </table>
+      {skuChange.dialogs}
+    </>
   )
 }

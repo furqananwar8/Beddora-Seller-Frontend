@@ -203,7 +203,7 @@ const RuleEditor: React.FC<EditorProps> = ({ guard, rule, lookups, readOnly, slo
   const listsOf = (by: SplitBy) =>
     by === 'platform'
       ? (['ECOMMERCE', 'RETAIL'] as const).map((value) => ({ value: value as string, label: `${PLATFORM_NAME[value]} brand asks` }))
-      : rule.variants.map((variant) => ({ value: variant.key, label: `${variant.label} shipment asks` }))
+      : rule.variants.map((variant) => ({ value: variant.key, label: hasScopes ? `${variant.label} shipment asks` : `${variant.label} approvers` }))
 
   const addPicked = (index: number, picked: Array<PickOption & { assignee: RuleAssignee }>) => addMany(index, picked.map((option) => option.assignee))
 
@@ -259,7 +259,7 @@ const RuleEditor: React.FC<EditorProps> = ({ guard, rule, lookups, readOnly, slo
                       options={[
                         ...COMPLETIONS,
                         ...(rule.supportsPlatform ? [{ value: 'BRAND' as const, label: 'Different people per brand' }] : []),
-                        ...(canSplitByType(step.appliesTo) ? [{ value: 'TYPE' as const, label: 'Different people per shipment type' }] : []),
+                        ...((hasScopes ? canSplitByType(step.appliesTo) : rule.variants.length > 0) ? [{ value: 'TYPE' as const, label: hasScopes ? 'Different people per shipment type' : 'Different people per channel' }] : []),
                       ]}
                       value={splitOf(index) === 'platform' ? 'BRAND' : splitOf(index) === 'variant' ? 'TYPE' : completion.value}
                       onChange={(next) => {
@@ -314,7 +314,7 @@ const RuleEditor: React.FC<EditorProps> = ({ guard, rule, lookups, readOnly, slo
               {splitOf(index) && (
                 <div className="mt-3 flex flex-col gap-2" data-testid={`${splitOf(index) === 'platform' ? 'brand' : 'type'}-split-${index}`}>
                   <p className="text-xs text-slate-500">
-                    {splitOf(index) === 'platform' ? "The PO's brand picks the list: only the people in that brand's list are asked and notified." : "The request's shipments pick the list: only the people for that shipment type are asked and notified."}
+                    {splitOf(index) === 'platform' ? "The PO's brand picks the list: only the people in that brand's list are asked and notified." : hasScopes ? "The request's shipments pick the list: only the people for that shipment type are asked and notified." : "The order's channel picks the list: only the people for that channel are asked and notified. A channel with nobody cannot send requests."}
                   </p>
                   {listsOf(splitOf(index)!).map((list) => {
                     const by = splitOf(index)!
