@@ -17,7 +17,7 @@ export interface PricingGlobals {
   netTakeHome: number | null
 }
 
-export const DEFAULT_GLOBALS: PricingGlobals = { sessionMode: 'Weighted Average', fulfillment: 'All', daysInStock: 45, overheadPct: 5, marketingPct: 5, promoPct: 0, returnPct: 3, targetPct: 15, netTakeHome: null }
+export const DEFAULT_GLOBALS: PricingGlobals = { sessionMode: 'Weighted Average', fulfillment: 'All', daysInStock: 45, overheadPct: 5, marketingPct: 0, promoPct: 0, returnPct: 3, targetPct: 15, netTakeHome: null }
 
 /** The cells a row lets the user change; anything not changed follows the listing's data or the globals. */
 export type EditableField =
@@ -67,8 +67,8 @@ function defaultsOf(row: AmazonPricingRow, globals: PricingGlobals): Record<Edit
     inboundPlacementFee: null,
     daysInStock: globals.daysInStock,
     overheadPct: globals.overheadPct,
-    // the SKU's own share of sales spent in the ads console, else the filter's
-    marketingPct: row.ads && row.ads.sales > 0 ? Math.round((row.ads.spend / row.ads.sales) * 10_000) / 100 : globals.marketingPct,
+    // starts at the filter's figure (0): the ads console's actual spend is shown beside it, never assumed
+    marketingPct: globals.marketingPct,
     promoPct: globals.promoPct,
     returnPct: globals.returnPct,
     shippingCost: null,

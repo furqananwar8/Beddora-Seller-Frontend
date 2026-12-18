@@ -24,6 +24,12 @@ export interface ColumnContext {
 }
 
 const SESSION_MODES: SessionMode[] = ['Off-Peak', 'On-Peak', 'Weighted Average']
+/** Off-Peak reads green, On-Peak red, the weighted average yellow. */
+const MODE_TONE: Record<SessionMode, string> = {
+  'Off-Peak': 'border-success-300 bg-success-50 text-success-800',
+  'On-Peak': 'border-danger-300 bg-danger-50 text-danger-800',
+  'Weighted Average': 'border-warning-300 bg-warning-50 text-warning-800',
+}
 
 export interface PricingColumn {
   id: string
@@ -38,6 +44,10 @@ export interface PricingColumn {
   usOnly?: boolean
   /** Only shown on the Parent calculator tab. */
   parentOnly?: boolean
+  /** Hidden on the Parent calculator tab. */
+  hideOnParent?: boolean
+  /** The user types into this column: it is tinted to stand apart from the worked-out ones. */
+  manual?: boolean
   cell: (line: PricingLine, context: ColumnContext) => React.ReactNode
 }
 
@@ -102,6 +112,21 @@ export const PRICING_COLUMNS: PricingColumn[] = [
   },
 
   {
+    id: 'recommended',
+    letter: 'AU',
+    header: 'Recommended Selling Price',
+    width: 140,
+    align: 'right',
+    cell: ({ result }, { currency }) =>
+      result.recommendedPrice === null ? (
+        DASH
+      ) : typeof result.recommendedPrice === 'number' ? (
+        <Figure bold>{formatCurrency(result.recommendedPrice, currency)}</Figure>
+      ) : (
+        <Figure tone="muted">{result.recommendedPrice.reason}</Figure>
+      ),
+  },
+  {
     id: 'session',
     letter: 'S',
     header: 'Season / Mode',
@@ -113,7 +138,7 @@ export const PRICING_COLUMNS: PricingColumn[] = [
         aria-label={`Season / Mode of ${line.row.sku}`}
         value={line.sessionMode}
         onChange={(event) => setMode(line.key, event.target.value as SessionMode)}
-        className={`w-full rounded border text-center px-1.5 py-1 text-xs outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 ${line.sessionModeEdited ? 'border-warning-300 bg-warning-50' : 'border-border bg-surface'}`}
+        className={`w-full rounded border text-center px-1.5 py-1 text-xs outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 ${MODE_TONE[line.sessionMode]}`}
       >
         {SESSION_MODES.map((mode) => (
           <option key={mode} value={mode}>
@@ -123,7 +148,6 @@ export const PRICING_COLUMNS: PricingColumn[] = [
       </select>
     ),
   },
-  { id: 'storageMonthly', letter: 'T', header: 'Monthly Storage Fee', width: 120, align: 'right', cell: ({ result }, { currency }) => money(result.monthlyStorageFee, currency) },
   { id: 'days', letter: 'U', header: 'Days in Stock', width: 100, align: 'right', cell: input('daysInStock', 'Days in stock') },
   {
     id: 'sellingPrice',
@@ -253,11 +277,12 @@ export const PRICING_COLUMNS: PricingColumn[] = [
     align: 'right',
     cell: input('shippingCost', 'Shipping cost', { prefix: symbol, disabled: ({ row }) => row.fulfillment === 'FBA', title: ({ row }) => (row.fulfillment === 'FBA' ? 'FBA shipping is inside the FBA fee; only FBM has its own' : 'Per unit; comes off the Realized Net Profit') }),
   },
-  { id: 'realizedProfit', letter: 'AP', header: 'Realized Net Profit', width: 120, align: 'right', cell: ({ result }, { currency }) => (result.realizedNetProfit === null ? DASH : <Figure tone={profitTone(result.realizedNetProfit)} bold>{formatCurrency(result.realizedNetProfit, currency)}</Figure>) },
   { id: 'realizedMargin', letter: 'AQ', header: 'Realized Net Margin %', width: 120, align: 'right', cell: ({ result }) => percent(result.realizedNetMargin, 2) },
+  { id: 'realizedProfit', letter: 'AP', header: 'Realized Net Profit', width: 120, align: 'right', cell: ({ result }, { currency }) => (result.realizedNetProfit === null ? DASH : <Figure tone={profitTone(result.realizedNetProfit)} bold>{formatCurrency(result.realizedNetProfit, currency)}</Figure>) },
   { id: 'adjustedBreakEven', letter: 'AR', header: 'Adjusted Break-even Price', width: 130, align: 'right', cell: ({ result }, { currency }) => money(result.adjustedBreakEvenPrice, currency) },
   {
     id: 'netTakeHome',
+    hideOnParent: true,
     letter: 'AS',
     header: 'Net Take Home',
     width: 120,
@@ -266,6 +291,7 @@ export const PRICING_COLUMNS: PricingColumn[] = [
   },
   {
     id: 'target',
+    hideOnParent: true,
     letter: 'AT',
     header: 'Target Net Margin %',
     width: 120,
@@ -273,26 +299,17 @@ export const PRICING_COLUMNS: PricingColumn[] = [
     // one drives the recommended price at a time: a net take home set here wins over the margin
     cell: input('targetPct', 'Target margin', { suffix: '%', disabled: ({ values }) => values.netTakeHome !== null, title: ({ values }) => (values.netTakeHome !== null ? 'Net take home is set; clear it to use a target margin' : undefined) }),
   },
-  {
-    id: 'recommended',
-    letter: 'AU',
-    header: 'Recommended Selling Price',
-    width: 140,
-    align: 'right',
-    cell: ({ result }, { currency }) =>
-      result.recommendedPrice === null ? (
-        DASH
-      ) : typeof result.recommendedPrice === 'number' ? (
-        <Figure bold>{formatCurrency(result.recommendedPrice, currency)}</Figure>
-      ) : (
-        <Figure tone="muted">{result.recommendedPrice.reason}</Figure>
-      ),
-  },
 ]
 
 /** Narrowest a data column gets, so its header reads in full (a long header wraps onto a second line). */
 const MIN_COLUMN_WIDTH = 140
 
 /** A marketplace's columns (the inbound placement fee is USA only), each data column wide enough for its header. */
+const MANUAL_IDS = new Set(['session', 'days', 'sellingPrice', 'overhead', 'inboundPlacement', 'marketingPct', 'marketing', 'actualMarketing', 'promo', 'returnRate', 'shipping', 'netTakeHome', 'target'])
+
 export const columnsFor = (country: PricingCountry, parentTab = false): PricingColumn[] =>
-  PRICING_COLUMNS.filter((column) => (!column.usOnly || country === 'US') && (!column.parentOnly || parentTab)).map((column) => (column.frozen ? column : { ...column, width: Math.max(column.width, MIN_COLUMN_WIDTH) }))
+  PRICING_COLUMNS.filter((column) => (!column.usOnly || country === 'US') && (!column.parentOnly || parentTab) && (!column.hideOnParent || !parentTab)).map((column) => ({
+    ...column,
+    manual: MANUAL_IDS.has(column.id),
+    width: column.frozen ? column.width : Math.max(column.width, MIN_COLUMN_WIDTH),
+  }))

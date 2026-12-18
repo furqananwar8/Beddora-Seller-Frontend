@@ -62,7 +62,7 @@ const CalculatorModal: React.FC<{ line: PricingLine; currency: string; country: 
     <CellInput ariaLabel={label} value={value} edited={tryout[field] !== undefined} onChange={set(field)} {...unit} />
   )
 
-  const items: Array<{ label: string; value: number | null | undefined; note?: string; control?: React.ReactNode; amount?: React.ReactNode; display?: string }> = [
+  const items: Array<{ label: string; value: number | null | undefined; note?: string; control?: React.ReactNode; amount?: React.ReactNode }> = [
     { label: 'Referral (commission) fee', value: result.commission, control: control('commissionPct', values.commissionPct, 'Referral commission percent', { suffix: '%' }) },
     fba
       ? { label: 'FBA fulfilment fee', value: values.fbaFee, control: control('fbaFee', values.fbaFee, 'FBA fulfilment fee', { prefix: '$' }) }
@@ -77,7 +77,7 @@ const CalculatorModal: React.FC<{ line: PricingLine; currency: string; country: 
     {
       label: 'Marketing',
       value: result.marketingCost,
-      note: marketingTotal !== undefined ? 'Total marketing below is used' : undefined,
+      note: `ACOS ${percentText(acos)} · TACOS ${percentText(tacos)}${marketingTotal !== undefined ? ' · total marketing below is used' : ''}`,
       control: marketingTotal !== undefined ? undefined : control('marketingPct', values.marketingPct, 'Marketing percent', { suffix: '%' }),
       // typing an amount sets the percent of the selling price it stands for
       amount: marketingTotal !== undefined || !price ? undefined : (
@@ -90,8 +90,6 @@ const CalculatorModal: React.FC<{ line: PricingLine; currency: string; country: 
         />
       ),
     },
-    { label: 'ACOS %', value: null, note: 'Not editable', display: percentText(acos) },
-    { label: 'TACOS %', value: null, note: 'Not editable', display: percentText(tacos) },
     { label: 'Operational overhead', value: price * ((values.overheadPct ?? 0) / 100), control: control('overheadPct', values.overheadPct, 'Operational overhead percent', { suffix: '%' }) },
     { label: 'Estimated returns', value: result.returnCost, control: control('returnPct', values.returnPct, 'Estimated return percent', { suffix: '%' }) },
     { label: 'Landed cost', value: values.landedCost, control: control('landedCost', values.landedCost, 'Landed cost', { prefix: '$' }) },
@@ -115,7 +113,7 @@ const CalculatorModal: React.FC<{ line: PricingLine; currency: string; country: 
         <Row label="Selling price" value={money(price)} bold control={control('sellingPrice', values.sellingPrice, 'Selling price', { prefix: '$' })} />
         {promo > 0 && <Row label="After promo discount" value={money(price * (1 - promo))} note={`${values.promoPct}% off`} />}
         {items.map((item) => (
-          <Row key={item.label} label={item.label} value={item.amount ?? item.display ?? (item.value === null || item.value === undefined ? '—' : `− ${money(item.value)}`)} note={item.note} control={item.control} />
+          <Row key={item.label} label={item.label} value={item.amount ?? (item.value === null || item.value === undefined ? '—' : `− ${money(item.value)}`)} note={item.note} control={item.control} />
         ))}
         <Row label="Net profit per unit" value={money(profit)} bold className={cn('bg-surface-secondary', tone)} />
       </div>
