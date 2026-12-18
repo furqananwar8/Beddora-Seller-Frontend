@@ -79,6 +79,9 @@ export const ScanTrackingModal: React.FC<ScanTrackingModalProps> = ({ orders, on
           </>
         ) : (
           <>
+            <p role="note" className="mb-4 rounded-md bg-primary-50 px-3 py-2 text-sm text-primary-700">
+              Check the trackings below. They are added to their orders on Shipping &gt; Orders only when you confirm; until then no order is changed.
+            </p>
             <table className="mb-4 w-full text-sm">
               <thead className="text-xs text-text-muted">
                 <tr>
@@ -123,7 +126,7 @@ export const ScanTrackingModal: React.FC<ScanTrackingModalProps> = ({ orders, on
         onConfirm={onClose}
         onSecondary={() => void scan.undoSaved().then(onClose).catch((error) => failure(error, 'Could not undo the trackings'))}
       >
-        {scan.savedHere.length} {scan.savedHere.length === 1 ? 'tracking was' : 'trackings were'} already saved to the orders on Shipping &gt; Orders. Keep them (the orders stay ungrouped), or undo them.
+        {scan.savedHere.length} {scan.savedHere.length === 1 ? 'tracking was' : 'trackings were'} scanned but not confirmed, so the orders are unchanged. Keep them for next time (the orders stay ungrouped), or undo them.
       </ConfirmDialog>
     </>
   )
@@ -177,7 +180,7 @@ const ScanPanel: React.FC<{ scan: ReturnType<typeof useTrackingScan> }> = ({ sca
       <div className={cn(box, 'border-success-500 bg-success-50')}>
         <b className="text-success-700">✓ Tracked</b>
         <span className="font-mono text-lg font-bold">{tracking}</span>
-        <span className="text-xs text-text-muted">Saved to the order on Shipping &gt; Orders</span>
+        <span className="text-xs text-text-muted">Added to the order when you confirm the handover</span>
         <div className="flex gap-2">
           <Button type="button" variant="outline" size="sm" onClick={scan.arm}>Re-scan</Button>
           <Button type="button" variant="outline" size="sm" onClick={() => void scan.cancelScan()}>Cancel scan</Button>

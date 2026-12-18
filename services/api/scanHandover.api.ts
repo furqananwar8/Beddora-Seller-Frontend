@@ -95,7 +95,7 @@ export const scanHandoverApi = baseApi.injectEndpoints({
     releaseHandoverOrders: builder.mutation<null, { orders: OrderRef[] }>({
       query: (body) => ({ url: `${BASE}/release`, method: 'POST', body }),
     }),
-    /** Saves the scanned tracking against the order (it shows on Shipping > Orders at once). */
+    /** Records the scanned tracking for the handover; the order gets it only when the group is confirmed. */
     scanHandoverTracking: builder.mutation<{ trackingNumber: string; carrier: string }, OrderRef & { code: string }>({
       query: (body) => ({ url: `${BASE}/scan`, method: 'POST', body }),
       transformResponse: unwrap,
