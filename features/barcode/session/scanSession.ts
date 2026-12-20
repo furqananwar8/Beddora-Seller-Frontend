@@ -22,6 +22,7 @@ export const CHANNEL_LABEL: Record<string, string> = {
   walmart: 'Walmart',
   temu: 'Temu',
   bestbuy: 'Best Buy',
+  shein: 'Shein',
   INBOUND: 'Inbound',
 }
 export const channelName = (channel: string | null) => (channel ? CHANNEL_LABEL[channel] ?? channel : '-')

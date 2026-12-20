@@ -12,6 +12,7 @@ const LOGO: Partial<Record<PlatformId, { src: string; label: string }>> = {
   bestbuy: { src: '/channels/bestbuy.svg', label: 'Best Buy' },
   walmart_retail: { src: '/channels/walmart.svg', label: 'Walmart Retail' },
   faire: { src: '/channels/faire.svg', label: 'Faire' },
+  shein: { src: '/channels/shein.svg', label: 'Shein' },
   tiktok: { src: '/channels/tiktok.svg', label: 'TikTok' },
 }
 
