@@ -245,16 +245,19 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
     [selectedTile, selectedTileRange, showAds],
   )
 
+  // `toast` is a new object every render; only its (stable) `info` callback may be a dependency, or `columns`
+  // changes each render, the table re-sorts, reports a new view, and the screen re-renders forever.
+  const toastInfo = toast.info
   const columns = useMemo(
     () =>
       buildChannelProductColumns({
         onLinkProduct: (row: ProductRow) =>
-          toast.info(`Linking "${row.listing?.channelSku}" to a product arrives with the API phase.`),
+          toastInfo(`Linking "${row.listing?.channelSku}" to a product arrives with the API phase.`),
         onShowDetails: openRowDetails,
         showAds,
         showCancelled,
       }),
-    [openRowDetails, toast, showAds, showCancelled],
+    [openRowDetails, toastInfo, showAds, showCancelled],
   )
 
   // Excel export of the products table, with the same filters the table shows
@@ -433,7 +436,13 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
                 getRowKey={(row: ProductRow) => row.key}
                 getRowClassName={(row: ProductRow) => (isCancelledOnly(row) ? 'bg-danger-50 text-text-secondary' : undefined)}
                 pageSize={PAGE_SIZE}
-                onViewChange={setTableView}
+                onViewChange={(view) =>
+                  setTableView((current) =>
+                    current.page === view.page && current.keys.length === view.keys.length && current.keys.every((key, i) => key === view.keys[i])
+                      ? current
+                      : view,
+                  )
+                }
                 searchTerm={debouncedTableSearch || debouncedSearch}
                 emptyMessage="No listings match these filters."
                 footerContent={({ to, total }) => (
