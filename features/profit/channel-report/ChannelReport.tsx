@@ -156,7 +156,7 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
     },
     { skip: noChannels },
   )
-  // Walmart's products table leaves out cancelled sales, and rows with nothing sold (only cancelled or refunded ones); the tiles still count them
+  // Walmart's products table leaves out cancelled sales, and every channel leaves out rows with nothing sold, no ad spend and nothing cancelled; the tiles still count them
   const listings = useMemo(() => {
     const data = listingsQuery.data
     if (!data) return data
@@ -165,6 +165,7 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
       ...data,
       listings: data.listings
         .filter((listing) => !(isWalmart(listing) && listing.units === 0 && !listing.buckets.sales?.amount))
+        .filter((listing) => isWalmart(listing) || listing.cancelled || listing.units !== 0 || listing.buckets.sales?.amount || listing.buckets.ads?.amount)
         .map((listing) => (isWalmart(listing) ? { ...listing, cancelled: undefined } : listing)),
     }
   }, [listingsQuery.data])
