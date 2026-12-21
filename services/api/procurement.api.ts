@@ -849,6 +849,39 @@ export interface SkuLandedHistory {
   lastSnapshotDay: string | null
 }
 
+export type LandedJourneyStage = 'supplier' | 'ocean' | 'port' | 'inland'
+
+/** One piece of a SKU's landed cost: the goods of a container, or one payment line's share, per unit. */
+export interface LandedJourneyLine {
+  key: string
+  kind: 'fob' | 'invoiceExpense' | 'payment'
+  stage: LandedJourneyStage
+  label: string
+  /** Per unit, in the landed currency. */
+  perUnit: number
+  /** False while the payment is awaiting approval: shown, not yet in the landed cost. */
+  counted: boolean
+  container: { id: number; containerNumber: string | null; containerNo: string }
+  payment: { id: number; requestNo: string; invoiceNo: string | null; partner: string } | null
+  /** The whole payment line in the container's currency, and as it was paid when that differs. */
+  amount: number
+  original: { amount: number; currency: string } | null
+  skuAmount: number
+  share: number | null
+  basis: 'cbm' | 'value' | null
+  currency: string
+}
+
+/** How a SKU's landed cost is made up, line by line. */
+export interface SkuLandedJourney {
+  product: { id: number; sku: string; name: string }
+  currency: keyof LandedAmounts
+  units: number
+  containers: Array<{ id: number; containerNumber: string | null; containerNo: string; units: number; status: string; etd: string | null; eta: string | null }>
+  landedCost: number
+  lines: LandedJourneyLine[]
+}
+
 export type OpexColumnKey = 'thirdPartyLogistics'
 
 /** One month's opex: warehouse overhead plus the 3PL payments, in `currency`. */
@@ -1836,6 +1869,11 @@ export const procurementApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       providesTags: ['ProcurementContainers', 'FinanceRequests'],
     }),
+    getSkuLandedJourney: b.query<SkuLandedJourney, { productId: number; currency: keyof LandedAmounts }>({
+      query: ({ productId, currency }) => ({ url: `/procurement/containers/sku-landed/${productId}/journey`, params: { currency } }),
+      transformResponse: unwrap,
+      providesTags: ['ProcurementContainers', 'FinanceRequests'],
+    }),
     getSkuLandedOpex: b.query<MonthlyOpex, string>({
       query: (month) => `/procurement/containers/sku-landed/opex/${month}`,
       transformResponse: unwrap,
@@ -2038,6 +2076,7 @@ export const procurementApi = baseApi.injectEndpoints({
 export const {
   useGetSkuLandedQuery,
   useGetSkuLandedHistoryQuery,
+  useGetSkuLandedJourneyQuery,
   useGetSkuLandedOpexQuery,
   useSetWarehouseOverheadMutation,
   useGetSkuLandedMappingQuery,
