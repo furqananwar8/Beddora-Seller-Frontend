@@ -154,7 +154,18 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
     },
     { skip: noChannels },
   )
-  const listings = listingsQuery.data
+  // Walmart's products table leaves out cancelled sales (and rows that only had cancelled ones); the tiles still count their orders
+  const listings = useMemo(() => {
+    const data = listingsQuery.data
+    if (!data) return data
+    const isWalmart = (listing: (typeof data.listings)[number]) => listing.channel === 'walmart'
+    return {
+      ...data,
+      listings: data.listings
+        .filter((listing) => !(isWalmart(listing) && listing.units === 0 && listing.cancelled))
+        .map((listing) => (isWalmart(listing) ? { ...listing, cancelled: undefined } : listing)),
+    }
+  }, [listingsQuery.data])
   const listingsFetching = connectionsLoading || isPending(listingsQuery, noChannels)
 
   const periods = useMemo(() => {
