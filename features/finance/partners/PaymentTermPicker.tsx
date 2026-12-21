@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import { SearchableSelect } from '@/components/searchable-select/SearchableSelect'
 import { useAddPaymentTermMutation, useGetPaymentTermsQuery } from '@/services/api/finance.api'
 import { useApiFeedback } from '@/hooks/useApiFeedback'
 import { MAX_PAYMENT_TERM_DAYS, PAYMENT_TERM_DAYS, isValidPaymentTerm, paymentTermLabel } from '../shared/paymentTerm'
@@ -14,16 +15,16 @@ interface PaymentTermPickerProps {
   error?: string
 }
 
-/** A scrollable list of terms plus an Add control; an added term is saved for every partner. */
-export const PaymentTermPicker: React.FC<PaymentTermPickerProps> = ({ value, onChange, id, error }) => {
-  const { data: saved = [] } = useGetPaymentTermsQuery()
-  const [addTerm, { isLoading: adding }] = useAddPaymentTermMutation()
+interface TermOption {
+  days: number | null
+}
+
+/** The dropdown's footer: type a custom number of days; Add saves it for every partner, picks it and closes the menu. */
+const AddTerm: React.FC<{ onAdded: (days: number) => void; close: () => void; error?: string }> = ({ onAdded, close, error }) => {
+  const [addTerm, { isLoading }] = useAddPaymentTermMutation()
   const toast = useApiFeedback()
   const [draft, setDraft] = useState('')
   const [draftError, setDraftError] = useState('')
-
-  const current = value ? [Number(value)] : []
-  const days = [...new Set([...PAYMENT_TERM_DAYS, ...saved, ...current])].sort((a, b) => a - b)
 
   const add = async () => {
     const n = Number(draft)
@@ -33,25 +34,14 @@ export const PaymentTermPicker: React.FC<PaymentTermPickerProps> = ({ value, onC
     } catch (e) {
       return toast.failure(e, 'Could not save the payment term')
     }
-    onChange(String(n))
+    onAdded(n)
     setDraft('')
     setDraftError('')
+    close()
   }
 
   return (
-    <div id={id} className="space-y-2">
-      <ul role="listbox" aria-label="Payment term" className="max-h-40 overflow-y-auto rounded-md border border-border">
-        {[{ days: null as number | null }, ...days.map((d) => ({ days: d }))].map(({ days: d }) => {
-          const selected = (d ? String(d) : '') === value
-          return (
-            <li key={d ?? 'none'} role="option" aria-selected={selected}>
-              <button type="button" onClick={() => onChange(d ? String(d) : '')} className={`w-full px-3 py-2 text-left text-sm ${selected ? 'bg-primary-50 font-medium text-primary-700' : 'hover:bg-secondary-50'}`}>
-                {paymentTermLabel(d)}
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+    <div className="space-y-1 p-2">
       <div className="flex gap-2">
         <input
           type="number"
@@ -65,15 +55,43 @@ export const PaymentTermPicker: React.FC<PaymentTermPickerProps> = ({ value, onC
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault()
-              add()
+              void add()
             }
+            // Typing here must not drive the list's arrow-key and Enter handling
+            e.stopPropagation()
           }}
         />
-        <button type="button" disabled={adding} onClick={add} className="rounded-md border border-border px-3 text-sm font-medium hover:bg-secondary-50">
+        <button type="button" disabled={isLoading} onClick={() => void add()} className="rounded-md border border-border px-3 text-sm font-medium hover:bg-secondary-50">
           Add
         </button>
       </div>
       {draftError && <p className="text-xs text-danger-600">{draftError}</p>}
     </div>
+  )
+}
+
+/** A payment term dropdown (closes on pick) with a custom-days Add in its footer; an added term is saved for every partner. */
+export const PaymentTermPicker: React.FC<PaymentTermPickerProps> = ({ value, onChange, id, error }) => {
+  const { data: saved = [] } = useGetPaymentTermsQuery()
+
+  const current = value ? [Number(value)] : []
+  const days = [...new Set([...PAYMENT_TERM_DAYS, ...saved, ...current])].sort((a, b) => a - b)
+  const options: TermOption[] = [{ days: null }, ...days.map((d) => ({ days: d }))]
+  const picked = options.find((option) => (option.days ? String(option.days) : '') === value) ?? options[0]
+
+  return (
+    <SearchableSelect<TermOption>
+      id={id}
+      ariaLabel="Payment term"
+      options={options}
+      getKey={(option) => option.days ?? 'none'}
+      getLabel={(option) => paymentTermLabel(option.days)}
+      value={picked}
+      onChange={(option) => onChange(option.days ? String(option.days) : '')}
+      searchable={false}
+      listClassName="max-h-48"
+      error={error}
+      footer={(close) => <AddTerm onAdded={(n) => onChange(String(n))} close={close} error={error} />}
+    />
   )
 }

@@ -1,9 +1,10 @@
 'use client'
 
 import React from 'react'
-import { Control, Controller, FieldErrors, UseFormRegister } from 'react-hook-form'
+import { Control, Controller, FieldErrors, UseFormRegister, useWatch } from 'react-hook-form'
 import { Card, CardContent, CardHeader, CardTitle } from '@/design-system/cards/Card'
 import { SegmentedToggle } from '@/components/segmented-toggle/SegmentedToggle'
+import { PhoneField } from '@/components/phone-field/PhoneField'
 import { FormAddressFields } from '@/components/address-fields/FormAddressFields'
 import type { PartnerType } from '@/services/api/finance.api'
 import { FormField, fieldClass, selectClass } from '../shared/FormField'
@@ -26,7 +27,9 @@ interface BasicDetailsSectionProps {
 
 const LOCKED_HINT = 'Fixed once the partner is created'
 
-export const BasicDetailsSection: React.FC<BasicDetailsSectionProps> = ({ register, control, errors, similarNames, editing = false, showType = true, noun = 'partner' }) => (
+export const BasicDetailsSection: React.FC<BasicDetailsSectionProps> = ({ register, control, errors, similarNames, editing = false, showType = true, noun = 'partner' }) => {
+  const country = useWatch({ control, name: 'country' })
+  return (
   <Card>
     <CardHeader>
       <CardTitle>Basic details</CardTitle>
@@ -72,6 +75,10 @@ export const BasicDetailsSection: React.FC<BasicDetailsSectionProps> = ({ regist
         <input id="partner-address" autoComplete="off" className={fieldClass(errors.address?.message)} {...register('address')} />
       </FormField>
 
+      <FormField label="Phone" htmlFor="partner-phone-number" error={errors.phone?.message as string | undefined} hint="The calling code follows the country above">
+        <Controller control={control} name="phone" render={({ field }) => <PhoneField idPrefix="partner-phone" value={field.value} onChange={field.onChange} country={country} error={errors.phone?.message as string | undefined} />} />
+      </FormField>
+
       <FormField label="Currency" htmlFor="partner-currency" required error={errors.currency?.message} hint={editing ? LOCKED_HINT : undefined}>
         <SelectShell>
           <select id="partner-currency" disabled={editing} className={selectClass(errors.currency?.message)} {...register('currency')}>
@@ -89,4 +96,5 @@ export const BasicDetailsSection: React.FC<BasicDetailsSectionProps> = ({ regist
       </FormField>
     </CardContent>
   </Card>
-)
+  )
+}

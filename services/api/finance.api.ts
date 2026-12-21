@@ -117,6 +117,7 @@ export interface PartnerDetail {
   type: PartnerType
   contactName: string | null
   email: string | null
+  phone: string | null
   country: string | null
   province: string | null
   city: string | null

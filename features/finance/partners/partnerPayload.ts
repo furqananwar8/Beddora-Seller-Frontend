@@ -1,5 +1,9 @@
+import { toInternational } from '@/components/phone-field/PhoneField'
 import { bankAccountFields, presentFields } from '../shared/bankAccountPayload'
 import type { PartnerFormValues, PaymentMethodFormValues, StagedPaymentMethod } from './partnerSchema'
+
+/** The phone in international form; its country is the partner's address country. */
+const phoneOf = (values: PartnerFormValues): string => toInternational({ country: values.country, number: values.phone.number })
 
 /**
  * JSON body for POST /finance/partners: the partner and the payment methods added on the form, saved together
@@ -13,6 +17,7 @@ export function buildPartnerCreateBody(values: PartnerFormValues, staged: Staged
       currency: values.currency,
       contactName: values.contactName,
       email: values.email,
+      phone: phoneOf(values),
       country: values.country,
       province: values.province,
       city: values.city,
@@ -32,6 +37,7 @@ export function buildPartnerPatch(values: PartnerFormValues): Record<string, unk
     paymentTermDays: values.paymentTermDays ? Number(values.paymentTermDays) : null,
     contactName: orNull(values.contactName),
     email: orNull(values.email),
+    phone: phoneOf(values) || null,
     country: orNull(values.country),
     province: orNull(values.province),
     city: orNull(values.city),

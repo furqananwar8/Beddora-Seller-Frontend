@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { EMPTY_PHONE, isValidPhone, type PhoneValue } from '@/components/phone-field/PhoneField'
 import type { PartnerType } from '@/services/api/finance.api'
 import { isValidPaymentTerm } from '../shared/paymentTerm'
 import { bankAccountShape, emptyBankAccountValues, normalizeBankId, validateBankAccount } from '../shared/bankAccountSchema'
@@ -28,16 +29,22 @@ export const partnerSchema = z.object({
     .string()
     .trim()
     .refine((value) => value === '' || z.string().email().safeParse(value).success, 'Enter a valid email address'),
+  /** Optional; once digits are typed they must make a real number for the picked country. */
+  /** Optional digits; the calling code and the number plan come from the address `country`. */
+  phone: z.custom<PhoneValue>(),
   address: z.string().trim().max(500, 'Street address is too long'),
   currency: z.string().min(1, 'Currency is required'),
   /** Days as a select value; empty means no term. */
   paymentTermDays: z.string().refine((value) => value === '' || isValidPaymentTerm(Number(value)), 'Pick a payment term'),
+}).superRefine((values, ctx) => {
+  if (!values.phone.number || isValidPhone({ country: values.country, number: values.phone.number })) return
+  ctx.addIssue({ code: 'custom', path: ['phone'], message: values.country ? 'Enter a valid phone number for this country' : 'Pick the country first' })
 })
 
 export type PartnerFormValues = z.infer<typeof partnerSchema>
 
 /** Fields the server may flag in its `issues`, so its messages land on the right input. */
-export const PARTNER_FIELDS = ['name', 'type', 'contactName', 'email', 'country', 'province', 'city', 'postalCode', 'address', 'currency', 'paymentTermDays'] as const
+export const PARTNER_FIELDS = ['name', 'type', 'contactName', 'email', 'phone', 'country', 'province', 'city', 'postalCode', 'address', 'currency', 'paymentTermDays'] as const
 
 export const emptyPartnerValues: PartnerFormValues = {
   name: '',
@@ -48,6 +55,7 @@ export const emptyPartnerValues: PartnerFormValues = {
   city: '',
   postalCode: '',
   email: '',
+  phone: EMPTY_PHONE,
   address: '',
   currency: 'CAD',
   paymentTermDays: '',

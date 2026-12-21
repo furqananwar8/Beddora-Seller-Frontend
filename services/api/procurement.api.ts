@@ -416,6 +416,8 @@ export interface PurchaseOrderDetail {
   totals: { units: number; allocated: number; remaining: number; amount: number; linesAmount: number }
   remainingForNewPo: number
   events: PoEvent[]
+  /** Files attached on the PO form. */
+  documents: FinanceDocument[]
   /** The approval chain of the latest submission; null when it never had one. */
   approval: PoApproval | null
   /** Set while an approver has unlocked this approved PO for editing; the next save locks it again. */
@@ -626,6 +628,9 @@ export interface PurchaseInvoiceBody {
 /** Where an invoice's stored files are served (readable by anyone who can see the invoice). */
 export const purchaseInvoiceDocumentPath = (invoiceId: number, documentId: string): string =>
   `/procurement/purchase-invoices/${invoiceId}/documents/${documentId}/download`
+
+/** Where a PO's attached files are served. */
+export const purchaseOrderDocumentPath = (purchaseOrderId: number, documentId: string): string => `/procurement/purchase-orders/${purchaseOrderId}/documents/${documentId}`
 
 export const purchaseInvoicePdfPath = (invoiceId: number): string => `/procurement/purchase-invoices/${invoiceId}/pdf`
 
@@ -1636,6 +1641,15 @@ export const procurementApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       invalidatesTags: ['ProcurementPurchaseOrders'],
     }),
+    addPurchaseOrderDocuments: b.mutation<FinanceDocument[], { id: number; body: FormData }>({
+      query: ({ id, body }) => ({ url: `/procurement/purchase-orders/${id}/documents`, method: 'POST', body }),
+      transformResponse: unwrap,
+      invalidatesTags: ['ProcurementPurchaseOrders'],
+    }),
+    removePurchaseOrderDocument: b.mutation<void, { id: number; documentId: string }>({
+      query: ({ id, documentId }) => ({ url: `/procurement/purchase-orders/${id}/documents/${documentId}`, method: 'DELETE' }),
+      invalidatesTags: ['ProcurementPurchaseOrders'],
+    }),
     addPurchaseOrderBatch: b.mutation<PurchaseOrderDetail, { id: number; body: AddBatchBody }>({
       query: ({ id, body }) => ({ url: `/procurement/purchase-orders/${id}/batches`, method: 'POST', body }),
       transformResponse: unwrap,
@@ -2142,6 +2156,8 @@ export const {
   useGetPackagingListQuery,
   useGetPackablePurchaseOrdersQuery,
   useAddPurchaseOrderBatchMutation,
+  useAddPurchaseOrderDocumentsMutation,
+  useRemovePurchaseOrderDocumentMutation,
   useSetPurchaseOrderBatchProductionDateMutation,
   useGetPackableBatchesQuery,
   useGetPackableBatchLinesQuery,

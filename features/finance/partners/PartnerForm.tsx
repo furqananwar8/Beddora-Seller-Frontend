@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Button } from '@/design-system/buttons'
 import { FileDropzone } from '@/components/file-dropzone/FileDropzone'
+import { fromInternational } from '@/components/phone-field/PhoneField'
 import { scrollToFirstFieldError } from '@/components/form-field/FormField'
 import { FormSection } from '../shared/FormSection'
 import { filesFormData } from '../payment-requests/schema'
@@ -79,6 +80,7 @@ export const PartnerForm: React.FC<PartnerFormProps> = ({ partner, kind = PARTNE
           city: partner.city ?? '',
           postalCode: partner.postalCode ?? '',
           email: partner.email ?? '',
+          phone: fromInternational(partner.phone ?? '', partner.country ?? ''),
           address: partner.address ?? '',
           currency: partner.currency,
           paymentTermDays: partner.paymentTermDays ? String(partner.paymentTermDays) : '',

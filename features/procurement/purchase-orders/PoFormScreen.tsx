@@ -17,6 +17,7 @@ import { Spinner } from '@/design-system/loaders'
 import { useApiFeedback } from '@/hooks/useApiFeedback'
 import { useAppAbility } from '@/hooks/useAppAbility'
 import {
+  useAddPurchaseOrderDocumentsMutation,
   useCreateProcurementPurchaseOrderMutation,
   useGetProcurementPurchaseOrderQuery,
   useGetPurchaseOrderRemainingQuery,
@@ -35,6 +36,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/design-system/cards/
 import { PoBatchesPanel } from './PoBatchesPanel'
 import { PoProductsSection } from './PoProductsSection'
 import { PoSamplesSection } from './PoSamplesSection'
+import { PoAttachments } from './PoAttachments'
+import { filesFormData } from '@/features/finance/payment-requests/schema'
 import { PoTimeline } from './PoTimeline'
 import { usePoActions } from './usePoActions'
 
@@ -95,6 +98,8 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
 
   const [createPo] = useCreateProcurementPurchaseOrderMutation()
   const [updatePo] = useUpdateProcurementPurchaseOrderMutation()
+  const [addDocuments] = useAddPurchaseOrderDocumentsMutation()
+  const [files, setFiles] = useState<File[]>([])
   const decisions = usePoActions()
   const [setOpen, { isLoading: toggling }] = useSetPurchaseOrderOpenMutation()
   const [saving, setSaving] = useState<'save' | 'submit' | null>(null)
@@ -106,10 +111,22 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
   const editable = isNew ? canWrite : Boolean(po?.can.edit)
   const readOnly = !editable
 
+  /** Uploads the files chosen on the form to a saved PO; a failure keeps them chosen so the user can retry. */
+  const uploadFiles = async (id: number) => {
+    if (files.length === 0) return
+    try {
+      await addDocuments({ id, body: filesFormData(files) }).unwrap()
+      setFiles([])
+    } catch (error) {
+      failure(error, 'The purchase order was saved, but the attachments could not be uploaded. Try again')
+    }
+  }
+
   /** Saves the form; `submit` also sends a draft for approval. A saved draft without changes is just submitted. */
   const save = (submitForApproval: boolean) =>
     handleSubmit(async (values) => {
       if (po && submitForApproval && !formState.isDirty) {
+        await uploadFiles(po.id)
         await decisions.submit(po)
         return
       }
@@ -117,6 +134,7 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
       try {
         const body = toPoBody(values, { sourcePurchaseOrderId: po?.source?.id ?? remaining?.sourcePurchaseOrderId, expectedUpdatedAt: po?.updatedAt, submit: submitForApproval })
         const saved = po ? await updatePo({ id: po.id, body }).unwrap() : await createPo(body).unwrap()
+        await uploadFiles(saved.id)
         const what = submitForApproval ? 'sent for approval' : po?.unlockedAt ? 'saved and locked again' : po ? 'saved' : 'saved as a draft'
         success(`${saved.poNo} ${what}`)
         if (po) {
@@ -250,6 +268,7 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
         )}
         <PoProductsSection form={form} readOnly={readOnly} fixedProducts={Boolean(fromSource)} purchaseOrderId={po?.id} />
         <PoSamplesSection form={form} readOnly={readOnly} purchaseOrderId={po?.id} />
+        <PoAttachments po={po} files={files} onFilesChange={setFiles} readOnly={readOnly} disabled={Boolean(saving)} />
 
         {po && isApprovedPo(po) && po.unlockedAt && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning-500 bg-warning-50 px-4 py-3 text-sm text-warning-700">
@@ -318,7 +337,7 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
           )}
           {editable && (isNew || po?.status === 'DRAFT') && (
             <>
-              <Button type="button" variant="outline" isLoading={saving === 'save'} disabled={Boolean(saving) || (!isNew && !formState.isDirty)} onClick={() => void save(false)}>
+              <Button type="button" variant="outline" isLoading={saving === 'save'} disabled={Boolean(saving) || (!isNew && !formState.isDirty && files.length === 0)} onClick={() => void save(false)}>
                 Save draft
               </Button>
               <Button type="button" isLoading={saving === 'submit' || decisions.busy?.action === 'submit'} disabled={Boolean(saving)} onClick={() => void save(true)}>
@@ -327,7 +346,7 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
             </>
           )}
           {editable && !isNew && po?.status !== 'DRAFT' && (
-            <Button type="submit" isLoading={saving === 'save'} disabled={Boolean(saving) || !formState.isDirty}>
+            <Button type="submit" isLoading={saving === 'save'} disabled={Boolean(saving) || (!formState.isDirty && files.length === 0)}>
               {po?.unlockedAt ? 'Save & lock' : 'Save'}
             </Button>
           )}
