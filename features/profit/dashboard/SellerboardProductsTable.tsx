@@ -791,6 +791,11 @@ export const SellerboardProductsTable: React.FC<
 
     const totalPages = Math.ceil(sortedProducts.length / itemsPerPage)
 
+    // Fewer rows than before (another date or filter) can leave the page past the last one: an empty table
+    useEffect(() => {
+      if (currentPage > 1 && currentPage > totalPages) setCurrentPage(Math.max(1, totalPages))
+    }, [currentPage, totalPages])
+
     useEffect(() => {
       onViewChange?.({ keys: sortedProducts.map(rowKeyOf), page: currentPage })
       // eslint-disable-next-line react-hooks/exhaustive-deps
