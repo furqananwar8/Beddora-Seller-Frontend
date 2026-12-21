@@ -283,6 +283,13 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
     },
   })
 
+  // Raw Walmart lines, returns and refunds of the range with how the report treats each: for checking against Seller Center
+  const walmartRawExport = useScopedExport({
+    report: 'channel-report-walmart-raw',
+    filters: { marketplaces: appliedMarketplaces, startDate: period.selectedTileRange.startDate, endDate: period.selectedTileRange.endDate },
+    noun: 'Walmart audit export',
+  })
+
   const tableFilterValue = onlyUnlinked ? [...tableChannels, UNLINKED_OPTION.id] : tableChannels
   const handleTableFilterChange = (value: string[]) => {
     setOnlyUnlinked(value.includes(UNLINKED_OPTION.id))
@@ -409,6 +416,17 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
                         disabled: noChannels || channelExport.isExporting,
                         disabledReason: channelExport.isExporting ? 'An export is being prepared…' : undefined,
                       },
+                      ...(appliedChannels.includes('walmart')
+                        ? [
+                            {
+                              key: 'export-walmart-raw',
+                              label: 'Export Walmart audit data',
+                              onSelect: walmartRawExport.request,
+                              disabled: walmartRawExport.isExporting,
+                              disabledReason: walmartRawExport.isExporting ? 'An export is being prepared…' : undefined,
+                            },
+                          ]
+                        : []),
                     ]}
                   />
                   {channelExport.modal}

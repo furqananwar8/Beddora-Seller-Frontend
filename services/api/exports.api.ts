@@ -10,6 +10,7 @@ export type ExportReport =
   | "inventory-planner"
   | "products-cogs"
   | "channel-report-listings"
+  | "channel-report-walmart-raw"
   | "break-even-analysis"
   | "sku-binding-history"
   | "thrive-orders"
