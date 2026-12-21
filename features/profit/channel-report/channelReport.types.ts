@@ -97,6 +97,8 @@ export interface ChannelListing {
   units: number
   /** Sales the channel cancelled (Wayfair): not in `units` or the buckets, shown apart so they are not read as sold. */
   cancelled?: ListingCancelled
+  /** Sales tax on the listing's sales, for information (Walmart): not in profit. */
+  tax?: number
   refunds: number
   buckets: ListingBuckets
 }

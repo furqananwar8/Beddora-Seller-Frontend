@@ -43,6 +43,11 @@ export const COST_BUCKETS = BUCKETS.filter((bucket) => bucket.id !== 'sales' && 
 /** Buckets reported per listing, in breakdown order. */
 export const LISTING_BUCKET_IDS: ListingBucketId[] = ['sales', 'promo', 'ads', 'refund', 'fees', 'fulfillment', 'cogs']
 
+/** The same, with Tax, for a row of a channel that reports sales tax per listing. */
+export const LISTING_COST_BUCKETS_WITH_TAX = COST_BUCKETS.filter(
+  (bucket) => bucket.id === 'tax' || (LISTING_BUCKET_IDS as BucketId[]).includes(bucket.id),
+)
+
 /** Breakdown sections of a product / listing row. */
 export const LISTING_COST_BUCKETS = COST_BUCKETS.filter((bucket) =>
   (LISTING_BUCKET_IDS as BucketId[]).includes(bucket.id),

@@ -187,6 +187,12 @@ const SummaryTiles = ({
                     </div>
                     <Tooltip fieldKey="ordersUnits" />
                 </div>
+                {period.taxDisplay && (
+                <div className="min-w-0">
+                    <div className="text-text-muted break-words">Tax</div>
+                    <div className="font-semibold text-text-primary break-words">{period.taxDisplay}</div>
+                </div>
+                )}
                 {isShown('refunds') && (
                 <div className="min-w-0 group relative cursor-pointer">
                     <div className="text-text-muted break-words">Refunds</div>

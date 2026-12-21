@@ -22,7 +22,7 @@ import { formatNumber } from '@/utils/format'
 import { formatDateRangePST, nowInPST, type CurrencyCode } from '@/utils/profitDashboard.util'
 
 import type { ChannelId, ChannelReportParams, ReportBasis } from './channelReport.types'
-import { COST_BUCKETS, LISTING_COST_BUCKETS, type BucketDefinition } from './config/buckets'
+import { COST_BUCKETS, LISTING_COST_BUCKETS, LISTING_COST_BUCKETS_WITH_TAX, type BucketDefinition } from './config/buckets'
 import { channelHasAds } from './config/channels'
 import { ChannelBreakdown } from './components/ChannelBreakdown'
 import { ChannelChips } from './components/ChannelBadges'
@@ -241,6 +241,8 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
   const showAds = channelHasAds(channel)
   // Only channels that report cancelled sales (Wayfair) send any: the column appears when a listing has one
   const showCancelled = Boolean(listings?.listings.some((listing) => listing.cancelled))
+  // Walmart reports the sales tax of each listing: shown apart from profit
+  const showTax = Boolean(listings?.listings.some((listing) => listing.tax !== undefined))
   const withoutAds = (sections: BucketDefinition[]) => (showAds ? sections : sections.filter((bucket) => bucket.id !== 'ads'))
   const tileMetrics = useMemo(() => (showAds ? HIDDEN_TILE_METRICS : [...HIDDEN_TILE_METRICS, 'advCost' as const]), [showAds])
 
@@ -251,7 +253,7 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
         title: row.title,
         dateRange: `${selectedTile.label} · ${formatDateRangePST(selectedTileRange.startDate, selectedTileRange.endDate)}`,
         data: rowBreakdown(row, selectedTile.apiPeriod),
-        sections: withoutAds(LISTING_COST_BUCKETS),
+        sections: withoutAds(row.tax !== null ? LISTING_COST_BUCKETS_WITH_TAX : LISTING_COST_BUCKETS),
       }),
     [selectedTile, selectedTileRange, showAds],
   )
@@ -267,8 +269,9 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
         onShowDetails: openRowDetails,
         showAds,
         showCancelled,
+        showTax,
       }),
-    [openRowDetails, toastInfo, showAds, showCancelled],
+    [openRowDetails, toastInfo, showAds, showCancelled, showTax],
   )
 
   // Excel export of the products table, with the same filters the table shows
@@ -369,6 +372,7 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
                       salesRevenue: data?.sales ?? 0,
                       salesCount: formatNumber(data?.orders ?? 0, 0),
                       ordersUnitCount: formatNumber(data?.units ?? 0, 0),
+                      taxDisplay: data?.buckets.tax.total != null ? money(data.buckets.tax.total) : undefined,
                       margin: data?.margin ?? 0,
                     }}
                     formatAmount={money}

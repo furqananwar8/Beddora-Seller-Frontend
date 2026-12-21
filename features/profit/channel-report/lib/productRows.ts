@@ -36,6 +36,8 @@ export interface ProductRow {
   units: number
   /** Cancelled sales, apart from `units` and `amounts`. */
   cancelled: ListingCancelled
+  /** Sales tax, apart from `amounts`; null when the channel does not report it. */
+  tax: number | null
   refunds: number
   amounts: ListingAmounts
   netProfit: number
@@ -97,6 +99,7 @@ const listingRow = (
     unlinked: !listing.productId,
     units: listing.units,
     cancelled: listing.cancelled ?? { units: 0, amount: 0 },
+    tax: listing.tax ?? null,
     refunds: listing.refunds,
     amounts,
     netProfit,
@@ -120,6 +123,7 @@ const groupRow = (product: MasterProduct, listings: ChannelListing[]): ProductRo
     listings,
     unlinked: false,
     cancelled: sumCancelled(children),
+    tax: sumNullable(children.map((row) => row.tax)),
     units: children.reduce((total, row) => total + row.units, 0),
     refunds: children.reduce((total, row) => total + row.refunds, 0),
     amounts,
@@ -161,6 +165,7 @@ const parentRow = (parent: string, parentAsin: string | null, children: ProductR
     listings: children.flatMap((row) => row.listings),
     unlinked: false,
     cancelled: sumCancelled(children),
+    tax: sumNullable(children.map((row) => row.tax)),
     units: children.reduce((total, row) => total + row.units, 0),
     refunds: children.reduce((total, row) => total + row.refunds, 0),
     amounts,
@@ -265,13 +270,18 @@ const channelMetrics = (channel: ChannelId, listings: ChannelListing[]): Channel
   const buckets = Object.fromEntries(
     LISTING_BUCKET_IDS.map((id) => [id, listings.reduce<ChannelBucket | null>((acc, l) => mergeBucket(acc, l.buckets[id]), null)]),
   )
+  const tax = sumNullable(listings.map((listing) => listing.tax))
   return {
     channel,
     orders: listings.reduce((total, listing) => total + listing.orders, 0),
     units: listings.reduce((total, listing) => total + listing.units, 0),
     refunds: listings.reduce((total, listing) => total + listing.refunds, 0),
-    // Tax and account-level expenses are not reported per listing
-    buckets: { ...buckets, tax: null, other: null } as ChannelBuckets,
+    // Account-level expenses are not reported per listing; sales tax is, on the channels that report it (for information)
+    buckets: {
+      ...buckets,
+      tax: tax === null ? null : { nativeGroup: 'Sales tax', amount: tax, lines: [{ label: 'Sales tax', amount: tax }], inProfit: false },
+      other: null,
+    } as ChannelBuckets,
   }
 }
 

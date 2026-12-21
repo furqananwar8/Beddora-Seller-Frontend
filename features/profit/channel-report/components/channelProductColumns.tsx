@@ -26,6 +26,8 @@ interface ColumnOptions {
   showAds: boolean
   /** True adds the Cancelled column (a channel that reports cancelled sales) and says on Sales that they are not in it. */
   showCancelled: boolean
+  /** True adds the Tax column (a channel that reports sales tax per listing). */
+  showTax: boolean
 }
 
 /** The Settlement Report's product cell (flag, image, linked SKU / ASIN, title on hover), plus the unlinked badge. */
@@ -101,6 +103,7 @@ export const buildChannelProductColumns = ({
   onShowDetails,
   showAds,
   showCancelled,
+  showTax,
 }: ColumnOptions): ProductTableColumn<ProductRow>[] => [
   {
     id: 'name',
@@ -146,6 +149,17 @@ export const buildChannelProductColumns = ({
           header: 'Cancelled',
           sortValue: (row: ProductRow) => row.cancelled.units,
           render: (row: ProductRow) => <CancelledBadge row={row} />,
+        },
+      ]
+    : []),
+  ...(showTax
+    ? [
+        {
+          id: 'tax',
+          align: 'center' as const,
+          header: 'Tax',
+          sortValue: (row: ProductRow) => row.tax ?? 0,
+          render: (row: ProductRow) => <Money amount={row.tax} />,
         },
       ]
     : []),
