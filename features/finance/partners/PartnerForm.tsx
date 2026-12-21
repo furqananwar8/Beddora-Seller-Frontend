@@ -186,7 +186,7 @@ export const PartnerForm: React.FC<PartnerFormProps> = ({ partner, kind = PARTNE
       </div>
 
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <BasicDetailsSection register={register} control={control} errors={errors} similarNames={similarNames} editing={editing} showType={kind.typed} noun={kind.noun} />
+        <BasicDetailsSection register={register} control={control} errors={errors} similarNames={similarNames} locked={editing && !partner?.canEditFixedFields} showType={kind.typed} noun={kind.noun} />
         <PaymentDetailsSection
           saved={partner?.paymentMethods ?? []}
           staged={staged}

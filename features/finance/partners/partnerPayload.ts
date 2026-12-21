@@ -29,11 +29,13 @@ export function buildPartnerCreateBody(values: PartnerFormValues, staged: Staged
   }
 }
 
-/** JSON body for PATCH /finance/partners/:id; cleared optional fields go back as null. Type and currency are fixed after creation. */
+/** JSON body for PATCH /finance/partners/:id; cleared optional fields go back as null. The server drops type and currency unless the account may change them. */
 export function buildPartnerPatch(values: PartnerFormValues): Record<string, unknown> {
   const orNull = (value: string) => (value.trim() === '' ? null : value.trim())
   return {
     name: values.name.trim(),
+    type: values.type,
+    currency: values.currency,
     paymentTermDays: values.paymentTermDays ? Number(values.paymentTermDays) : null,
     contactName: orNull(values.contactName),
     email: orNull(values.email),

@@ -21,13 +21,13 @@ interface BasicDetailsSectionProps {
   /** Partners pick a type; customers have none. */
   showType?: boolean
   noun?: string
-  /** Editing a saved partner: its type and currency are shown but fixed. */
-  editing?: boolean
+  /** A saved partner's type and currency are shown but fixed, unless the account may change them. */
+  locked?: boolean
 }
 
 const LOCKED_HINT = 'Fixed once the partner is created'
 
-export const BasicDetailsSection: React.FC<BasicDetailsSectionProps> = ({ register, control, errors, similarNames, editing = false, showType = true, noun = 'partner' }) => {
+export const BasicDetailsSection: React.FC<BasicDetailsSectionProps> = ({ register, control, errors, similarNames, locked = false, showType = true, noun = 'partner' }) => {
   const country = useWatch({ control, name: 'country' })
   return (
   <Card>
@@ -50,12 +50,12 @@ export const BasicDetailsSection: React.FC<BasicDetailsSectionProps> = ({ regist
       </FormField>
 
       {showType && (
-        <FormField label="Type" required error={errors.type?.message} hint={editing ? LOCKED_HINT : 'Vendor = services (brokers, terminals) · Supplier = goods & freight'}>
+        <FormField label="Type" required error={errors.type?.message} hint={locked ? LOCKED_HINT : 'Vendor = services (brokers, terminals) · Supplier = goods & freight'}>
           <Controller
             control={control}
             name="type"
             render={({ field }) => (
-              <SegmentedToggle<PartnerType> ariaLabel="Partner type" value={field.value} onChange={field.onChange} options={PARTNER_TYPE_OPTIONS} disabled={editing} />
+              <SegmentedToggle<PartnerType> ariaLabel="Partner type" value={field.value} onChange={field.onChange} options={PARTNER_TYPE_OPTIONS} disabled={locked} />
             )}
           />
         </FormField>
@@ -79,9 +79,9 @@ export const BasicDetailsSection: React.FC<BasicDetailsSectionProps> = ({ regist
         <Controller control={control} name="phone" render={({ field }) => <PhoneField idPrefix="partner-phone" value={field.value} onChange={field.onChange} country={country} error={errors.phone?.message as string | undefined} />} />
       </FormField>
 
-      <FormField label="Currency" htmlFor="partner-currency" required error={errors.currency?.message} hint={editing ? LOCKED_HINT : undefined}>
+      <FormField label="Currency" htmlFor="partner-currency" required error={errors.currency?.message} hint={locked ? LOCKED_HINT : undefined}>
         <SelectShell>
-          <select id="partner-currency" disabled={editing} className={selectClass(errors.currency?.message)} {...register('currency')}>
+          <select id="partner-currency" disabled={locked} className={selectClass(errors.currency?.message)} {...register('currency')}>
             {CURRENCIES.map((currency) => (
               <option key={currency} value={currency}>
                 {currency}

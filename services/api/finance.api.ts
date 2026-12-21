@@ -126,6 +126,8 @@ export interface PartnerDetail {
   address: string | null
   currency: string
   paymentTermDays: number | null
+  /** True for the anonymous account: it may change the type and currency of a saved partner. */
+  canEditFixedFields?: boolean
   createdAt: string
   createdBy: UserRef
   updatedBy: UserRef | null
