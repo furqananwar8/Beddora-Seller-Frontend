@@ -31,7 +31,7 @@ export const LandedHistoryModal: React.FC<LandedHistoryModalProps> = ({ target, 
   // Newest first: the latest change reads at the top
   const entries = [...(data?.entries ?? [])].reverse()
   return (
-    <Modal isOpen={target !== null} onClose={onClose} title={`Landed cost journey · ${target?.sku ?? ''} (${target?.currency ?? ''})`} size="2xl" className="!max-w-[min(96vw,1400px)] overflow-x-hidden">
+    <Modal isOpen={target !== null} onClose={onClose} title={`Landed cost journey · ${target?.sku ?? ''} (${target?.currency ?? ''})`} size="2xl" className="!max-w-[min(96vw,1400px)] flex flex-col !overflow-hidden [&>.ds-modal-content]:min-h-0 [&>.ds-modal-content]:flex-1 [&>.ds-modal-content]:overflow-y-auto [&>.ds-modal-content]:overflow-x-hidden">
       <div className="flex flex-col gap-4 text-sm">
         {journeyQuery.isFetching && !journeyQuery.data ? (
           <div className="flex justify-center py-6">
