@@ -641,6 +641,8 @@ export type PackagingListKind = 'TENTATIVE' | 'FINAL'
 
 export interface PackagingListItem {
   id: number
+  /** True for the anonymous account: it may edit a final list that sits in a container. */
+  canEditFinal: boolean
   plNo: string
   kind: PackagingListKind
   finalizedAt: string | null

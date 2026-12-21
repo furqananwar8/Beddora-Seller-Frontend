@@ -58,13 +58,15 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
   // A list in a container has shipped: it stays read-only until it is taken out
   const container = existing?.container ?? null
   // Only a final list is locked by its container; a tentative one keeps changing and the container follows
-  const locked = container !== null && existing?.kind === 'FINAL' && !existing.canEditFinal
+  // A final list's batches and loading place are fixed, except for the account allowed to edit final lists
+  const finalFixed = existing?.kind === 'FINAL' && !existing.canEditFinal
+  const locked = container !== null && finalFixed
   // Converting a tentative list to final: the units become editable "Final units", next to the drafted "Units"
   const converting = !isNew && params.get('convert') === '1' && canWrite && !locked && existing?.kind === 'TENTATIVE' && container !== null
   const editing = !isNew && (params.get('edit') === '1' || converting) && canWrite && !locked
   const readOnly = !isNew && !editing
   // Batches can be added or dropped until the list is converted to final
-  const batchesEditable = isNew || (editing && existing?.kind === 'TENTATIVE')
+  const batchesEditable = isNew || (editing && !finalFixed)
   // Units may exceed the batch, tentative or final: the supplier may pack more than planned
   const allowOver = true
   const { data: fromPo } = useGetProcurementPurchaseOrderQuery(fromPoId ?? 0, { skip: !fromPoId })
@@ -263,7 +265,9 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
           <p className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-800">
             {locked
               ? `This list is in ${containerLabel(container)}, so its quantities are locked.`
-              : `This tentative list is in ${containerLabel(container)}. Changes you save here update the container until the list is made final.`}
+              : existing?.kind === 'FINAL'
+                ? `This final list is in ${containerLabel(container)}. Changes you save here update the container.`
+                : `This tentative list is in ${containerLabel(container)}. Changes you save here update the container until the list is made final.`}
           </p>
         )}
 
@@ -297,7 +301,7 @@ export const PackagingListFormScreen: React.FC<PackagingListFormScreenProps> = (
           </CardHeader>
           <CardContent className="grid gap-4 md:grid-cols-3">
             {/* Set while the list is tentative; a final list keeps it */}
-            <LoadingPlaceFields value={place} onChange={setPlace} disabled={readOnly || existing?.kind === 'FINAL'} />
+            <LoadingPlaceFields value={place} onChange={setPlace} disabled={readOnly || finalFixed} />
           </CardContent>
         </Card>
 
