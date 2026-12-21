@@ -197,7 +197,7 @@ const SummaryTiles = ({
                 <div className="min-w-0 group relative cursor-pointer">
                     <div className="text-text-muted break-words">Refunds</div>
                     <div className="font-semibold text-text-primary break-words">
-                        {formatNumber(period.totalRefundsCount ?? 0)}
+                        {period.refundsDisplay ?? formatNumber(period.totalRefundsCount ?? 0)}
                     </div>
                     <Tooltip fieldKey="refunds" />
                 </div>

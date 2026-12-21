@@ -28,6 +28,8 @@ interface ColumnOptions {
   showCancelled: boolean
   /** True adds the Tax column (a channel that reports sales tax per listing). */
   showTax: boolean
+  /** True adds the Refunds column (a channel whose live report shows refunds apart from sales). */
+  showRefunds: boolean
 }
 
 /** The Settlement Report's product cell (flag, image, linked SKU / ASIN, title on hover), plus the unlinked badge. */
@@ -86,6 +88,16 @@ const CancelledBadge: React.FC<{ row: ProductRow }> = ({ row }) => {
   )
 }
 
+const RefundBadge: React.FC<{ row: ProductRow }> = ({ row }) => {
+  const money = useMoney()
+  if (row.refunds === 0 && !row.amounts.refund) return <span className="text-text-muted">-</span>
+  return (
+    <Tooltip content={`${money(row.amounts.refund)} refunded, not taken off Units or Sales`}>
+      <span className="px-2 py-0.5 text-xs font-medium rounded bg-warning-50 text-warning-700">{formatNumber(row.refunds, 0)}</span>
+    </Tooltip>
+  )
+}
+
 const Cost: React.FC<{ amount: number | null }> = ({ amount }) => (
   <Money amount={amount} className={amount === 0 ? 'text-text-primary' : amountTone(amount)} />
 )
@@ -104,6 +116,7 @@ export const buildChannelProductColumns = ({
   showAds,
   showCancelled,
   showTax,
+  showRefunds,
 }: ColumnOptions): ProductTableColumn<ProductRow>[] => [
   {
     id: 'name',
@@ -149,6 +162,17 @@ export const buildChannelProductColumns = ({
           header: 'Cancelled',
           sortValue: (row: ProductRow) => row.cancelled.units,
           render: (row: ProductRow) => <CancelledBadge row={row} />,
+        },
+      ]
+    : []),
+  ...(showRefunds
+    ? [
+        {
+          id: 'refunds',
+          align: 'center' as const,
+          header: 'Refunds',
+          sortValue: (row: ProductRow) => row.refunds,
+          render: (row: ProductRow) => <RefundBadge row={row} />,
         },
       ]
     : []),

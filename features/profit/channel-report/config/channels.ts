@@ -15,11 +15,13 @@ export interface ChannelDefinition {
   settlementNote?: string
   /** False when the channel's live report has no ad spend to show (default true). */
   hasAds?: boolean
+  /** True when the live report shows refunds apart from sales: a Refunds tile cell, table column and breakdown section. */
+  showsRefunds?: boolean
 }
 
 const CHANNELS: ChannelDefinition[] = [
   { id: 'amazon', name: 'Amazon', color: '#FF9900', itemIdLabel: 'ASIN' },
-  { id: 'walmart', name: 'Walmart', color: '#2563EB', itemIdLabel: 'Item ID', hasAds: false },
+  { id: 'walmart', name: 'Walmart', color: '#2563EB', itemIdLabel: 'Item ID', hasAds: false, showsRefunds: true },
   { id: 'shopify', name: 'Shopify', color: '#5E8E3E', itemIdLabel: 'Variant' },
   { id: 'wayfair', name: 'Wayfair', color: '#7B189F', itemIdLabel: 'Wayfair SKU' },
   {
@@ -41,6 +43,8 @@ export const getChannel = (id: ChannelId): ChannelDefinition =>
   CHANNEL_MAP.get(id) ?? { id, name: id, color: FALLBACK_COLOR, itemIdLabel: 'Item ID' }
 
 export const channelHasAds = (id: ChannelId) => getChannel(id).hasAds !== false
+
+export const channelShowsRefunds = (id: ChannelId) => getChannel(id).showsRefunds === true
 
 export const getChannelName = (id: ChannelId) => getChannel(id).name
 

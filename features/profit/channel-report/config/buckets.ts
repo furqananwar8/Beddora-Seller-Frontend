@@ -43,10 +43,18 @@ export const COST_BUCKETS = BUCKETS.filter((bucket) => bucket.id !== 'sales' && 
 /** Buckets reported per listing, in breakdown order. */
 export const LISTING_BUCKET_IDS: ListingBucketId[] = ['sales', 'promo', 'ads', 'refund', 'fees', 'fulfillment', 'cogs']
 
-/** The same, with Tax, for a row of a channel that reports sales tax per listing. */
-export const LISTING_COST_BUCKETS_WITH_TAX = COST_BUCKETS.filter(
-  (bucket) => bucket.id === 'tax' || (LISTING_BUCKET_IDS as BucketId[]).includes(bucket.id),
-)
+/**
+ * Breakdown sections for a tile (account level) or a product row (listing level), in breakdown order. Refunds and tax
+ * are listed only for channels that report them apart from sales.
+ */
+export const costSections = ({ listing, refunds, tax }: { listing: boolean; refunds: boolean; tax: boolean }): BucketDefinition[] =>
+  BUCKETS.filter((bucket) => {
+    if (bucket.id === 'sales') return false
+    if (bucket.id === 'refund') return refunds
+    if (bucket.id === 'tax') return !listing || tax
+    if (listing && !(LISTING_BUCKET_IDS as BucketId[]).includes(bucket.id)) return false
+    return isShown(bucket)
+  })
 
 /** Breakdown sections of a product / listing row. */
 export const LISTING_COST_BUCKETS = COST_BUCKETS.filter((bucket) =>

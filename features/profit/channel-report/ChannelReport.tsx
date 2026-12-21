@@ -22,8 +22,8 @@ import { formatNumber } from '@/utils/format'
 import { formatDateRangePST, nowInPST, type CurrencyCode } from '@/utils/profitDashboard.util'
 
 import type { ChannelId, ChannelReportParams, ReportBasis } from './channelReport.types'
-import { COST_BUCKETS, LISTING_COST_BUCKETS, LISTING_COST_BUCKETS_WITH_TAX, type BucketDefinition } from './config/buckets'
-import { channelHasAds } from './config/channels'
+import { costSections, type BucketDefinition } from './config/buckets'
+import { channelHasAds, channelShowsRefunds } from './config/channels'
 import { ChannelBreakdown } from './components/ChannelBreakdown'
 import { ChannelChips } from './components/ChannelBadges'
 import { ChannelMultiSelect } from './components/ChannelMultiSelect'
@@ -54,6 +54,8 @@ const listingIdsOf = (row?: ProductRow): string[] => (!row ? [] : row.key.starts
 const NO_CHANNELS: ChannelId[] = []
 /** Tile cells the Live Report leaves out. */
 const HIDDEN_TILE_METRICS: SummaryTileMetric[] = ['refunds', 'secondary']
+/** The same, for a channel that shows refunds apart from sales. */
+const HIDDEN_TILE_METRICS_WITH_REFUNDS: SummaryTileMetric[] = ['secondary']
 
 /** What the breakdown modal shows: a period tile or a products-table row. */
 interface BreakdownTarget {
@@ -244,7 +246,16 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
   // Walmart reports the sales tax of each listing: shown apart from profit
   const showTax = Boolean(listings?.listings.some((listing) => listing.tax !== undefined))
   const withoutAds = (sections: BucketDefinition[]) => (showAds ? sections : sections.filter((bucket) => bucket.id !== 'ads'))
-  const tileMetrics = useMemo(() => (showAds ? HIDDEN_TILE_METRICS : [...HIDDEN_TILE_METRICS, 'advCost' as const]), [showAds])
+  const showRefunds = channelShowsRefunds(channel)
+  // "1 · $79.77": refunded orders and what they cost, shown apart from sales
+  const refundsLabel = (data: CombinedPeriod | null | undefined) => {
+    const cost = data?.buckets.refund.total
+    return `${formatNumber(data?.refunds ?? 0, 0)}${cost ? ` · ${money(Math.abs(cost))}` : ''}`
+  }
+  const tileMetrics = useMemo(() => {
+    const hidden = showRefunds ? HIDDEN_TILE_METRICS_WITH_REFUNDS : HIDDEN_TILE_METRICS
+    return showAds ? hidden : [...hidden, 'advCost' as const]
+  }, [showAds, showRefunds])
 
   const { selectedTile, selectedTileRange } = period
   const openRowDetails = useCallback(
@@ -253,9 +264,9 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
         title: row.title,
         dateRange: `${selectedTile.label} · ${formatDateRangePST(selectedTileRange.startDate, selectedTileRange.endDate)}`,
         data: rowBreakdown(row, selectedTile.apiPeriod),
-        sections: withoutAds(row.tax !== null ? LISTING_COST_BUCKETS_WITH_TAX : LISTING_COST_BUCKETS),
+        sections: withoutAds(costSections({ listing: true, refunds: showRefunds, tax: row.tax !== null })),
       }),
-    [selectedTile, selectedTileRange, showAds],
+    [selectedTile, selectedTileRange, showAds, showRefunds],
   )
 
   // `toast` is a new object every render; only its (stable) `info` callback may be a dependency, or `columns`
@@ -270,8 +281,9 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
         showAds,
         showCancelled,
         showTax,
+        showRefunds,
       }),
-    [openRowDetails, toastInfo, showAds, showCancelled, showTax],
+    [openRowDetails, toastInfo, showAds, showCancelled, showTax, showRefunds],
   )
 
   // Excel export of the products table, with the same filters the table shows
@@ -372,6 +384,8 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
                       salesRevenue: data?.sales ?? 0,
                       salesCount: formatNumber(data?.orders ?? 0, 0),
                       ordersUnitCount: formatNumber(data?.units ?? 0, 0),
+                      totalRefundsCount: data?.refunds ?? 0,
+                      refundsDisplay: showRefunds ? refundsLabel(data) : undefined,
                       taxDisplay: data?.buckets.tax.total != null ? money(data.buckets.tax.total) : undefined,
                       margin: data?.margin ?? 0,
                     }}
@@ -501,7 +515,7 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
             currency={appliedCurrency}
             headerExtra={<ChannelChips channels={details.data.channels} className="mt-2" />}
             renderBody={(data: CombinedPeriod) => (
-              <ChannelBreakdown period={data} sections={details.sections ?? withoutAds(COST_BUCKETS)} />
+              <ChannelBreakdown period={data} sections={details.sections ?? withoutAds(costSections({ listing: false, refunds: showRefunds, tax: true }))} />
             )}
           />
         )}
