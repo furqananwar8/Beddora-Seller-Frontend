@@ -109,7 +109,7 @@ export const PaymentProcessScreen: React.FC = () => {
                 type="search"
                 value={draft.search}
                 onChange={(event) => setDraft('search', event.target.value)}
-                placeholder="PP#, partner..."
+                placeholder="PP#, Payment#, partner..."
                 className="ds-input ds-input-default rounded-lg"
               />
             </FormField>
