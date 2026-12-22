@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import DateRangePicker, { type DateRangeValue } from '@/components/date-range-picker/DateRangePicker'
 import { ExportExcelButton } from '@/components/export-button/ExportExcelButton'
 import { FILL_PICKER, FilterBar, FilterItem } from '@/components/filter-bar/FilterBar'
@@ -13,14 +13,16 @@ import { TABLE_STATUS_VIEWPORT } from '@/design-system/tables'
 import { useFitToViewport } from '@/hooks/useFitToViewport'
 import { usePageSize } from '@/hooks/usePageSize'
 import { WarehouseEntriesModal } from '@/features/inventory/warehouse-inventory/WarehouseEntriesModal'
-import { useGetReconciliationChannelsQuery, useGetReconciliationQuery, type ReconciliationRow, type ReconciliationStatus } from '@/services/api/inventoryReconciliation.api'
+import { useGetReconciliationChannelsQuery, useGetReconciliationQuery, useGetReconciliationSkuOptionsQuery, type ReconciliationRow, type ReconciliationStatus } from '@/services/api/inventoryReconciliation.api'
 import type { WarehouseEntryKind } from '@/services/api/warehouseInventory.api'
 import { cn } from '@/utils/cn'
 import { ORDER_DATE_PRESETS, orderDays, thisMonth } from './orderDays'
 import { ReconciliationTable } from './ReconciliationTable'
 import { RefundHistoryModal } from './RefundHistoryModal'
 
-type Filters = { search: string; channels: string[]; status: ReconciliationStatus[]; dateRange: DateRangeValue }
+type Filters = { search: string; channels: string[]; skus: string[]; mappedSkus: string[]; status: ReconciliationStatus[]; dateRange: DateRangeValue }
+
+const toOptions = (skus: string[]) => skus.map((sku) => ({ value: sku, label: sku }))
 
 const STATUS_OPTIONS: FilterOption<ReconciliationStatus>[] = [
   { value: 'mismatch', label: 'Mismatch' },
@@ -32,19 +34,31 @@ export const ReconciliationScreen: React.FC = () => {
   const fit = useFitToViewport<HTMLDivElement>()
   const [page, setPage] = useState(1)
   const pageSize = usePageSize()
-  const defaults = useMemo<Filters>(() => ({ search: '', channels: [], status: [], dateRange: thisMonth() }), [])
+  const defaults = useMemo<Filters>(() => ({ search: '', channels: [], skus: [], mappedSkus: [], status: [], dateRange: thisMonth() }), [])
   const { draft, applied, setDraft, apply, reset, changed, activeCount } = useStagedFilters<Filters>(defaults, () => setPage(1))
 
   const query = {
     ...orderDays(applied.dateRange),
     channels: applied.channels.join(',') || undefined,
     status: applied.status.join(',') || undefined,
+    skus: applied.skus.join('\n') || undefined,
+    mappedSkus: applied.mappedSkus.join('\n') || undefined,
     search: applied.search.trim() || undefined,
     page,
     limit: pageSize,
   }
   const { data: channels = [], isLoading: loadingChannels } = useGetReconciliationChannelsQuery()
   const { data, isLoading, isFetching, error } = useGetReconciliationQuery(query)
+  // The SKU choices follow the channels and dates picked in the filters, applied or not
+  const { currentData: skuOptions, isFetching: loadingSkus } = useGetReconciliationSkuOptionsQuery({ ...orderDays(draft.dateRange), channels: draft.channels.join(',') || undefined })
+  // A picked SKU the new channels or dates don't have is dropped, so no hidden choice filters the table
+  useEffect(() => {
+    if (!skuOptions) return
+    const skus = draft.skus.filter((sku) => skuOptions.channelSkus.includes(sku))
+    const mappedSkus = draft.mappedSkus.filter((sku) => skuOptions.mappedSkus.includes(sku))
+    if (skus.length !== draft.skus.length) setDraft('skus', skus)
+    if (mappedSkus.length !== draft.mappedSkus.length) setDraft('mappedSkus', mappedSkus)
+  }, [skuOptions, draft.skus, draft.mappedSkus, setDraft])
   const channelLabel = (id: string) => channels.find((channel) => channel.id === id)?.label ?? id
 
   const [refundsOf, setRefundsOf] = useState<ReconciliationRow | null>(null)
@@ -77,6 +91,16 @@ export const ReconciliationScreen: React.FC = () => {
           <FilterItem>
             <FormField label="Channels" htmlFor="reconciliation-channels">
               <FilterMultiSelect id="reconciliation-channels" options={channels.map(({ id, label }) => ({ value: id, label }))} value={draft.channels} onChange={(value) => setDraft('channels', value)} anyLabel="Any channel" loading={loadingChannels} highlighted={changed.has('channels')} />
+            </FormField>
+          </FilterItem>
+          <FilterItem>
+            <FormField label="Channel SKU" htmlFor="reconciliation-skus">
+              <FilterMultiSelect id="reconciliation-skus" options={toOptions(skuOptions?.channelSkus ?? [])} value={draft.skus} onChange={(value) => setDraft('skus', value)} anyLabel="Any channel SKU" loading={loadingSkus} highlighted={changed.has('skus')} />
+            </FormField>
+          </FilterItem>
+          <FilterItem>
+            <FormField label="Mapped SKU" htmlFor="reconciliation-mapped-skus">
+              <FilterMultiSelect id="reconciliation-mapped-skus" options={toOptions(skuOptions?.mappedSkus ?? [])} value={draft.mappedSkus} onChange={(value) => setDraft('mappedSkus', value)} anyLabel="Any mapped SKU" loading={loadingSkus} highlighted={changed.has('mappedSkus')} />
             </FormField>
           </FilterItem>
           <FilterItem>
