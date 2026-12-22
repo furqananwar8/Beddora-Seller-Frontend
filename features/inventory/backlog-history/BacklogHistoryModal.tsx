@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useMemo, useState } from 'react'
+import React, { useState } from 'react'
 import { HistoryToolbar, type HistoryFilters } from '@/components/history-toolbar/HistoryToolbar'
 import { MultiSelectInput } from '@/components/multi-select-input/MultiSelectInput'
 import { PaginationFooter } from '@/components/pagination-footer/PaginationFooter'
@@ -8,15 +8,16 @@ import { Spinner } from '@/design-system/loaders'
 import { Modal } from '@/design-system/modals'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/design-system/tables'
 import { usePageSize } from '@/hooks/usePageSize'
-import { useGetBacklogHistoryQuery, useGetBacklogSkusQuery } from '@/services/api/backlogHistory.api'
+import { useGetBacklogHistoryQuery, useGetBacklogFiltersQuery } from '@/services/api/backlogHistory.api'
 import { cn } from '@/utils/cn'
 import { ANY_DATE } from '@/utils/dateRangeFilter'
 
 interface BacklogFilters extends HistoryFilters {
   skus: string[]
+  channels: string[]
 }
 
-const NO_FILTERS: BacklogFilters = { search: '', dateRange: ANY_DATE, skus: [] }
+const NO_FILTERS: BacklogFilters = { search: '', dateRange: ANY_DATE, skus: [], channels: [] }
 
 const HEADINGS = ['Date', 'SKU', 'Units', 'Screen', 'Record', 'Direction', 'Session', 'Linked', 'By']
 
@@ -25,20 +26,19 @@ const WHEN = (iso: string) => new Date(iso).toLocaleString([], { day: 'numeric',
 
 const count = (value: number) => value.toLocaleString('en-CA')
 
-/** The old warehouse sheet's outbound and return history, newest first, for any choice of SKUs. */
+/** The old warehouse sheet's outbound and return history, newest first, for any choice of SKUs and channels. */
 export const BacklogHistoryModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, onClose }) => {
   const pageSize = usePageSize()
   const [page, setPage] = useState(1)
   const [pending, setPending] = useState(NO_FILTERS)
   const [applied, setApplied] = useState(NO_FILTERS)
-  const { data: skus = [] } = useGetBacklogSkusQuery(undefined, { skip: !isOpen })
-  const options = useMemo(() => skus.map((sku) => ({ id: sku, name: sku })), [skus])
+  const { data: filterOptions } = useGetBacklogFiltersQuery(undefined, { skip: !isOpen })
   const { data: result, isLoading, isFetching, isError } = useGetBacklogHistoryQuery(
-    { skus: applied.skus, search: applied.search.trim(), from: applied.dateRange.startDate || undefined, to: applied.dateRange.endDate || undefined, page, limit: pageSize },
+    { skus: applied.skus, channels: applied.channels, search: applied.search.trim(), from: applied.dateRange.startDate || undefined, to: applied.dateRange.endDate || undefined, page, limit: pageSize },
     { skip: !isOpen }
   )
   const data = result?.data ?? []
-  const filtered = applied.skus.length > 0 || applied.search.trim() !== '' || Boolean(applied.dateRange.startDate)
+  const filtered = applied.skus.length > 0 || applied.channels.length > 0 || applied.search.trim() !== '' || Boolean(applied.dateRange.startDate)
   const apply = (next: BacklogFilters) => {
     setPending(next)
     setApplied(next)
@@ -51,16 +51,24 @@ export const BacklogHistoryModal: React.FC<{ isOpen: boolean; onClose: () => voi
         {result ? `${count(result.totals.OUT)} units out · ${count(result.totals.IN)} units returned. ` : ''}Entries from the old warehouse sheet, newest first.
       </p>
       <HistoryToolbar pending={pending} applied={applied} searchPlaceholder="Search SKU, UPC, channel or tracking" onChange={setPending} onApply={() => apply(pending)} onReset={() => apply(NO_FILTERS)}>
-        <MultiSelectInput
-          title="SKU"
-          options={options}
-          value={pending.skus}
-          onChange={(next) => setPending({ ...pending, skus: next })}
-          placeholder="All SKUs"
-          allLabel="All SKUs"
-          className="w-72"
-          panelClassName="max-h-72 overflow-y-auto"
-        />
+        {(
+          [
+            ['skus', 'SKU', 'w-72'],
+            ['channels', 'Channel', 'w-60'],
+          ] as const
+        ).map(([key, title, width]) => (
+          <MultiSelectInput
+            key={key}
+            title={title}
+            options={(filterOptions?.[key] ?? []).map((value) => ({ id: value, name: value }))}
+            value={pending[key]}
+            onChange={(next) => setPending({ ...pending, [key]: next })}
+            placeholder={`All ${title}s`}
+            allLabel={`All ${title}s`}
+            className={width}
+            panelClassName="max-h-72 overflow-y-auto"
+          />
+        ))}
       </HistoryToolbar>
       {isLoading ? (
         <div className="flex justify-center py-10">
