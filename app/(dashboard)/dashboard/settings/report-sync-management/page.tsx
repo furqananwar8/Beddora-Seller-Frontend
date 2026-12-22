@@ -53,6 +53,9 @@ export default function ReportSyncManagementPage() {
   const wayfair = useChannelSyncManagement(CHANNEL_SYNC_GROUPS.wayfair.channel)
   const temu = useChannelSyncManagement(CHANNEL_SYNC_GROUPS.temu.channel)
   const tiktok = useChannelSyncManagement(CHANNEL_SYNC_GROUPS.tiktok.channel)
+  const bestbuy = useChannelSyncManagement(CHANNEL_SYNC_GROUPS.bestbuy.channel)
+  const shein = useChannelSyncManagement(CHANNEL_SYNC_GROUPS.shein.channel)
+  const walmartRetail = useChannelSyncManagement(CHANNEL_SYNC_GROUPS.walmartRetail.channel)
   const campaign = useCampaignSyncManagement()
   const channels = [
     { config: CHANNEL_SYNC_GROUPS.walmart, sync: walmart },
@@ -60,6 +63,9 @@ export default function ReportSyncManagementPage() {
     { config: CHANNEL_SYNC_GROUPS.wayfair, sync: wayfair },
     { config: CHANNEL_SYNC_GROUPS.temu, sync: temu },
     { config: CHANNEL_SYNC_GROUPS.tiktok, sync: tiktok },
+    { config: CHANNEL_SYNC_GROUPS.bestbuy, sync: bestbuy },
+    { config: CHANNEL_SYNC_GROUPS.shein, sync: shein },
+    { config: CHANNEL_SYNC_GROUPS.walmartRetail, sync: walmartRetail },
   ]
 
   const amazonRows: SyncTableRow[] = MANAGED_SYNC_JOBS.flatMap(({ syncType, label, modes, hasStartDate = true }) =>

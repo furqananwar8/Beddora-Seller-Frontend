@@ -39,6 +39,21 @@ export const CHANNEL_SYNC_GROUPS = {
     title: 'TikTok',
     emptyText: 'No TikTok is connected (no TikTok app key, access token or shop configured).',
   },
+  bestbuy: {
+    channel: 'bestbuy',
+    title: 'Best Buy',
+    emptyText: 'Best Buy has no syncs registered.',
+  },
+  shein: {
+    channel: 'shein',
+    title: 'SHEIN',
+    emptyText: 'SHEIN has no syncs registered.',
+  },
+  walmartRetail: {
+    channel: 'walmart_retail',
+    title: 'Walmart Retail',
+    emptyText: 'Walmart Retail has no syncs registered.',
+  },
 } satisfies Record<string, ChannelSyncGroupConfig>
 
 /** A channel sync row (one data type and mode, covering every market / store) as a table row. */
