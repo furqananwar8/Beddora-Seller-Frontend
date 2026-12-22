@@ -9,6 +9,7 @@ import { useStagedFilters } from '@/components/filter-bar/useStagedFilters'
 import { FormField } from '@/components/form-field/FormField'
 import { Container } from '@/components/layout'
 import { PaginationFooter } from '@/components/pagination-footer/PaginationFooter'
+import { TABLE_STATUS_VIEWPORT } from '@/design-system/tables'
 import { useFitToViewport } from '@/hooks/useFitToViewport'
 import { usePageSize } from '@/hooks/usePageSize'
 import { WarehouseEntriesModal } from '@/features/inventory/warehouse-inventory/WarehouseEntriesModal'
@@ -94,7 +95,7 @@ export const ReconciliationScreen: React.FC = () => {
       </div>
 
       <div className={cn('overflow-hidden rounded-lg border border-border shadow-sm', isFetching && 'opacity-70 transition-opacity')}>
-        <div ref={fit.ref} style={fit.style} className="max-h-[calc(100vh-320px)] overflow-auto">
+        <div ref={fit.ref} style={fit.style} className={cn('max-h-[calc(100vh-320px)] overflow-auto', TABLE_STATUS_VIEWPORT)}>
           <ReconciliationTable
             rows={data?.data ?? []}
             isLoading={isLoading}
