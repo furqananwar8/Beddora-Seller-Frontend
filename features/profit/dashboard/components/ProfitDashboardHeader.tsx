@@ -61,6 +61,8 @@ interface ProfitDashboardHeaderProps {
 
   /** Extra controls rendered between the date range and the marketplace dropdown. */
   extraFilters?: React.ReactNode
+  /** Page actions at the right end of the row, after Apply Filters. */
+  actions?: React.ReactNode
   /** Draft filters differ from the applied ones: Apply Filters gets primary styling. */
   filterPending?: boolean
   /** Note rendered under the filter row (e.g. "press Apply Filters"). */
@@ -126,6 +128,7 @@ export const ProfitDashboardHeader: React.FC<
   disabled = false,
 
   extraFilters,
+  actions,
   filterPending = false,
   note,
   wrap = false,
@@ -297,6 +300,8 @@ export const ProfitDashboardHeader: React.FC<
             {showFilterButton && (
               <ApplyFiltersButton onClick={onFilter} pending={filterPending} disabled={disabled || isFiltering} />
             )}
+
+            {actions}
 
           </div>
         </div>

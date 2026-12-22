@@ -29,6 +29,7 @@ import { ChannelChips } from './components/ChannelBadges'
 import { ChannelMultiSelect } from './components/ChannelMultiSelect'
 import { buildChannelProductColumns } from './components/channelProductColumns'
 import { ChannelShareBar } from './components/ChannelShareBar'
+import { ReportRulesButton } from './components/ReportRulesButton'
 import { useChannelConnections, useChannelListings, useChannelReportSummary } from './data/useChannelReportData'
 import { combinePeriod, type CombinedPeriod } from './lib/aggregate'
 import { formatMoney, NOT_REPORTED } from './lib/format'
@@ -349,6 +350,7 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
           paddingClassName="py-4"
           onFilter={applyFilters}
           filterPending={filterPending}
+          actions={<ReportRulesButton channel={channel} />}
         />
 
         {/* Period tiles */}
