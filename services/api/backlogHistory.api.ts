@@ -20,9 +20,16 @@ export interface BacklogHistoryPage extends Page<BacklogEntry> {
   totals: { IN: number; OUT: number }
 }
 
-export interface BacklogHistoryParams {
-  /** None means every SKU. */
+/** What the filters offer: only what has history. */
+export interface BacklogFilterOptions {
   skus: string[]
+  channels: string[]
+}
+
+export interface BacklogHistoryParams {
+  /** None means every SKU; the same for channels. */
+  skus: string[]
+  channels: string[]
   /** YYYY-MM-DD, both included; none means all time. */
   from?: string
   to?: string
@@ -34,15 +41,15 @@ export interface BacklogHistoryParams {
 export const backlogHistoryApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getBacklogHistory: builder.query<BacklogHistoryPage, BacklogHistoryParams>({
-      query: ({ skus, search, ...rest }) => ({ url: '/inventory/backlog-history', params: { ...rest, skus: skus.length ? skus.join(',') : undefined, search: search || undefined } }),
+      query: ({ skus, channels, search, ...rest }) => ({ url: '/inventory/backlog-history', params: { ...rest, skus: skus.length ? skus.join(',') : undefined, channels: channels.length ? channels.join(',') : undefined, search: search || undefined } }),
       providesTags: ['Inventory'],
     }),
-    getBacklogSkus: builder.query<string[], void>({
-      query: () => '/inventory/backlog-history/skus',
-      transformResponse: unwrap<string[]>,
+    getBacklogFilters: builder.query<BacklogFilterOptions, void>({
+      query: () => '/inventory/backlog-history/filters',
+      transformResponse: unwrap<BacklogFilterOptions>,
       providesTags: ['Inventory'],
     }),
   }),
 })
 
-export const { useGetBacklogHistoryQuery, useGetBacklogSkusQuery } = backlogHistoryApi
+export const { useGetBacklogHistoryQuery, useGetBacklogFiltersQuery } = backlogHistoryApi
