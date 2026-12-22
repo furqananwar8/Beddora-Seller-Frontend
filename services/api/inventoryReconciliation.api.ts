@@ -41,6 +41,11 @@ export interface RefundHistoryPage extends Page<RefundEntry> {
   totals: { units: number; restocked: number; damaged: number; pending: number }
 }
 
+export interface SkuOptions {
+  channelSkus: string[]
+  mappedSkus: string[]
+}
+
 interface Range {
   /** Order days, YYYY-MM-DD, both included. */
   from: string
@@ -54,6 +59,9 @@ export interface ReconciliationParams extends Range {
   channels?: string
   status?: string
   search?: string
+  /** One SKU per line; left out means all. */
+  skus?: string
+  mappedSkus?: string
 }
 
 export interface RefundHistoryParams extends Range {
@@ -73,6 +81,11 @@ export const inventoryReconciliationApi = baseApi.injectEndpoints({
       query: () => '/inventory/reconciliation/channels',
       transformResponse: (response: { data: Array<{ id: string; label: string }> }) => response.data,
     }),
+    getReconciliationSkuOptions: builder.query<SkuOptions, { from: string; to: string; channels?: string }>({
+      query: (params) => ({ url: '/inventory/reconciliation/sku-options', params }),
+      transformResponse: (response: { data: SkuOptions }) => response.data,
+      providesTags: ['Inventory'],
+    }),
     getReconciliationRefunds: builder.query<RefundHistoryPage, RefundHistoryParams>({
       query: (params) => ({ url: '/inventory/reconciliation/refunds', params }),
       providesTags: ['Inventory'],
@@ -80,4 +93,4 @@ export const inventoryReconciliationApi = baseApi.injectEndpoints({
   }),
 })
 
-export const { useGetReconciliationQuery, useGetReconciliationChannelsQuery, useGetReconciliationRefundsQuery } = inventoryReconciliationApi
+export const { useGetReconciliationQuery, useGetReconciliationChannelsQuery, useGetReconciliationRefundsQuery, useGetReconciliationSkuOptionsQuery } = inventoryReconciliationApi
