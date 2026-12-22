@@ -27,6 +27,7 @@ export type ExportReport =
   | "cashflow-planning"
   | "sku-mapping"
   | "warehouse-inventory"
+  | "inventory-reconciliation"
   | "order-invoice-pdf"
   | "inbound-receiving-pdf"
   | "shipment-bol"

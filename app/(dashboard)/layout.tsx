@@ -42,6 +42,7 @@ const FIT_BELOW_HEADER_EXACT = [
   '/dashboard/inventory/shipments',
   '/dashboard/inventory/adjustments',
   '/dashboard/inventory/warehouse-inventory',
+  '/dashboard/inventory/reconciliation',
   '/dashboard/inventory/samples',
   '/dashboard/inventory/inventory-aging',
   '/dashboard/inventory/planner',
@@ -234,6 +235,12 @@ export default function DashboardLayout({
                 subject: 'inventory:warehouse-inventory',
                 action: 'read',
                 href: '/dashboard/inventory/warehouse-inventory',
+              },
+              {
+                label: 'Reconciliation',
+                subject: 'inventory:reconciliation',
+                action: 'read',
+                href: '/dashboard/inventory/reconciliation',
               },
               {
                 label: 'Samples',
