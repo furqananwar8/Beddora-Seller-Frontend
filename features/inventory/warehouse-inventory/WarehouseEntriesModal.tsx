@@ -11,6 +11,7 @@ import { Spinner } from '@/design-system/loaders'
 import { NewTabLink } from '@/components/new-tab-link/NewTabLink'
 import { CONTAINER_ROUTES } from '@/features/procurement/containers/routes'
 import { orderSearchHref } from '@/features/shipping/shippingMeta'
+import { cn } from '@/utils/cn'
 import { useGetWarehouseEntriesQuery, type WarehouseEntry, type WarehouseEntryKind } from '@/services/api/warehouseInventory.api'
 
 interface WarehouseEntriesModalProps {
@@ -76,7 +77,7 @@ export const WarehouseEntriesModal: React.FC<WarehouseEntriesModalProps> = ({ ta
   const signed = kind === 'units' || kind === 'platform-ca' || kind === 'platform-us'
 
   return (
-    <Modal isOpen={target !== null} onClose={onClose} title={target ? `${label} · ${target.product.sku}` : label} size="2xl" className="max-w-[90rem]">
+    <Modal isOpen={target !== null} onClose={onClose} title={target ? `${label} · ${target.product.sku}` : label} size="2xl" className="max-w-[90rem]" bodyClassName="flex flex-col">
       {target && (
         <p className="mb-3 text-sm text-text-muted">
           {target.product.name} · {units.toLocaleString('en-CA')} {units === 1 ? 'unit' : 'units'} {KIND_SUMMARY[kind]}
@@ -110,10 +111,11 @@ export const WarehouseEntriesModal: React.FC<WarehouseEntriesModalProps> = ({ ta
       ) : data.length === 0 ? (
         <p className="py-6 text-center text-text-muted">{filtered ? 'No entries match this filter.' : KIND_EMPTY[kind]}</p>
       ) : (
-        <div className={isFetching ? 'opacity-70 transition-opacity' : undefined}>
-        <div className="overflow-x-auto rounded-lg border border-border">
+        <div className={cn('flex min-h-0 flex-col', isFetching && 'opacity-70 transition-opacity')}>
+        {/* The table scrolls, not the modal: header and total row stick, the pager stays below */}
+          <div className="min-h-[12rem] overflow-auto rounded-lg border border-border">
           <Table className="min-w-full" wrapperClassName="overflow-visible">
-            <TableHeader className="bg-secondary-50 text-xs uppercase tracking-wide text-text-muted">
+            <TableHeader className="sticky top-0 z-10 bg-secondary-50 shadow-sm text-xs uppercase tracking-wide text-text-muted">
               <TableRow>
                 {['Date', 'Units', 'Screen', 'Record', 'Direction', 'Session', 'Linked', 'By'].map((heading) => (
                   <TableHead key={heading} className="whitespace-nowrap px-3 py-2 text-center font-semibold">
@@ -186,7 +188,7 @@ export const WarehouseEntriesModal: React.FC<WarehouseEntriesModalProps> = ({ ta
               ))}
             </TableBody>
             {!breakdown && result && (
-              <TableFooter className="border-t border-border bg-secondary-50 text-center font-semibold">
+              <TableFooter className="sticky bottom-0 z-10 border-t border-border bg-secondary-50 text-center font-semibold">
                 <TableRow>
                   <TableCell className="px-3 py-2 text-left">Total · {result.totalRecords.toLocaleString('en-CA')} {result.totalRecords === 1 ? 'entry' : 'entries'}</TableCell>
                   <TableCell className="px-3 py-2 tabular-nums">

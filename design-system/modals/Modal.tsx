@@ -25,6 +25,8 @@ export interface ModalProps {
   children: React.ReactNode
   size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl'
   className?: string
+  /** Extra classes for the body under the header, e.g. a flex column so a table inside takes the scroll. */
+  bodyClassName?: string
   /** Close when the dimmed area outside the modal is clicked. Off by default: the close button is the way out. */
   closeOnBackdropClick?: boolean
   /** Close when Escape is pressed. Off by default for the same reason. */
@@ -39,6 +41,7 @@ export const Modal: React.FC<ModalProps> = ({
   children,
   size = 'md',
   className,
+  bodyClassName,
   closeOnBackdropClick = false,
   closeOnEscape = false,
 }) => {
@@ -106,7 +109,7 @@ export const Modal: React.FC<ModalProps> = ({
           </div>
         )}
         {header && <div className="shrink-0 px-6 pt-4">{header}</div>}
-        <div className={cn('ds-modal-content', fixedTop && 'min-h-0 flex-1 overflow-y-auto pt-0', title && !header && 'mt-4')}>{children}</div>
+        <div className={cn('ds-modal-content', fixedTop && 'min-h-0 flex-1 overflow-y-auto pt-0', title && !header && 'mt-4', bodyClassName)}>{children}</div>
         <button
           type="button"
           onClick={onClose}

@@ -54,7 +54,7 @@ export const RefundHistoryModal: React.FC<RefundHistoryModalProps> = ({ channel,
   }
 
   return (
-    <Modal isOpen onClose={onClose} title={`Refunds · ${sku}`} size="2xl" className="max-w-[90rem]">
+    <Modal isOpen onClose={onClose} title={`Refunds · ${sku}`} size="2xl" className="max-w-[90rem]" bodyClassName="flex flex-col">
       <p className="mb-3 text-sm text-text-muted">
         {channelLabel}
         {data && ` · ${data.totals.units} units refunded: ${data.totals.restocked} restocked, ${data.totals.damaged} damaged, ${data.totals.pending} pending return`}, newest first.
@@ -71,10 +71,11 @@ export const RefundHistoryModal: React.FC<RefundHistoryModalProps> = ({ channel,
       ) : !data?.data.length ? (
         <p className="py-6 text-center text-text-muted">No refunds match.</p>
       ) : (
-        <>
-          <div className="overflow-x-auto rounded-lg border border-border">
+        <div className="flex min-h-0 flex-col">
+          {/* The table scrolls, not the modal: header and total row stick, the pager stays below */}
+          <div className="min-h-[12rem] overflow-auto rounded-lg border border-border">
             <Table className="min-w-full" wrapperClassName="overflow-visible">
-              <TableHeader className="bg-secondary-50 text-xs uppercase tracking-wide text-text-muted">
+              <TableHeader className="sticky top-0 z-10 bg-secondary-50 shadow-sm text-xs uppercase tracking-wide text-text-muted">
                 <TableRow>
                   {['Refund date', 'Order date', 'Order #', 'Refund ID', 'Reason', 'Units', 'Return status'].map((heading) => (
                     <TableHead key={heading} className="whitespace-nowrap px-3 py-2 text-center font-semibold">
@@ -98,7 +99,7 @@ export const RefundHistoryModal: React.FC<RefundHistoryModalProps> = ({ channel,
                   </TableRow>
                 ))}
               </TableBody>
-              <TableFooter className="border-t border-border bg-secondary-50 text-center font-semibold">
+              <TableFooter className="sticky bottom-0 z-10 border-t border-border bg-secondary-50 text-center font-semibold">
                 <TableRow>
                   <TableCell colSpan={5} className="px-3 py-2 text-left">
                     Total · {data.totalRecords} {data.totalRecords === 1 ? 'entry' : 'entries'}
@@ -110,7 +111,7 @@ export const RefundHistoryModal: React.FC<RefundHistoryModalProps> = ({ channel,
             </Table>
           </div>
           <PaginationFooter selectablePageSize page={data.page} pageSize={data.limit} totalItems={data.totalRecords} totalPages={data.totalPages} onPageChange={setPage} itemLabel="entries" />
-        </>
+        </div>
       )}
     </Modal>
   )
