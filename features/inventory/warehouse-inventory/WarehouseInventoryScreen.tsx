@@ -16,6 +16,7 @@ import { PLATFORMS, PLATFORM_META } from '@/features/procurement/shared/platform
 import type { ProductPlatform } from '@/services/api/procurement.api'
 import { useGetWarehouseInventoryQuery, type StockFilter, type WarehouseEntryKind, type WarehouseInventoryRow } from '@/services/api/warehouseInventory.api'
 import { cn } from '@/utils/cn'
+import { BacklogHistoryButton } from '../backlog-history/BacklogHistoryButton'
 import { SampleHistoryModal } from '../samples/SampleHistoryModal'
 import { WarehouseEntriesModal } from './WarehouseEntriesModal'
 import { WarehouseInventoryTable } from './WarehouseInventoryTable'
@@ -51,7 +52,10 @@ export const WarehouseInventoryScreen: React.FC = () => {
           <h1 className="text-xl font-bold text-text-primary sm:text-2xl">Warehouse Inventory</h1>
           <p className="mt-1 text-sm text-text-muted">Stock per SKU at Amazon, in our warehouses and in containers on their way, with the pipeline at its landed cost.</p>
         </div>
-        <ExportExcelButton report="warehouse-inventory" filters={query} noun="warehouse inventory export" paging={data} />
+        <div className="flex flex-wrap items-center gap-2">
+          <BacklogHistoryButton />
+          <ExportExcelButton report="warehouse-inventory" filters={query} noun="warehouse inventory export" paging={data} />
+        </div>
       </div>
 
       <div className="mb-4 rounded-lg border border-border bg-surface p-4 shadow-sm">
