@@ -3,14 +3,16 @@
 import React, { useState } from 'react'
 import { CircleHelp } from 'lucide-react'
 import { Modal } from '@/design-system/modals'
+import { useIsAuditUser } from '@/hooks/useIsAuditUser'
 import type { ChannelId } from '../channelReport.types'
 import { REPORT_RULES } from '../config/reportRules'
 
-/** The help icon of a channel's Live Report: opens the rules behind its figures. */
+/** The help icon of a channel's Live Report: opens the rules behind its figures. Audit users only. */
 export const ReportRulesButton: React.FC<{ channel: ChannelId }> = ({ channel }) => {
   const [isOpen, setOpen] = useState(false)
+  const isAuditUser = useIsAuditUser()
   const rules = REPORT_RULES[channel]
-  if (!rules) return null
+  if (!rules || !isAuditUser) return null
 
   return (
     <>
