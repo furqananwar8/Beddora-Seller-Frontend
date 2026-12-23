@@ -289,7 +289,7 @@ export const PackagingListsScreen: React.FC = () => {
 
       <Modal isOpen={requested !== null} onClose={() => setRequested(null)} title={`${requested?.containerNo ?? 'Container'} requested`} size="sm">
         <div className="text-sm text-text-secondary">
-          <p>A placeholder container now carries {requested?.plNo}.</p>
+          <p>Request received. A placeholder container now carries {requested?.plNo}.</p>
           <div className="mt-3">
             <NotifiedList people={requested?.notified ?? []} heading="Notified" />
           </div>
@@ -310,9 +310,11 @@ export const PackagingListsScreen: React.FC = () => {
   )
 }
 
-/** The people a notification reaches, or how to set them when nobody is configured. */
+/** The people a notification reaches, or why there are none. */
 function NotifiedList({ people, heading }: { people: NotifiedPerson[]; heading: string }) {
-  if (people.length === 0)
+  const others = people.filter((person) => !person.isYou)
+  if (others.length === 0 && people.length > 0) return <p>You are the only person set to be notified, so no message is sent.</p>
+  if (others.length === 0)
     return (
       <p>
         No one is configured to be notified - set recipients in{' '}
@@ -324,9 +326,9 @@ function NotifiedList({ people, heading }: { people: NotifiedPerson[]; heading: 
     )
   return (
     <div>
-      <p className="font-semibold text-text-primary">{heading} ({people.length})</p>
+      <p className="font-semibold text-text-primary">{heading} ({others.length})</p>
       <ul className="mt-1 list-disc pl-5">
-        {people.map((person) => (
+        {others.map((person) => (
           <li key={person.id}>{person.name}</li>
         ))}
       </ul>

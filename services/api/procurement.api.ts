@@ -9,6 +9,8 @@ interface Envelope<T> {
 export interface NotifiedPerson {
   id: number
   name: string
+  /** The person asking: named by the rule but never sent the message. */
+  isYou?: boolean
 }
 
 const unwrap = <T,>(response: Envelope<T>): T => response.data
