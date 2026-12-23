@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
-import { useApiFeedback } from "@/hooks/useApiFeedback";
 
 import { Container } from '@/components/layout'
 import { Switch } from '@/components/switch/Switch'
@@ -83,7 +82,6 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
   // ──────────────────────────────
 
   const period = useTilePeriodFilters({ storageKey: STORAGE_KEY })
-  const toast = useApiFeedback();
   const { data: connectionsData, isLoading: connectionsLoading } = useChannelConnections()
   const connections = connectionsData ?? []
   // Stable while loading, so the selections derived from it do not change on every render
@@ -271,21 +269,16 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
     [selectedTile, selectedTileRange, showAds, showRefunds],
   )
 
-  // `toast` is a new object every render; only its (stable) `info` callback may be a dependency, or `columns`
-  // changes each render, the table re-sorts, reports a new view, and the screen re-renders forever.
-  const toastInfo = toast.info
   const columns = useMemo(
     () =>
       buildChannelProductColumns({
-        onLinkProduct: (row: ProductRow) =>
-          toastInfo(`Linking "${row.listing?.channelSku}" to a product arrives with the API phase.`),
         onShowDetails: openRowDetails,
         showAds,
         showCancelled,
         showTax,
         showRefunds,
       }),
-    [openRowDetails, toastInfo, showAds, showCancelled, showTax, showRefunds],
+    [openRowDetails, showAds, showCancelled, showTax, showRefunds],
   )
 
   // Excel export of the products table, with the same filters the table shows

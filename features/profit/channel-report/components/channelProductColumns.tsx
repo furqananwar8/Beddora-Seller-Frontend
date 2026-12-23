@@ -19,7 +19,6 @@ import type { ProductRow } from '../lib/productRows'
  */
 
 interface ColumnOptions {
-  onLinkProduct: (row: ProductRow) => void
   /** Opens the row's breakdown (same modal as the tiles). */
   onShowDetails: (row: ProductRow) => void
   /** False leaves the Ads column out. */
@@ -38,8 +37,7 @@ const ProductCell: React.FC<{
   isChild: boolean
   isExpanded: boolean
   onToggle: () => void
-  onLinkProduct: (row: ProductRow) => void
-}> = ({ row, isChild, isExpanded, onToggle, onLinkProduct }) => (
+}> = ({ row, isChild, isExpanded, onToggle }) => (
   <div>
     <ProductIdentityCell
       product={{
@@ -57,17 +55,10 @@ const ProductCell: React.FC<{
       showUnitStats={false}
     />
     {row.unlinked && (
-      <div className={cn('flex items-center gap-2 mt-1 pl-[60px]', isChild && 'pl-[88px]')}>
+      <div className={cn('mt-1 pl-[60px]', isChild && 'pl-[88px]')}>
         <span className="px-1.5 py-0.5 text-[11px] font-semibold rounded border border-warning-200 bg-warning-50 text-danger-700">
-          Not linked · COGS missing
+          SKU not mapped to any internal SKU
         </span>
-        <button
-          type="button"
-          onClick={() => onLinkProduct(row)}
-          className="text-xs text-primary-600 underline hover:text-primary-700"
-        >
-          Link to product
-        </button>
       </div>
     )}
   </div>
@@ -111,7 +102,6 @@ const costColumn = (id: ListingBucketId, header: string): ProductTableColumn<Pro
 })
 
 export const buildChannelProductColumns = ({
-  onLinkProduct,
   onShowDetails,
   showAds,
   showCancelled,
@@ -130,7 +120,6 @@ export const buildChannelProductColumns = ({
         isChild={ctx.isChild}
         isExpanded={ctx.isExpanded}
         onToggle={ctx.toggle}
-        onLinkProduct={onLinkProduct}
       />
     ),
   },
