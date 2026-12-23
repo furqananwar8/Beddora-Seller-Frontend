@@ -14,6 +14,8 @@ import { orderSearchHref } from '@/features/shipping/shippingMeta'
 import { cn } from '@/utils/cn'
 import { useGetWarehouseEntriesQuery, type WarehouseEntry, type WarehouseEntryKind } from '@/services/api/warehouseInventory.api'
 
+const PAGE_SIZE_SCOPE = 'warehouse-entries'
+
 interface WarehouseEntriesModalProps {
   /** The SKU and which count was clicked; null keeps the modal closed. */
   target: { product: { id: number; sku: string; name: string }; kind: WarehouseEntryKind } | null
@@ -58,7 +60,7 @@ export const WarehouseEntriesModal: React.FC<WarehouseEntriesModalProps> = ({ ta
   const kind = target?.kind ?? 'damaged'
   // A breakdown (total, pipeline) is a short list of places: no date range, search or paging
   const breakdown = kind === 'total' || kind === 'pipeline'
-  const pageSize = usePageSize()
+  const pageSize = usePageSize(10, PAGE_SIZE_SCOPE)
   const [page, setPage] = useState(1)
   const [pending, setPending] = useState<EntryFilters>(NO_ENTRY_FILTERS)
   const [applied, setApplied] = useState<EntryFilters>(NO_ENTRY_FILTERS)
@@ -201,7 +203,7 @@ export const WarehouseEntriesModal: React.FC<WarehouseEntriesModalProps> = ({ ta
             )}
           </Table>
         </div>
-        {!breakdown && result && <PaginationFooter selectablePageSize page={result.page} pageSize={result.limit} totalItems={result.totalRecords} totalPages={result.totalPages} onPageChange={setPage} itemLabel="entries" />}
+        {!breakdown && result && <PaginationFooter selectablePageSize pageSizeScope={PAGE_SIZE_SCOPE} page={result.page} pageSize={result.limit} totalItems={result.totalRecords} totalPages={result.totalPages} onPageChange={setPage} itemLabel="entries" />}
         </div>
       )}
     </Modal>

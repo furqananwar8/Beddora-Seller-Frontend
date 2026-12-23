@@ -12,6 +12,8 @@ import { useGetBacklogHistoryQuery, useGetBacklogFiltersQuery } from '@/services
 import { cn } from '@/utils/cn'
 import { ANY_DATE } from '@/utils/dateRangeFilter'
 
+const PAGE_SIZE_SCOPE = 'backlog-history'
+
 interface BacklogFilters extends HistoryFilters {
   skus: string[]
   channels: string[]
@@ -28,7 +30,7 @@ const count = (value: number) => value.toLocaleString('en-CA')
 
 /** The old warehouse sheet's outbound and return history, newest first, for any choice of SKUs and channels. */
 export const BacklogHistoryModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, onClose }) => {
-  const pageSize = usePageSize()
+  const pageSize = usePageSize(10, PAGE_SIZE_SCOPE)
   const [page, setPage] = useState(1)
   const [pending, setPending] = useState(NO_FILTERS)
   const [applied, setApplied] = useState(NO_FILTERS)
@@ -126,7 +128,7 @@ export const BacklogHistoryModal: React.FC<{ isOpen: boolean; onClose: () => voi
               )}
             </Table>
           </div>
-          {result && <PaginationFooter selectablePageSize page={result.page} pageSize={result.limit} totalItems={result.totalRecords} totalPages={result.totalPages} onPageChange={setPage} itemLabel="entries" />}
+          {result && <PaginationFooter selectablePageSize pageSizeScope={PAGE_SIZE_SCOPE} page={result.page} pageSize={result.limit} totalItems={result.totalRecords} totalPages={result.totalPages} onPageChange={setPage} itemLabel="entries" />}
         </div>
       )}
     </Modal>

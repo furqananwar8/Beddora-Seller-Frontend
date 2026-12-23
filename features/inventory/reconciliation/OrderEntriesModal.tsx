@@ -8,6 +8,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { usePageSize } from '@/hooks/usePageSize'
 import { useGetReconciliationOrdersQuery, type OrderEntryKind } from '@/services/api/inventoryReconciliation.api'
 
+const PAGE_SIZE_SCOPE = 'order-entries'
+
 export interface DayRange {
   dayFrom: string
   dayTo: string
@@ -32,7 +34,7 @@ interface OrderEntriesModalProps {
 /** The orders behind one Scanned or Pending Scan figure. Mounted only while open. */
 export const OrderEntriesModal: React.FC<OrderEntriesModalProps> = ({ target, channelLabel, range, onClose }) => {
   const [page, setPage] = useState(1)
-  const pageSize = usePageSize()
+  const pageSize = usePageSize(10, PAGE_SIZE_SCOPE)
   const { data, isLoading, isError } = useGetReconciliationOrdersQuery({ ...target, ...range, page, limit: pageSize })
   const days = target.dayFrom ? (target.dayFrom === target.dayTo ? target.dayFrom : `${target.dayFrom} to ${target.dayTo}`) : `${range.from} to ${range.to}`
 
@@ -77,7 +79,7 @@ export const OrderEntriesModal: React.FC<OrderEntriesModalProps> = ({ target, ch
               </TableBody>
             </Table>
           </div>
-          <PaginationFooter selectablePageSize page={data.page} pageSize={data.limit} totalItems={data.totalRecords} totalPages={data.totalPages} onPageChange={setPage} itemLabel="orders" />
+          <PaginationFooter selectablePageSize pageSizeScope={PAGE_SIZE_SCOPE} page={data.page} pageSize={data.limit} totalItems={data.totalRecords} totalPages={data.totalPages} onPageChange={setPage} itemLabel="orders" />
         </div>
       )}
     </Modal>

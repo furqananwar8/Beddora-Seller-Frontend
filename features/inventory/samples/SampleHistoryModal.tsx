@@ -9,6 +9,8 @@ import { Spinner } from '@/design-system/loaders'
 import { useGetProductSamplesQuery } from '@/services/api/samples.api'
 import { sampleAmount, sampleDay } from './sampleMeta'
 
+const PAGE_SIZE_SCOPE = 'sample-history'
+
 interface SampleHistoryModalProps {
   /** The SKU whose samples are shown; null keeps the modal closed. */
   product: { id: number; sku: string; name: string } | null
@@ -18,7 +20,7 @@ interface SampleHistoryModalProps {
 /** Every sample of a SKU in its Samples section: the PO, what was paid and when, and when it was added. */
 export const SampleHistoryModal: React.FC<SampleHistoryModalProps> = ({ product, onClose }) => {
   const { data = [], isLoading, isError } = useGetProductSamplesQuery(product?.id ?? 0, { skip: !product })
-  const pageSize = usePageSize()
+  const pageSize = usePageSize(10, PAGE_SIZE_SCOPE)
   const [page, setPage] = useState(1)
   useEffect(() => setPage(1), [product?.id])
   const shown = data.slice((page - 1) * pageSize, page * pageSize)
@@ -67,7 +69,7 @@ export const SampleHistoryModal: React.FC<SampleHistoryModalProps> = ({ product,
               </TableRow>
             </TableFooter>
           </Table>
-          <PaginationFooter selectablePageSize page={page} pageSize={pageSize} totalItems={data.length} totalPages={Math.ceil(data.length / pageSize)} onPageChange={setPage} itemLabel="samples" />
+          <PaginationFooter selectablePageSize pageSizeScope={PAGE_SIZE_SCOPE} page={page} pageSize={pageSize} totalItems={data.length} totalPages={Math.ceil(data.length / pageSize)} onPageChange={setPage} itemLabel="samples" />
         </div>
       )}
     </Modal>

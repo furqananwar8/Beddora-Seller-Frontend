@@ -9,6 +9,8 @@ interface PaginationFooterProps {
   onPageChange: (page: number) => void;
   /** Shows the rows-per-page picker and saves the choice for this user and screen. The screen reads it with usePageSize. */
   selectablePageSize?: boolean;
+  /** Set in a pop-up, with the same value it gives usePageSize, to save its choice apart from the screen's. */
+  pageSizeScope?: string;
   itemLabel?: string; // e.g. "products", "orders" — defaults to "items"
 }
 
@@ -20,8 +22,9 @@ export function PaginationFooter({
   onPageChange,
   itemLabel = 'items',
   selectablePageSize = false,
+  pageSizeScope,
 }: PaginationFooterProps) {
-  const savePageSize = useSavePageSize();
+  const savePageSize = useSavePageSize(pageSizeScope);
   if (totalPages <= 1 && !(selectablePageSize && totalItems > 0)) return null;
 
   const startItem = (page - 1) * pageSize + 1;

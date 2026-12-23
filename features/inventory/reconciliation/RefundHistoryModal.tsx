@@ -13,6 +13,8 @@ import { useGetReconciliationRefundsQuery, type ReturnStatus } from '@/services/
 import { cn } from '@/utils/cn'
 import { orderDays } from './orderDays'
 
+const PAGE_SIZE_SCOPE = 'refund-history'
+
 type Filters = HistoryFilters & { status: ReturnStatus | 'all' }
 
 const STATUS: Record<ReturnStatus, { label: string; tone: string }> = {
@@ -37,7 +39,7 @@ export const RefundHistoryModal: React.FC<RefundHistoryModalProps> = ({ channel,
   const [pending, setPending] = useState(initial)
   const [applied, setApplied] = useState(initial)
   const [page, setPage] = useState(1)
-  const pageSize = usePageSize()
+  const pageSize = usePageSize(10, PAGE_SIZE_SCOPE)
   const { data, isLoading, isError } = useGetReconciliationRefundsQuery({
     channel,
     sku,
@@ -110,7 +112,7 @@ export const RefundHistoryModal: React.FC<RefundHistoryModalProps> = ({ channel,
               </TableFooter>
             </Table>
           </div>
-          <PaginationFooter selectablePageSize page={data.page} pageSize={data.limit} totalItems={data.totalRecords} totalPages={data.totalPages} onPageChange={setPage} itemLabel="entries" />
+          <PaginationFooter selectablePageSize pageSizeScope={PAGE_SIZE_SCOPE} page={data.page} pageSize={data.limit} totalItems={data.totalRecords} totalPages={data.totalPages} onPageChange={setPage} itemLabel="entries" />
         </div>
       )}
     </Modal>
