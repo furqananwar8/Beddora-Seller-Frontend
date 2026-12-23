@@ -33,6 +33,7 @@ import { FbaStockPopover } from './components/FbaStockPopover'
 import { useGetFbaStockQuery, type FbaStockSummary } from '@/services/api/inventoryPlanner.api'
 import { cn } from '@/utils/cn'
 import { useColumnResize } from '@/hooks/useColumnResize'
+import { useFrozenColumns } from '@/hooks/useFrozenColumns'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useFitToViewport } from '@/hooks/useFitToViewport'
 import { ColumnResizeHandle, columnWidthStyle } from '@/components/column-resize-handle/ColumnResizeHandle'
@@ -41,6 +42,9 @@ import { lossTone, profitTone } from '@/utils/profitTone'
 /* ──────────────────────────────────────────────────────
  * Types
  * ────────────────────────────────────────────────────── */
+
+/** Starting widths of the two columns `frozenColumnsKey` freezes: the product, then the figure beside it. */
+const FROZEN_WIDTHS = [380, 110] as const
 
 /** State handed to a column's cell renderer. */
 export interface ProductTableCellContext {
@@ -73,6 +77,8 @@ export interface SellerboardProductsTableProps {
   error?: any
   /** Custom columns. Rows are then arbitrary objects (not ProductProfitBreakdown). */
   columns?: ProductTableColumn[]
+  /** `columns` mode: freezes the first two columns behind one drag handle; their width is remembered under this key. */
+  frozenColumnsKey?: string
   /** Unique key of a row. Defaults to `row.sku`. */
   getRowKey?: (row: any) => string
   /** Extra classes for a row in `columns` mode, e.g. a background tint by status. */
@@ -540,6 +546,7 @@ export const SellerboardProductsTable: React.FC<
     searchTerm = '',
     error,
     columns,
+    frozenColumnsKey,
     getRowKey,
     getRowClassName,
     defaultSortColumn = 'netProfit',
@@ -564,6 +571,9 @@ export const SellerboardProductsTable: React.FC<
     // Phones: the frozen Product column would fill the screen and hide every other column, so it scrolls with the row and is narrower
     const compact = useMediaQuery('(max-width: 767px)')
     const productColumnStyle = columnWidthStyle(compact ? 220 : productColumn.width)
+    const { frozen, resize: frozenBlock } = useFrozenColumns(FROZEN_WIDTHS, frozenColumnsKey ?? 'products-frozen-width')
+    // phones: frozen columns would fill the screen, so they scroll with the row
+    const isFrozen = (index: number) => Boolean(frozenColumnsKey) && !compact && index < FROZEN_WIDTHS.length
     const managersOfRow = (product: ProductWithChildren): string[] => {
       if (!managersOfSku) return []
       const skus = product.children?.length ? product.children.map((child) => child.sku) : [product.sku]
@@ -830,19 +840,22 @@ export const SellerboardProductsTable: React.FC<
         <React.Fragment key={key}>
           <TableRow
             className={cn(
-              'hover:bg-surface-secondary transition-colors',
+              'group/row hover:bg-surface-secondary transition-colors',
               isChild && 'bg-surface-secondary/30',
               getRowClassName?.(row)
             )}
           >
-            {columns!.map((column) => (
+            {columns!.map((column, index) => (
               <TableCell
                 key={column.id}
+                style={isFrozen(index) ? frozen.cell(index).style : undefined}
                 className={cn(
                   'px-4 py-3 align-middle',
                   column.align === 'left' && 'text-left',
                   column.align === 'center' && 'text-center',
-                  (!column.align || column.align === 'right') && 'text-right whitespace-nowrap'
+                  (!column.align || column.align === 'right') && 'text-right whitespace-nowrap',
+                  // the frozen cell is solid, so it takes the row's tint itself
+                  isFrozen(index) && [frozen.cell(index).className, getRowClassName?.(row)]
                 )}
               >
                 {column.render(row, {
@@ -1119,16 +1132,17 @@ export const SellerboardProductsTable: React.FC<
             <TableHeader className="sticky top-0 z-20 bg-surface shadow-sm">
               {columns ? (
                 <TableRow className="bg-surface h-12">
-                  {columns.map((column) => (
+                  {columns.map((column, index) => (
                     <TableHead
                       key={column.id}
-                      style={{ minWidth: column.minWidth }}
+                      style={isFrozen(index) ? frozen.head(index).style : { minWidth: column.minWidth }}
                       className={cn(
                         '!max-w-none sticky top-0 z-20 bg-surface py-3 px-4 border-b border-border align-middle',
                         column.sortValue && 'cursor-pointer hover:bg-surface-secondary',
                         column.align === 'left' && 'text-left',
                         column.align === 'center' && 'text-center',
-                        (!column.align || column.align === 'right') && 'text-right'
+                        (!column.align || column.align === 'right') && 'text-right',
+                        isFrozen(index) && frozen.head(index).className
                       )}
                       onClick={column.sortValue ? () => handleSort(column.id) : undefined}
                     >
@@ -1143,6 +1157,12 @@ export const SellerboardProductsTable: React.FC<
                         <span>{column.header}</span>
                         {column.sortValue && <SortIcon column={column.id} />}
                       </div>
+                      {isFrozen(index) && index === FROZEN_WIDTHS.length - 1 && (
+                        // a drag (or its click) on the handle must not sort the column
+                        <span onClick={(event) => event.stopPropagation()}>
+                          <ColumnResizeHandle resize={frozenBlock} column="frozen" prominent />
+                        </span>
+                      )}
                     </TableHead>
                   ))}
                 </TableRow>

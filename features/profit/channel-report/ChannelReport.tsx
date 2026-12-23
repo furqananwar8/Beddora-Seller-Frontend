@@ -477,6 +477,7 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
                 isFetching={listingsFetching}
                 columns={columns}
                 getRowKey={(row: ProductRow) => row.key}
+                frozenColumnsKey="channel-report-frozen-width"
                 getRowClassName={(row: ProductRow) => (isCancelledOnly(row) ? 'bg-danger-50 text-text-secondary' : undefined)}
                 pageSize={PAGE_SIZE}
                 onViewChange={(view) =>
