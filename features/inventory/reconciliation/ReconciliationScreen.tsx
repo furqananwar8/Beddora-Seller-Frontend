@@ -18,6 +18,7 @@ import type { WarehouseEntryKind } from '@/services/api/warehouseInventory.api'
 import { cn } from '@/utils/cn'
 import { CancelledShipments } from './CancelledShipments'
 import { ORDER_DATE_PRESETS, orderDays, thisMonth } from './orderDays'
+import { ReconciliationSummary } from './ReconciliationSummary'
 import { ReconciliationTable } from './ReconciliationTable'
 import { OrderEntriesModal, type OrderEntriesTarget } from './OrderEntriesModal'
 import { RefundHistoryModal } from './RefundHistoryModal'
@@ -134,6 +135,8 @@ export const ReconciliationScreen: React.FC = () => {
           </FilterItem>
         </FilterBar>
       </div>
+
+      <ReconciliationSummary totals={data?.totals} />
 
       <div className={cn('overflow-hidden rounded-lg border border-border shadow-sm', isFetching && 'opacity-70 transition-opacity')}>
         <div ref={fit.ref} style={fit.style} className={cn('max-h-[calc(100vh-320px)] overflow-auto', TABLE_STATUS_VIEWPORT)}>
