@@ -30,11 +30,12 @@ interface RefundHistoryModalProps {
   sku: string
   /** The order date range the screen shows: where the modal starts and what Reset returns to. */
   dateRange: DateRangeValue
+  countries?: string
   onClose: () => void
 }
 
 /** Every refund of one channel SKU's orders, and whether the units came back. Mounted only while open. */
-export const RefundHistoryModal: React.FC<RefundHistoryModalProps> = ({ channel, channelLabel, sku, dateRange, onClose }) => {
+export const RefundHistoryModal: React.FC<RefundHistoryModalProps> = ({ channel, channelLabel, sku, dateRange, countries, onClose }) => {
   const initial: Filters = { search: '', status: 'all', dateRange }
   const [pending, setPending] = useState(initial)
   const [applied, setApplied] = useState(initial)
@@ -43,6 +44,7 @@ export const RefundHistoryModal: React.FC<RefundHistoryModalProps> = ({ channel,
   const { data, isLoading, isError } = useGetReconciliationRefundsQuery({
     channel,
     sku,
+    countries,
     ...orderDays(applied.dateRange),
     status: applied.status === 'all' ? undefined : applied.status,
     search: applied.search.trim() || undefined,

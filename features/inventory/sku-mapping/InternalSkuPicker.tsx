@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import { MarketplaceFlag } from '@/components/marketplace-flag/MarketPlaceFlag'
 import { SearchableSelect } from '@/components/searchable-select/SearchableSelect'
 import { useGetInternalSkusQuery, type InternalSku } from '@/services/api/skuMapping.api'
 import { useDebounce } from '@/utils/debounce'
@@ -58,7 +59,14 @@ export const InternalSkuPicker: React.FC<InternalSkuPickerProps> = ({ bindTo, va
       renderOption={(item) => (
         <span className="flex items-center justify-between gap-3">
           <span className="min-w-0">
-            <span className="block break-all font-mono text-xs text-text-primary">{item.sku}</span>
+            <span className="flex items-center gap-1.5">
+              {item.countries?.map((country) => (
+                <span key={country} role="img" aria-label={country} title={country === 'US' ? '3PL (USA)' : 'Canada'} className="flex shrink-0">
+                  <MarketplaceFlag marketplace={country} />
+                </span>
+              ))}
+              <span className="break-all font-mono text-xs text-text-primary">{item.sku}</span>
+            </span>
             <span className="block break-words text-xs text-text-muted">{item.name}</span>
           </span>
           <span className="shrink-0 text-xs tabular-nums text-text-muted">{item.onHand === null ? 'No stock record' : `On hand ${item.onHand.toLocaleString()}`}</span>

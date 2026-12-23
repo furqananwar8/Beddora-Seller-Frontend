@@ -27,7 +27,7 @@ interface OrderEntriesModalProps {
   target: OrderEntriesTarget
   channelLabel: string
   /** The order days the screen shows. */
-  range: { from: string; to: string }
+  range: { from: string; to: string; countries?: string }
   onClose: () => void
 }
 

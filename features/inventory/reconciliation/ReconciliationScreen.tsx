@@ -22,9 +22,14 @@ import { ReconciliationTable } from './ReconciliationTable'
 import { OrderEntriesModal, type OrderEntriesTarget } from './OrderEntriesModal'
 import { RefundHistoryModal } from './RefundHistoryModal'
 
-type Filters = { search: string; channels: string[]; skus: string[]; mappedSkus: string[]; status: ReconciliationStatus[]; dateRange: DateRangeValue }
+type Filters = { search: string; marketplaces: string[]; channels: string[]; skus: string[]; mappedSkus: string[]; status: ReconciliationStatus[]; dateRange: DateRangeValue }
 
 const toOptions = (skus: string[]) => skus.map((sku) => ({ value: sku, label: sku }))
+
+const MARKETPLACE_OPTIONS: FilterOption<string>[] = [
+  { value: 'CA', label: 'Canada' },
+  { value: 'US', label: 'United States' },
+]
 
 const STATUS_OPTIONS: FilterOption<ReconciliationStatus>[] = [
   { value: 'mismatch', label: 'Mismatch' },
@@ -36,11 +41,12 @@ export const ReconciliationScreen: React.FC = () => {
   const fit = useFitToViewport<HTMLDivElement>()
   const [page, setPage] = useState(1)
   const pageSize = usePageSize()
-  const defaults = useMemo<Filters>(() => ({ search: '', channels: [], skus: [], mappedSkus: [], status: [], dateRange: thisMonth() }), [])
+  const defaults = useMemo<Filters>(() => ({ search: '', marketplaces: [], channels: [], skus: [], mappedSkus: [], status: [], dateRange: thisMonth() }), [])
   const { draft, applied, setDraft, apply, reset, changed, activeCount } = useStagedFilters<Filters>(defaults, () => setPage(1))
 
   const query = {
     ...orderDays(applied.dateRange),
+    countries: applied.marketplaces.join(',') || undefined,
     channels: applied.channels.join(',') || undefined,
     status: applied.status.join(',') || undefined,
     skus: applied.skus.join('\n') || undefined,
@@ -51,9 +57,9 @@ export const ReconciliationScreen: React.FC = () => {
   }
   const { data: channels = [], isLoading: loadingChannels } = useGetReconciliationChannelsQuery()
   const { data, isLoading, isFetching, error } = useGetReconciliationQuery(query)
-  // The SKU choices follow the channels and dates picked in the filters, applied or not
-  const { currentData: skuOptions, isFetching: loadingSkus } = useGetReconciliationSkuOptionsQuery({ ...orderDays(draft.dateRange), channels: draft.channels.join(',') || undefined })
-  // A picked SKU the new channels or dates don't have is dropped, so no hidden choice filters the table
+  // The SKU choices follow the marketplaces, channels and dates picked in the filters, applied or not
+  const { currentData: skuOptions, isFetching: loadingSkus } = useGetReconciliationSkuOptionsQuery({ ...orderDays(draft.dateRange), countries: draft.marketplaces.join(',') || undefined, channels: draft.channels.join(',') || undefined })
+  // A picked SKU the new marketplaces, channels or dates don't have is dropped, so no hidden choice filters the table
   useEffect(() => {
     if (!skuOptions) return
     const skus = draft.skus.filter((sku) => skuOptions.channelSkus.includes(sku))
@@ -75,7 +81,7 @@ export const ReconciliationScreen: React.FC = () => {
           <p className="mt-1 text-sm text-text-muted">Check that sold units left the warehouse and refunded units came back.</p>
         </div>
         <div className="flex items-center gap-2">
-          <CancelledShipments filters={{ from: query.from, to: query.to, channels: query.channels }} channelLabel={channelLabel} />
+          <CancelledShipments filters={{ from: query.from, to: query.to, countries: query.countries, channels: query.channels }} channelLabel={channelLabel} />
           <ExportExcelButton report="inventory-reconciliation" filters={query} noun="reconciliation export" paging={data} />
         </div>
       </div>
@@ -92,6 +98,11 @@ export const ReconciliationScreen: React.FC = () => {
                 placeholder="Channel SKU, mapped SKU, product name, order no."
                 className={cn('ds-input ds-input-default w-full rounded-lg', changed.has('search') && 'ring-1 ring-primary-500')}
               />
+            </FormField>
+          </FilterItem>
+          <FilterItem>
+            <FormField label="Marketplace" htmlFor="reconciliation-marketplaces">
+              <FilterMultiSelect id="reconciliation-marketplaces" options={MARKETPLACE_OPTIONS} value={draft.marketplaces} onChange={(value) => setDraft('marketplaces', value)} anyLabel="All marketplaces" highlighted={changed.has('marketplaces')} />
             </FormField>
           </FilterItem>
           <FilterItem>
@@ -142,8 +153,8 @@ export const ReconciliationScreen: React.FC = () => {
         <b>Difference</b> = (Scanned + Pending Scan − Expected Out) + (Return Received − Refund). Warehouse-fulfilled orders only.
       </p>
 
-      {refundsOf && <RefundHistoryModal channel={refundsOf.channel} channelLabel={channelLabel(refundsOf.channel)} sku={refundsOf.sku} dateRange={applied.dateRange} onClose={() => setRefundsOf(null)} />}
-      {ordersOf && <OrderEntriesModal target={ordersOf} channelLabel={channelLabel(ordersOf.channel)} range={{ from: query.from, to: query.to }} onClose={() => setOrdersOf(null)} />}
+      {refundsOf && <RefundHistoryModal channel={refundsOf.channel} channelLabel={channelLabel(refundsOf.channel)} sku={refundsOf.sku} dateRange={applied.dateRange} countries={query.countries} onClose={() => setRefundsOf(null)} />}
+      {ordersOf && <OrderEntriesModal target={ordersOf} channelLabel={channelLabel(ordersOf.channel)} range={{ from: query.from, to: query.to, countries: query.countries }} onClose={() => setOrdersOf(null)} />}
       <WarehouseEntriesModal target={stock} onClose={() => setStock(null)} onSwitch={(kind) => setStock((current) => current && { ...current, kind })} />
     </Container>
   )

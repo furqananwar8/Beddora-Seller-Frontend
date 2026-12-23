@@ -90,6 +90,8 @@ interface Range {
   /** Order days, YYYY-MM-DD, both included. */
   from: string
   to: string
+  /** Comma-separated marketplace countries; left out means all. */
+  countries?: string
   page: number
   limit: number
 }
@@ -121,12 +123,12 @@ export const inventoryReconciliationApi = baseApi.injectEndpoints({
       query: () => '/inventory/reconciliation/channels',
       transformResponse: (response: { data: Array<{ id: string; label: string }> }) => response.data,
     }),
-    getReconciliationSkuOptions: builder.query<SkuOptions, { from: string; to: string; channels?: string }>({
+    getReconciliationSkuOptions: builder.query<SkuOptions, { from: string; to: string; countries?: string; channels?: string }>({
       query: (params) => ({ url: '/inventory/reconciliation/sku-options', params }),
       transformResponse: (response: { data: SkuOptions }) => response.data,
       providesTags: ['Inventory'],
     }),
-    getReconciliationCancelledShipments: builder.query<CancelledShipment[], { from: string; to: string; channels?: string }>({
+    getReconciliationCancelledShipments: builder.query<CancelledShipment[], { from: string; to: string; countries?: string; channels?: string }>({
       query: (params) => ({ url: '/inventory/reconciliation/cancelled-shipments', params }),
       transformResponse: (response: { data: CancelledShipment[] }) => response.data,
       providesTags: ['Inventory'],
