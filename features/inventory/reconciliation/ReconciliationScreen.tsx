@@ -16,6 +16,7 @@ import { WarehouseEntriesModal } from '@/features/inventory/warehouse-inventory/
 import { useGetReconciliationChannelsQuery, useGetReconciliationQuery, useGetReconciliationSkuOptionsQuery, type ReconciliationRow, type ReconciliationStatus } from '@/services/api/inventoryReconciliation.api'
 import type { WarehouseEntryKind } from '@/services/api/warehouseInventory.api'
 import { cn } from '@/utils/cn'
+import { CancelledShipments } from './CancelledShipments'
 import { ORDER_DATE_PRESETS, orderDays, thisMonth } from './orderDays'
 import { ReconciliationTable } from './ReconciliationTable'
 import { RefundHistoryModal } from './RefundHistoryModal'
@@ -71,7 +72,10 @@ export const ReconciliationScreen: React.FC = () => {
           <h1 className="text-xl font-bold text-text-primary sm:text-2xl">Inventory Reconciliation</h1>
           <p className="mt-1 text-sm text-text-muted">Check that sold units left the warehouse and refunded units came back.</p>
         </div>
-        <ExportExcelButton report="inventory-reconciliation" filters={query} noun="reconciliation export" paging={data} />
+        <div className="flex items-center gap-2">
+          <CancelledShipments filters={{ from: query.from, to: query.to, channels: query.channels }} channelLabel={channelLabel} />
+          <ExportExcelButton report="inventory-reconciliation" filters={query} noun="reconciliation export" paging={data} />
+        </div>
       </div>
 
       <div className="mb-4">

@@ -37,6 +37,19 @@ export interface RefundEntry {
   status: ReturnStatus
 }
 
+/** A cancelled order line that still left the warehouse; quantities are warehouse units. */
+export interface CancelledShipment {
+  channel: string
+  market: string
+  orderId: string
+  day: string
+  sku: string
+  channelShipped: number
+  scanned: number
+  returned: number
+  missing: number
+}
+
 export interface RefundHistoryPage extends Page<RefundEntry> {
   totals: { units: number; restocked: number; damaged: number; pending: number }
 }
@@ -86,6 +99,11 @@ export const inventoryReconciliationApi = baseApi.injectEndpoints({
       transformResponse: (response: { data: SkuOptions }) => response.data,
       providesTags: ['Inventory'],
     }),
+    getReconciliationCancelledShipments: builder.query<CancelledShipment[], { from: string; to: string; channels?: string }>({
+      query: (params) => ({ url: '/inventory/reconciliation/cancelled-shipments', params }),
+      transformResponse: (response: { data: CancelledShipment[] }) => response.data,
+      providesTags: ['Inventory'],
+    }),
     getReconciliationRefunds: builder.query<RefundHistoryPage, RefundHistoryParams>({
       query: (params) => ({ url: '/inventory/reconciliation/refunds', params }),
       providesTags: ['Inventory'],
@@ -93,4 +111,4 @@ export const inventoryReconciliationApi = baseApi.injectEndpoints({
   }),
 })
 
-export const { useGetReconciliationQuery, useGetReconciliationChannelsQuery, useGetReconciliationRefundsQuery, useGetReconciliationSkuOptionsQuery } = inventoryReconciliationApi
+export const { useGetReconciliationQuery, useGetReconciliationChannelsQuery, useGetReconciliationRefundsQuery, useGetReconciliationSkuOptionsQuery, useGetReconciliationCancelledShipmentsQuery } = inventoryReconciliationApi
