@@ -3,6 +3,8 @@
 import React, { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { ColumnResizeHandle, frozenColumns } from '@/components/column-resize-handle/ColumnResizeHandle'
+import { CopyButton } from '@/components/copy-button/CopyButton'
+import { MarketplaceFlag } from '@/components/marketplace-flag/MarketPlaceFlag'
 import { useFrozenColumns } from '@/hooks/useFrozenColumns'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableStatusRow } from '@/design-system/tables'
 import type { OrderEntryKind, ReconciliationRow, ReconciliationTotals } from '@/services/api/inventoryReconciliation.api'
@@ -98,10 +100,20 @@ const Row: React.FC<Actions & { row: ReconciliationRow; frozen: Frozen }> = ({ r
       <TableRow>
         <TableCell {...frozen.cell(0)}>
           {/* w-0 + min-w-full: a long SKU wraps instead of widening the frozen column */}
-          <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} className="flex w-0 min-w-full items-center gap-1.5 break-all text-left font-mono text-xs font-semibold" title={row.productName ?? undefined}>
-            <ChevronRight className={cn('h-4 w-4 shrink-0 text-text-muted transition-transform', open && 'rotate-90')} aria-hidden />
-            {row.sku}
-          </button>
+          <div className="flex w-0 min-w-full items-center gap-1">
+            <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} className="flex min-w-0 items-center gap-1.5 break-all text-left font-mono text-xs font-semibold" title={row.productName ?? undefined}>
+              <ChevronRight className={cn('h-4 w-4 shrink-0 text-text-muted transition-transform', open && 'rotate-90')} aria-hidden />
+              {row.sku}
+            </button>
+            <CopyButton value={row.sku} label="SKU" />
+            {row.countries?.length > 0 && (
+              <span role="img" aria-label={`Marketplace: ${row.countries.join(', ')}`} title={`Marketplace: ${row.countries.join(', ')}`} className="ml-auto flex shrink-0 gap-1 self-start">
+                {row.countries.map((country) => (
+                  <MarketplaceFlag key={country} marketplace={country} />
+                ))}
+              </span>
+            )}
+          </div>
         </TableCell>
         <TableCell {...frozen.cell(1)} className={cn('text-center', frozen.cell(1).className)}>
           <ChannelPill channel={row.channel} label={channelLabel(row.channel)} />
