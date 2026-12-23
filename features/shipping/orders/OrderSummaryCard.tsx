@@ -1,7 +1,7 @@
 import React from 'react'
 import { SectionCard } from '../shared/Card'
 import { ChannelBadge } from '../shared/ChannelBadge'
-import { shortDateTime, titleCase } from '../shippingMeta'
+import { orderDateTime, titleCase } from '../shippingMeta'
 import type { ChannelOrderDetail } from '../types'
 
 /** The order being booked: channel, ids, where it goes and what is in it. */
@@ -15,7 +15,7 @@ export const OrderSummaryCard: React.FC<{ detail: ChannelOrderDetail }> = ({ det
           Order {order.orderId}
         </span>
       }
-      subtitle={`${order.channelLabel} ${order.marketLabel} · ${shortDateTime(order.orderDate)} · ${titleCase(order.channelStatus)}`}
+      subtitle={`${order.channelLabel} ${order.marketLabel} · ${orderDateTime(order)} · ${titleCase(order.channelStatus)}`}
     >
       <div className="text-sm">
         {order.customerOrderId && <p className="mb-2 text-xs text-text-muted">Customer order {order.customerOrderId}</p>}

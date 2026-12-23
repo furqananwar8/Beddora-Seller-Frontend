@@ -11,7 +11,7 @@ import { ProviderLogo } from '../shared/ProviderLogo'
 import { DrawerDetail as Detail, DrawerDetails, DrawerSection as Section, SideDrawer } from '../shared/SideDrawer'
 import { TrackingNumber } from '../shared/TrackingNumber'
 import { TrackingTimeline } from '../shared/TrackingTimeline'
-import { bookingHref, bookOrderHref, FULFILLMENT_META, money, shortDateTime, skuQty, STATUS_TONE, titleCase } from '../shippingMeta'
+import { bookingHref, bookOrderHref, FULFILLMENT_META, money, orderDateTime, shortDateTime, skuQty, STATUS_TONE, titleCase } from '../shippingMeta'
 import { SkuChangeCard } from './sku-change/SkuChangeCard'
 import type { ChannelOrderListItem, ChannelOrderRef, ChannelTracking, ShipAddress, SkuQuantity } from '../types'
 
@@ -86,7 +86,7 @@ const OrderSummary: React.FC<{ order: ChannelOrderListItem }> = ({ order }) => {
       <Detail label="Order #">{order.orderId}</Detail>
       {order.customerOrderId && <Detail label="Customer #">{order.customerOrderId}</Detail>}
       <Detail label="Market">{order.marketLabel}</Detail>
-      <Detail label="Ordered">{shortDateTime(order.orderDate)}</Detail>
+      <Detail label="Ordered">{orderDateTime(order)}</Detail>
       <Detail label="Quantity">
         Qty {units} · {order.lines.length} {order.lines.length === 1 ? 'SKU' : 'SKUs'}
       </Detail>
@@ -223,7 +223,7 @@ export const OrderDrawer: React.FC<OrderDrawerProps> = ({ order: ref, canWrite, 
     <SideDrawer
       open={ref !== null}
       title={ref?.orderId ?? 'Order'}
-      subtitle={order && `${order.channelLabel} · ${order.marketLabel} · Ordered ${shortDateTime(order.orderDate)}`}
+      subtitle={order && `${order.channelLabel} · ${order.marketLabel} · Ordered ${orderDateTime(order)}`}
       onClose={onClose}
       state={!order && isFetching ? 'loading' : isError || !order ? 'error' : 'ready'}
       errorMessage="Could not load this order."

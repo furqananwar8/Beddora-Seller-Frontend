@@ -21,7 +21,7 @@ import { MappingSnapshotDialog } from './MappingSnapshotDialog'
 import { orderAttr, useSkuChange } from './sku-change/useSkuChange'
 import { useAppAbility } from '@/hooks/useAppAbility'
 import { CarrierPageLink, TrackingNumber } from '../shared/TrackingNumber'
-import { BOOKED_BY_META, bookedByOf, bookingHref, BULK_BOOK_HREF, draftHref, FULFILLMENT_META, money, shortDateTime, skuQty, STATUS_LABEL, STATUS_TONE } from '../shippingMeta'
+import { BOOKED_BY_META, bookedByOf, bookingHref, BULK_BOOK_HREF, draftHref, FULFILLMENT_META, money, orderDateTime, shortDateTime, skuQty, STATUS_LABEL, STATUS_TONE } from '../shippingMeta'
 import type { OrderListItem as ChannelOrderListItem, ParcelStatus, SkuQuantity } from '../types'
 
 interface OrdersTableProps {
@@ -368,7 +368,7 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ rows, isLoading, isErr
                   </span>
                 )}
               </td>
-              <td className={`${CELL} whitespace-nowrap`}>{shortDateTime(row.orderDate)}</td>
+              <td className={`${CELL} whitespace-nowrap`}>{orderDateTime(row)}</td>
               <td className={CELL}>
                 <Skus lines={row.lines} channel={row.channel} manual={isPlainManual(row)} tagFor={(line) => skuChange.tagFor(row, line)} />
               </td>

@@ -438,6 +438,8 @@ export interface ChannelOrderListItem extends ChannelOrderRef {
   marketCountry: string | null
   customerOrderId: string | null
   orderDate: string
+  /** The zone the order date is shown in (the channel market's); absent on shipments entered by hand. */
+  orderTimeZone?: string
   /** The channel's wording, e.g. "Acknowledged". */
   channelStatus: string
   fulfillment: Fulfillment
