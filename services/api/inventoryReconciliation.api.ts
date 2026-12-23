@@ -23,6 +23,8 @@ export interface ReconciliationRow extends ReconciliationTotals {
   sku: string
   productName: string | null
   mapped: Array<{ sku: string; productId: number }>
+  /** The countries of the marketplaces its orders came from. */
+  countries: string[]
   oldestPendingDays: number | null
   days: Array<ReconciliationTotals & { day: string }>
 }
