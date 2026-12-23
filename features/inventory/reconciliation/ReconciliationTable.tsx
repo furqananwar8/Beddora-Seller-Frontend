@@ -5,10 +5,11 @@ import { ChevronRight } from 'lucide-react'
 import { ColumnResizeHandle, frozenColumns } from '@/components/column-resize-handle/ColumnResizeHandle'
 import { useFrozenColumns } from '@/hooks/useFrozenColumns'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableStatusRow } from '@/design-system/tables'
-import type { ReconciliationRow, ReconciliationTotals } from '@/services/api/inventoryReconciliation.api'
+import type { OrderEntryKind, ReconciliationRow, ReconciliationTotals } from '@/services/api/inventoryReconciliation.api'
 import { cn } from '@/utils/cn'
 import { ChannelPill, Difference, LinkValue, MappedChips, num, orders } from './cells'
 import { DayBreakdown } from './DayBreakdown'
+import type { DayRange } from './OrderEntriesModal'
 
 /** Pending orders older than this many days are shown in red. */
 const OLD_PENDING_DAYS = 2
@@ -33,6 +34,7 @@ const HEADINGS = [
 interface Actions {
   channelLabel: (id: string) => string
   onOpenRefunds: (row: ReconciliationRow) => void
+  onOpenOrders: (row: ReconciliationRow, kind: OrderEntryKind, days?: DayRange) => void
   onOpenStock: (mapped: ReconciliationRow['mapped'][number]) => void
 }
 
@@ -41,25 +43,30 @@ interface TotalsCellsProps {
   mapped: React.ReactNode
   oldestPendingDays?: number | null
   onRefunds?: () => void
-  onStock?: () => void
+  onOrders: (kind: OrderEntryKind) => void
 }
 
 /** The figures shared by a row and each of its days. */
-const TotalsCells: React.FC<TotalsCellsProps> = ({ totals, mapped, oldestPendingDays, onRefunds, onStock }) => (
+const TotalsCells: React.FC<TotalsCellsProps> = ({ totals, mapped, oldestPendingDays, onRefunds, onOrders }) => (
   <>
     <TableCell className="text-center">{num(totals.orders)}</TableCell>
     <TableCell>{mapped}</TableCell>
     <TableCell className="text-center">{num(totals.expected)}</TableCell>
     <TableCell className="text-center">
-      <LinkValue value={totals.scanned} onClick={onStock} label="Show warehouse history" />
+      <LinkValue value={totals.scanned} onClick={() => onOrders('scanned')} label="Show scanned orders" />
       {totals.scannedOrders > 0 && <div className="text-xs text-text-muted">{orders(totals.scannedOrders)}</div>}
     </TableCell>
     <TableCell className="text-center">
       {totals.pending > 0 ? (
         <>
-          <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', (oldestPendingDays ?? 0) > OLD_PENDING_DAYS ? 'bg-danger-50 text-danger-700' : 'bg-warning-100 text-warning-700')}>
+          <button
+            type="button"
+            onClick={() => onOrders('pending')}
+            aria-label="Show orders pending scan"
+            className={cn('rounded-full px-2 py-0.5 text-xs font-semibold underline decoration-dotted underline-offset-4', (oldestPendingDays ?? 0) > OLD_PENDING_DAYS ? 'bg-danger-50 text-danger-700' : 'bg-warning-100 text-warning-700')}
+          >
             {totals.pending.toLocaleString('en-CA')}
-          </span>
+          </button>
           <div className="text-xs text-text-muted">
             {orders(totals.pendingOrders)}
             {oldestPendingDays != null && ` · oldest ${oldestPendingDays === 0 ? 'today' : `${oldestPendingDays}d`}`}
@@ -84,9 +91,8 @@ const TotalsCells: React.FC<TotalsCellsProps> = ({ totals, mapped, oldestPending
 
 type Frozen = ReturnType<typeof frozenColumns>
 
-const Row: React.FC<Actions & { row: ReconciliationRow; frozen: Frozen }> = ({ row, frozen, channelLabel, onOpenRefunds, onOpenStock }) => {
+const Row: React.FC<Actions & { row: ReconciliationRow; frozen: Frozen }> = ({ row, frozen, channelLabel, onOpenRefunds, onOpenStock, onOpenOrders }) => {
   const [open, setOpen] = useState(false)
-  const first = row.mapped[0]
   return (
     <>
       <TableRow>
@@ -104,14 +110,14 @@ const Row: React.FC<Actions & { row: ReconciliationRow; frozen: Frozen }> = ({ r
           totals={row}
           oldestPendingDays={row.oldestPendingDays}
           onRefunds={() => onOpenRefunds(row)}
-          onStock={first && (() => onOpenStock(first))}
+          onOrders={(kind) => onOpenOrders(row, kind)}
           mapped={<MappedChips mapped={row.mapped} onOpenStock={onOpenStock} />}
         />
       </TableRow>
       {open && (
         <TableRow>
           <TableCell colSpan={HEADINGS.length} className="bg-secondary-50 p-0">
-            <DayBreakdown row={row} channelLabel={channelLabel(row.channel)} onOpenStock={onOpenStock} onOpenRefunds={() => onOpenRefunds(row)} />
+            <DayBreakdown row={row} channelLabel={channelLabel(row.channel)} onOpenStock={onOpenStock} onOpenRefunds={() => onOpenRefunds(row)} onOpenOrders={(kind, days) => onOpenOrders(row, kind, days)} />
           </TableCell>
         </TableRow>
       )}

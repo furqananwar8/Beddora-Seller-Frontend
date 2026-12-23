@@ -1,9 +1,10 @@
 import React from 'react'
 import { format, parseISO } from 'date-fns'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/design-system/tables'
-import type { ReconciliationRow, ReconciliationTotals } from '@/services/api/inventoryReconciliation.api'
+import type { OrderEntryKind, ReconciliationRow, ReconciliationTotals } from '@/services/api/inventoryReconciliation.api'
 import { cn } from '@/utils/cn'
 import { ChannelPill, Difference, LinkValue, MappedChips, num } from './cells'
+import type { DayRange } from './OrderEntriesModal'
 
 /** Days listed one by one; anything older is folded into one line. */
 const LISTED_DAYS = 5
@@ -20,20 +21,22 @@ const dayLabel = (day: string) => `${format(parseISO(day), 'MMM d')}${day === fo
 interface LineProps {
   label: string
   days: ReconciliationTotals[]
-  onStock?: () => void
+  onOrders: (kind: OrderEntryKind) => void
   onRefunds?: () => void
   className?: string
 }
 
-const Line: React.FC<LineProps> = ({ label, days, onStock, onRefunds, className }) => (
+const Line: React.FC<LineProps> = ({ label, days, onOrders, onRefunds, className }) => (
   <TableRow className={className}>
     <TableCell className="whitespace-nowrap py-2 text-left">{label}</TableCell>
     <TableCell className="py-2">{num(sum(days, 'orders'))}</TableCell>
     <TableCell className="py-2">{num(sum(days, 'expected'))}</TableCell>
     <TableCell className="py-2">
-      <LinkValue value={sum(days, 'scanned')} onClick={onStock} label="Show warehouse history" />
+      <LinkValue value={sum(days, 'scanned')} onClick={() => onOrders('scanned')} label="Show scanned orders" />
     </TableCell>
-    <TableCell className="py-2">{num(sum(days, 'pending'))}</TableCell>
+    <TableCell className="py-2">
+      <LinkValue value={sum(days, 'pending')} onClick={() => onOrders('pending')} label="Show orders pending scan" />
+    </TableCell>
     <TableCell className="py-2">
       <LinkValue value={sum(days, 'refunded')} onClick={onRefunds} label="Show refund history" />
     </TableCell>
@@ -52,14 +55,13 @@ interface DayBreakdownProps {
   channelLabel: string
   onOpenStock: (mapped: ReconciliationRow['mapped'][number]) => void
   onOpenRefunds: () => void
+  onOpenOrders: (kind: OrderEntryKind, days?: DayRange) => void
 }
 
 /** One row's figures by order date: scans and returns count against the day of the original order. */
-export const DayBreakdown: React.FC<DayBreakdownProps> = ({ row, channelLabel, onOpenStock, onOpenRefunds }) => {
+export const DayBreakdown: React.FC<DayBreakdownProps> = ({ row, channelLabel, onOpenStock, onOpenRefunds, onOpenOrders }) => {
   const newestFirst = [...row.days].sort((a, b) => b.day.localeCompare(a.day))
   const earlier = newestFirst.slice(LISTED_DAYS)
-  const first = row.mapped[0]
-  const onStock = first && (() => onOpenStock(first))
   const [expected, scanned, pending, refunded, returned] = (['expected', 'scanned', 'pending', 'refunded', 'returned'] as const).map((key) => sum(row.days, key))
   const scanPart = expected === null ? null : scanned! + pending! - expected
   const returnPart = refunded === null ? null : returned! - refunded
@@ -88,12 +90,12 @@ export const DayBreakdown: React.FC<DayBreakdownProps> = ({ row, channelLabel, o
           </TableHeader>
           <TableBody>
             {newestFirst.slice(0, LISTED_DAYS).map((day) => (
-              <Line key={day.day} label={dayLabel(day.day)} days={[day]} onStock={onStock} />
+              <Line key={day.day} label={dayLabel(day.day)} days={[day]} onOrders={(kind) => onOpenOrders(kind, { dayFrom: day.day, dayTo: day.day })} />
             ))}
-            {earlier.length > 0 && <Line label={`${earlier.length} earlier ${earlier.length === 1 ? 'day' : 'days'}`} days={earlier} onStock={onStock} />}
+            {earlier.length > 0 && <Line label={`${earlier.length} earlier ${earlier.length === 1 ? 'day' : 'days'}`} days={earlier} onOrders={(kind) => onOpenOrders(kind, { dayFrom: earlier[earlier.length - 1].day, dayTo: earlier[0].day })} />}
           </TableBody>
           <TableFooter className="bg-secondary-50 font-semibold">
-            <Line label="Range total" days={row.days} onStock={onStock} onRefunds={onOpenRefunds} />
+            <Line label="Range total" days={row.days} onOrders={(kind) => onOpenOrders(kind)} onRefunds={onOpenRefunds} />
           </TableFooter>
         </Table>
         <div className="flex flex-wrap justify-between gap-2 border-t border-border px-3 py-2 text-xs text-text-muted">

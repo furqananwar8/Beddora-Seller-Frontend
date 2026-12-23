@@ -19,6 +19,7 @@ import { cn } from '@/utils/cn'
 import { CancelledShipments } from './CancelledShipments'
 import { ORDER_DATE_PRESETS, orderDays, thisMonth } from './orderDays'
 import { ReconciliationTable } from './ReconciliationTable'
+import { OrderEntriesModal, type OrderEntriesTarget } from './OrderEntriesModal'
 import { RefundHistoryModal } from './RefundHistoryModal'
 
 type Filters = { search: string; channels: string[]; skus: string[]; mappedSkus: string[]; status: ReconciliationStatus[]; dateRange: DateRangeValue }
@@ -63,6 +64,7 @@ export const ReconciliationScreen: React.FC = () => {
   const channelLabel = (id: string) => channels.find((channel) => channel.id === id)?.label ?? id
 
   const [refundsOf, setRefundsOf] = useState<ReconciliationRow | null>(null)
+  const [ordersOf, setOrdersOf] = useState<OrderEntriesTarget | null>(null)
   const [stock, setStock] = useState<{ product: { id: number; sku: string; name: string }; kind: WarehouseEntryKind } | null>(null)
 
   return (
@@ -130,6 +132,7 @@ export const ReconciliationScreen: React.FC = () => {
             error={error ? (('data' in error && (error.data as { error?: string })?.error) || 'Could not load the report.') : undefined}
             channelLabel={channelLabel}
             onOpenRefunds={setRefundsOf}
+            onOpenOrders={(row, kind, days) => setOrdersOf({ channel: row.channel, sku: row.sku, kind, ...days })}
             onOpenStock={(mapped) => setStock({ product: { id: mapped.productId, sku: mapped.sku, name: mapped.sku }, kind: 'units' })}
           />
         </div>
@@ -140,6 +143,7 @@ export const ReconciliationScreen: React.FC = () => {
       </p>
 
       {refundsOf && <RefundHistoryModal channel={refundsOf.channel} channelLabel={channelLabel(refundsOf.channel)} sku={refundsOf.sku} dateRange={applied.dateRange} onClose={() => setRefundsOf(null)} />}
+      {ordersOf && <OrderEntriesModal target={ordersOf} channelLabel={channelLabel(ordersOf.channel)} range={{ from: query.from, to: query.to }} onClose={() => setOrdersOf(null)} />}
       <WarehouseEntriesModal target={stock} onClose={() => setStock(null)} onSwitch={(kind) => setStock((current) => current && { ...current, kind })} />
     </Container>
   )

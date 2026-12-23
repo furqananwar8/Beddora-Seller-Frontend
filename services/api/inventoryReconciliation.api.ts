@@ -50,6 +50,31 @@ export interface CancelledShipment {
   missing: number
 }
 
+export type OrderEntryKind = 'scanned' | 'pending'
+
+export interface OrderEntry {
+  market: string
+  orderId: string
+  orderDay: string
+  expected: number | null
+  scanned: number
+  pending: number
+  fromSheet: boolean
+}
+
+export interface OrderEntriesPage extends Page<OrderEntry> {
+  totals: { units: number }
+}
+
+export interface OrderEntriesParams extends Range {
+  channel: string
+  sku: string
+  kind: OrderEntryKind
+  /** Narrows to the order days of one line of the day breakdown. */
+  dayFrom?: string
+  dayTo?: string
+}
+
 export interface RefundHistoryPage extends Page<RefundEntry> {
   totals: { units: number; restocked: number; damaged: number; pending: number }
 }
@@ -104,6 +129,10 @@ export const inventoryReconciliationApi = baseApi.injectEndpoints({
       transformResponse: (response: { data: CancelledShipment[] }) => response.data,
       providesTags: ['Inventory'],
     }),
+    getReconciliationOrders: builder.query<OrderEntriesPage, OrderEntriesParams>({
+      query: (params) => ({ url: '/inventory/reconciliation/orders', params }),
+      providesTags: ['Inventory'],
+    }),
     getReconciliationRefunds: builder.query<RefundHistoryPage, RefundHistoryParams>({
       query: (params) => ({ url: '/inventory/reconciliation/refunds', params }),
       providesTags: ['Inventory'],
@@ -111,4 +140,4 @@ export const inventoryReconciliationApi = baseApi.injectEndpoints({
   }),
 })
 
-export const { useGetReconciliationQuery, useGetReconciliationChannelsQuery, useGetReconciliationRefundsQuery, useGetReconciliationSkuOptionsQuery, useGetReconciliationCancelledShipmentsQuery } = inventoryReconciliationApi
+export const { useGetReconciliationQuery, useGetReconciliationChannelsQuery, useGetReconciliationRefundsQuery, useGetReconciliationSkuOptionsQuery, useGetReconciliationCancelledShipmentsQuery, useGetReconciliationOrdersQuery } = inventoryReconciliationApi
