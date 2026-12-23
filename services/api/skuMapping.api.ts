@@ -72,6 +72,8 @@ export interface InternalSku {
   sku: string
   name: string
   onHand: number | null
+  /** Where it is held (CA, US); only on picker options. */
+  countries?: string[]
 }
 
 export type TimelineAction = 'bound' | 'unbound' | 'quantity'
