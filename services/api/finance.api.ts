@@ -465,6 +465,8 @@ export interface PaymentRequestListItem {
   /** This request's own due date (defaulted from the partner's payment term). */
   dueDate: string | null
   containerNo: string | null
+  /** The ETA on that container; null without a container, or before it has one. */
+  containerEta: string | null
   currency: string
   /** Before GST: what cost analysis uses. */
   amount: number

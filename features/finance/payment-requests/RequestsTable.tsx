@@ -21,7 +21,7 @@ import { RequestPreview } from './RequestPreview'
 
 const HEAD = 'text-center align-middle'
 const CELL = 'text-center align-middle'
-const COLS = 13
+const COLS = 15
 /** Payment #, partner and amount stay put while the rest scrolls sideways. */
 const FROZEN_WIDTHS = [110, 200, 120]
 const Paperclip = () => (
@@ -81,6 +81,7 @@ export const RequestsTable: React.FC<RequestsTableProps> = ({ rows, isLoading, i
           <TableHead className={HEAD}>Invoice / PO</TableHead>
           <TableHead className={HEAD}>Brand</TableHead>
           <TableHead className={HEAD}>Container no</TableHead>
+          <TableHead className={HEAD}>Container ETA</TableHead>
           <TableHead className={HEAD}>Batch</TableHead>
           <TableHead className={HEAD}>Date</TableHead>
           <TableHead className={cn(HEAD, 'min-w-[180px]')}>Remarks</TableHead>
@@ -163,6 +164,7 @@ export const RequestsTable: React.FC<RequestsTableProps> = ({ rows, isLoading, i
                       '-'
                     )}
                   </TableCell>
+                  <TableCell className={cn(CELL, 'whitespace-nowrap')}>{row.containerEta ? formatDay(row.containerEta, 'dd MMM yyyy') : '-'}</TableCell>
                   <TableCell className={CELL}>
                     {row.batchId ? (
                       <Link href={`/dashboard/finance/payment-request?tab=ALL&batchId=${row.batchId}`} onClick={(event) => event.stopPropagation()} className="whitespace-nowrap font-medium text-primary-600 hover:underline">
