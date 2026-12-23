@@ -29,6 +29,11 @@ export interface ReconciliationRow extends ReconciliationTotals {
   days: Array<ReconciliationTotals & { day: string }>
 }
 
+export interface ReconciliationPage extends Page<ReconciliationRow> {
+  /** Every matching row added up, not only this page. */
+  totals: ReconciliationTotals
+}
+
 export interface RefundEntry {
   orderId: string
   orderDay: string
@@ -115,7 +120,7 @@ export interface RefundHistoryParams extends Range {
 
 export const inventoryReconciliationApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getReconciliation: builder.query<Page<ReconciliationRow>, ReconciliationParams>({
+    getReconciliation: builder.query<ReconciliationPage, ReconciliationParams>({
       query: (params) => ({ url: '/inventory/reconciliation', params }),
       providesTags: ['Inventory'],
     }),
