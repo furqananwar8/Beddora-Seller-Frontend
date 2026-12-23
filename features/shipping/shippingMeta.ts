@@ -1,4 +1,5 @@
 import { format, isValid, parseISO } from 'date-fns'
+import { formatInTimeZone } from 'date-fns-tz'
 import type { StatusTone } from '@/components/status-badge/StatusBadge'
 import type { ChannelId, PlatformId, ChannelOrderRef, Fulfillment, Handover, Incoterm, ParcelStatus, PriceBreakdown, ProviderId, Rate } from './types'
 
@@ -116,6 +117,10 @@ export const shortDay = (day?: string | null) => (day && isValid(parseISO(day)) 
 /** `Oct 31, 10:42` */
 /** Missing or unparseable timestamps show a dash; date-fns would throw `RangeError: Invalid time value` mid-render. */
 export const shortDateTime = (iso?: string | null) => (iso && isValid(new Date(iso)) ? format(new Date(iso), 'MMM d, HH:mm') : '—')
+
+/** An order's date in its market's zone (else the business's Pacific time), never the viewer's: `Jan 31, 18:44 PST`. */
+export const orderDateTime = ({ orderDate, orderTimeZone }: { orderDate?: string | null; orderTimeZone?: string }) =>
+  orderDate && isValid(new Date(orderDate)) ? formatInTimeZone(orderDate, orderTimeZone ?? 'America/Los_Angeles', 'MMM d, HH:mm zzz') : '—'
 
 /** The lines of a price breakdown, in the order they are shown; total aside. */
 export function breakdownLines(price: PriceBreakdown, incoterm?: Incoterm): { label: string; amount: number | string }[] {
