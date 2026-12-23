@@ -8,8 +8,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useGetReconciliationCancelledShipmentsQuery } from '@/services/api/inventoryReconciliation.api'
 
 interface CancelledShipmentsProps {
-  /** The order days and channels the screen shows. */
-  filters: { from: string; to: string; channels?: string }
+  /** The order days, marketplaces and channels the screen shows. */
+  filters: { from: string; to: string; countries?: string; channels?: string }
   channelLabel: (id: string) => string
 }
 
