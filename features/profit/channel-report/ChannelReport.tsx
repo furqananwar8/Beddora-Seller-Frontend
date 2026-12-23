@@ -29,6 +29,7 @@ import { ChannelMultiSelect } from './components/ChannelMultiSelect'
 import { buildChannelProductColumns } from './components/channelProductColumns'
 import { ChannelShareBar } from './components/ChannelShareBar'
 import { ReportRulesButton } from './components/ReportRulesButton'
+import { useIsAuditUser } from '@/hooks/useIsAuditUser'
 import { useChannelConnections, useChannelListings, useChannelReportSummary } from './data/useChannelReportData'
 import { combinePeriod, type CombinedPeriod } from './lib/aggregate'
 import { formatMoney, NOT_REPORTED } from './lib/format'
@@ -304,12 +305,20 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
     },
   })
 
-  // Raw Walmart lines, returns and refunds of the range with how the report treats each: for checking against Seller Center
-  const walmartRawExport = useScopedExport({
-    report: 'channel-report-walmart-raw',
-    filters: { marketplaces: appliedMarketplaces, startDate: period.selectedTileRange.startDate, endDate: period.selectedTileRange.endDate },
-    noun: 'Walmart audit export',
-  })
+  // Raw lines and returns of the range with how the report treats each: for checking against the seller portal
+  const isAuditUser = useIsAuditUser()
+  const auditFilters = { marketplaces: appliedMarketplaces, startDate: period.selectedTileRange.startDate, endDate: period.selectedTileRange.endDate }
+  const walmartRawExport = useScopedExport({ report: 'channel-report-walmart-raw', filters: auditFilters, noun: 'Walmart audit export' })
+  const temuRawExport = useScopedExport({ report: 'channel-report-temu-raw', filters: auditFilters, noun: 'Temu audit export' })
+  const auditItems = ([['walmart', 'Walmart', walmartRawExport], ['temu', 'Temu', temuRawExport]] as const)
+    .filter(([id]) => isAuditUser && appliedChannels.includes(id))
+    .map(([id, name, audit]) => ({
+      key: `export-${id}-raw`,
+      label: `Export ${name} audit data`,
+      onSelect: audit.request,
+      disabled: audit.isExporting,
+      disabledReason: audit.isExporting ? 'An export is being prepared…' : undefined,
+    }))
 
   const tableFilterValue = onlyUnlinked ? [...tableChannels, UNLINKED_OPTION.id] : tableChannels
   const handleTableFilterChange = (value: string[]) => {
@@ -441,17 +450,7 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
                         disabled: noChannels || channelExport.isExporting,
                         disabledReason: channelExport.isExporting ? 'An export is being prepared…' : undefined,
                       },
-                      ...(appliedChannels.includes('walmart')
-                        ? [
-                            {
-                              key: 'export-walmart-raw',
-                              label: 'Export Walmart audit data',
-                              onSelect: walmartRawExport.request,
-                              disabled: walmartRawExport.isExporting,
-                              disabledReason: walmartRawExport.isExporting ? 'An export is being prepared…' : undefined,
-                            },
-                          ]
-                        : []),
+                      ...auditItems,
                     ]}
                   />
                   {channelExport.modal}

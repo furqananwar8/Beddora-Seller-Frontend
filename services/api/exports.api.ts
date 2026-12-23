@@ -11,6 +11,7 @@ export type ExportReport =
   | "products-cogs"
   | "channel-report-listings"
   | "channel-report-walmart-raw"
+  | "channel-report-temu-raw"
   | "break-even-analysis"
   | "sku-binding-history"
   | "thrive-orders"
