@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form'
 import { MentionText } from '@/components/mention-textarea/mentions'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ConfirmDialog } from '@/components/confirm-dialog/ConfirmDialog'
+import { Modal } from '@/design-system/modals'
 import { ReasonDialog } from '@/components/reason-dialog/ReasonDialog'
 import { Container } from '@/components/layout'
 import { FormActions } from '@/components/form-actions/FormActions'
@@ -28,6 +29,7 @@ import { useAppSelector } from '@/store/hooks'
 import { applyServerIssues } from '@/utils/apiErrors'
 import { formatCalendarDay } from '@/utils/format'
 import { isApprovedPo, PaymentBadge, PoStatusBadge } from '../shared/poMeta'
+import { PoForecastPanel } from '../po-forecast/PoForecastPanel'
 import { DownloadPoPdfButton } from '../shared/DownloadPoPdfButton'
 import { ApprovalPanel, ApprovalRemarks, RejectionHistory, rejectionsOf } from './ApprovalPanel'
 import { emptyPoValues, formPathOf, fromDetail, fromDuplicate, fromRemaining, poFormSchema, toPoBody, type PoFormValues } from './poForm'
@@ -103,6 +105,7 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
   const decisions = usePoActions()
   const [setOpen, { isLoading: toggling }] = useSetPurchaseOrderOpenMutation()
   const [saving, setSaving] = useState<'save' | 'submit' | null>(null)
+  const [showForecast, setShowForecast] = useState(false)
   const [confirmClose, setConfirmClose] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [rejectingApproved, setRejectingApproved] = useState(false)
@@ -217,7 +220,7 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
             <div className="flex items-center gap-4">
               <DownloadPoPdfButton purchaseOrderId={po.id} />
               {canForecast && (
-                <Link href={`/dashboard/procurement/po-forecast?poId=${po.id}`} className="ds-button ds-button-outline ds-button-sm">PO Forecast</Link>
+                <Button type="button" variant="outline" size="sm" onClick={() => setShowForecast(true)}>PO Forecast</Button>
               )}
               <label className="flex items-center gap-2 text-sm font-medium text-text-primary">
                 <Switch
@@ -352,6 +355,12 @@ export const PoFormScreen: React.FC<PoFormScreenProps> = ({ purchaseOrderId }) =
           )}
         </FormActions>
       </form>
+
+      {po && canForecast && (
+        <Modal isOpen={showForecast} onClose={() => setShowForecast(false)} title={`PO Forecast · ${po.poNo}`} size="2xl" closeOnEscape closeOnBackdropClick>
+          {showForecast && <PoForecastPanel poId={po.id} />}
+        </Modal>
+      )}
 
       <ConfirmDialog
         isOpen={confirmDelete}

@@ -36,15 +36,21 @@ export interface ProductRowActions {
   onDuplicate: (row: PoProductListItem) => void
   onArchive: (row: Row) => void
   onDelete: (row: Row) => void
+  /** Left out for users who may not set PO forecast launch plans. */
+  onLaunchPlan?: (row: Row) => void
 }
 
 function actionsFor(row: Row, actions: ProductRowActions): RowActionItem[] {
   const edit: RowActionItem = { key: 'edit', label: actions.canWrite ? 'Edit product' : 'View product', onSelect: () => actions.onEdit(row) }
-  if (!actions.canWrite) return [edit]
+  const { onLaunchPlan } = actions
+  const isVariation = row.tag === 'VARIATION' || !isListItem(row)
+  const launch: RowActionItem[] = onLaunchPlan && isVariation ? [{ key: 'launch-plan', label: 'Launch plan', onSelect: () => onLaunchPlan(row) }] : []
+  if (!actions.canWrite) return [edit, ...launch]
   // A variation row, whether nested under its parent or listed on its own by the Variations filter
   if (row.tag === 'VARIATION' || !isListItem(row)) {
     return [
       edit,
+      ...launch,
       { key: 'archive', label: 'Archive variation', tone: 'danger', onSelect: () => actions.onArchive(row) },
       { key: 'delete', label: 'Delete variation', tone: 'danger', onSelect: () => actions.onDelete(row) },
     ]

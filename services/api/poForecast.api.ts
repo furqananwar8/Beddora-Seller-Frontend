@@ -24,13 +24,9 @@ export interface ForecastTotals {
   prod: number
   fd: number
   ib: number
-  fixed: number
   qty: number
-  landed: number
   invest: number
   profit: number
-  tax: number
-  after: number
 }
 
 export interface ForecastLineRow {
@@ -78,14 +74,11 @@ export interface PoForecast {
   months: { month: string; in: number; out: number; cum: number }[]
   scenarios: ForecastScenarioRow[]
   inputs: { shared: ForecastFact[]; skus: { sku: number; code: string; facts: ForecastFact[] }[] }
-  company: { bankCash: number; lowest: number; lowestOn: string | null }
 }
 
 /** A PO the forecast cannot run for yet (what is missing, in plain words), or one it does not cover. */
 export interface ForecastIssue {
   text: string
-  /** Set when a launch plan for this product would fix it. */
-  productId?: number
 }
 
 export type PoForecastResponse = PoForecast | { poId: number; poNo: string; covered: true; ready: false; issues: ForecastIssue[] } | { poId: number; poNo: string; covered: false; reason: string }
@@ -96,7 +89,6 @@ export type ForecastOverviewRow =
 
 export interface ForecastOverview {
   pos: ForecastOverviewRow[]
-  company: { bankCash: number; lowest: number; lowestOn: string | null }
 }
 
 export interface PoForecastSettings {
@@ -106,12 +98,10 @@ export interface PoForecastSettings {
   maxPay: number
   r1: number
   r2: number
-  bankCash: number
   lag: number
   rts: number
   transit: number
   p2f: number
-  fixedPerPo: number
   freightPerCbm: number
   dutyPct: number
   commissionPct: number
@@ -121,7 +111,6 @@ export interface PoForecastSettings {
   fbaShip: number
   storageRateOff: number
   storageRateOn: number
-  taxPct: number
 }
 
 export interface LaunchPlan {

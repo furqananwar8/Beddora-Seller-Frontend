@@ -15,16 +15,16 @@ const FIELDS: { title: string; note: string; items: [Key, string, { max?: number
   {
     title: 'Set by management',
     note: 'Company policy: a PO is recommended only when the return, the total profit and each SKU’s profit per unit all meet these.',
-    items: [['minRoi', 'Target return (ROI %) to recommend approval', { max: 100 }], ['minProfit', 'Minimum total profit (CAD) to recommend approval'], ['minPerUnit', 'Minimum profit per unit (CAD), every SKU'], ['maxPay', 'Cash should come back within (days)', { whole: true }], ['r1', 'New SKU: month 1 sales % of expected', { max: 100 }], ['r2', 'New SKU: month 2 sales % of expected', { max: 100 }], ['bankCash', 'Bank cash today (CAD)']],
+    items: [['minRoi', 'Target return (ROI %) to recommend approval', { max: 100 }], ['minProfit', 'Minimum total profit (CAD) to recommend approval'], ['minPerUnit', 'Minimum profit per unit (CAD), every SKU'], ['maxPay', 'Cash should come back within (days)', { whole: true }], ['r1', 'New SKU: month 1 sales % of expected', { max: 100 }], ['r2', 'New SKU: month 2 sales % of expected', { max: 100 }]],
   },
   {
     title: 'Estimates',
     note: 'Used until the system holds the real figure. Each one is replaced as its source (containers, settlement, breakeven) is connected.',
     items: [
       ['lag', 'Amazon pays after (days)', { whole: true }], ['rts', 'Goods ready → shipped (days)', { whole: true }], ['transit', 'Shipped → Canada port (days)', { whole: true }], ['p2f', 'Port → selling on Amazon (days)', { whole: true }],
-      ['fixedPerPo', 'Fixed cost per PO (CAD)'], ['freightPerCbm', 'Freight + clearing per CBM (CAD)'], ['dutyPct', 'Duty %', { max: 100 }], ['commissionPct', 'Amazon commission %', { max: 100 }],
+      ['freightPerCbm', 'Freight + clearing per CBM (CAD)'], ['dutyPct', 'Duty %', { max: 100 }], ['commissionPct', 'Amazon commission %', { max: 100 }],
       ['returnPct', 'Return rate %', { max: 100 }], ['marketingPct', 'Marketing % of sales', { max: 100 }], ['fbaFee', 'FBA fee / unit (CAD)'], ['fbaShip', 'Shipment to FBA / unit (CAD)'],
-      ['storageRateOff', 'Storage per cu.ft / month, Jan–Sep'], ['storageRateOn', 'Storage per cu.ft / month, Oct–Dec'], ['taxPct', 'Income tax %', { max: 100 }],
+      ['storageRateOff', 'Storage per cu.ft / month, Jan–Sep'], ['storageRateOn', 'Storage per cu.ft / month, Oct–Dec'],
     ],
   },
 ]

@@ -27,6 +27,7 @@ import {
   type ProductTag,
 } from '@/services/api/procurement.api'
 import { cn } from '@/utils/cn'
+import { LaunchPlanModal } from '../po-forecast/LaunchPlanModal'
 import { CategorySelect } from '../shared/CategorySelect'
 import { CategoriesModal } from './CategoriesModal'
 import { ProductImportButton } from './import/ProductImportButton'
@@ -66,7 +67,9 @@ export const ProductsScreen: React.FC = () => {
   const router = useRouter()
   const ability = useAppAbility()
   const canWrite = ability.can('write', 'procurement:products')
+  const canPlanLaunch = ability.can('write', 'procurement:po-forecast')
   const { success, failure } = useApiFeedback()
+  const [planFor, setPlanFor] = useState<number | null>(null)
 
   const [page, setPage] = useState(1)
 
@@ -233,12 +236,15 @@ export const ProductsScreen: React.FC = () => {
             onDuplicate={(row) => router.push(`${BASE}/new?from=${row.id}`)}
             onArchive={setArchiving}
             onDelete={setDeleting}
+            onLaunchPlan={canPlanLaunch ? (row) => setPlanFor(row.id) : undefined}
           />
         </div>
         {data && (
           <PaginationFooter selectablePageSize page={data.page} pageSize={data.limit} totalItems={data.totalRecords} totalPages={data.totalPages} onPageChange={setPage} itemLabel="masters" />
         )}
       </div>
+
+      <LaunchPlanModal productId={planFor} onClose={() => setPlanFor(null)} />
 
       {canWrite && <CategoriesModal isOpen={managingCategories} onClose={() => setManagingCategories(false)} />}
 
