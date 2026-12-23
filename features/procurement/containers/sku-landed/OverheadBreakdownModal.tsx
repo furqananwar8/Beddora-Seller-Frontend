@@ -21,7 +21,7 @@ const COUNTRY: Record<OpexCountry, { label: string; cost: string }> = { CA: { la
 const number = (value: number) => value.toLocaleString('en-CA', { maximumFractionDigits: 2 })
 const cell = 'px-3 py-1.5 text-right tabular-nums'
 
-/** How a SKU's warehouse overhead is formed: each month's cost and delivered CBM, the running rate, and that rate x its CBM per piece. */
+/** How a SKU's warehouse overhead is formed: each month's cost and container CBM, the running rate, and that rate x its CBM per piece. */
 export const OverheadBreakdownModal: React.FC<{ target: OverheadTarget | null; month: string; onClose: () => void }> = ({ target, month, onClose }) => {
   const { data, isFetching, isError } = useGetSkuLandedOpexBreakdownQuery(month, { skip: !target })
   const country = target ? data?.countries[target.country] : undefined
@@ -46,7 +46,7 @@ export const OverheadBreakdownModal: React.FC<{ target: OverheadTarget | null; m
         <div className="flex flex-col gap-4 text-sm">
           <p className="rounded-lg border border-border px-4 py-3 text-text-secondary">
             {country.ratePerCbm === null ? (
-              <>No container was delivered to {COUNTRY[target.country].label} in these months, so there is no rate yet.</>
+              <>No container counts for {COUNTRY[target.country].label} in these months, so there is no rate yet.</>
             ) : (
               <>
                 {money(country.cost)} ÷ {number(country.cbm)} CBM = <b className="text-text-primary">{money(country.ratePerCbm)} per CBM</b>, × {formatCbmPerPiece(target.cbmPerPiece)} CBM per piece ={' '}
@@ -55,7 +55,7 @@ export const OverheadBreakdownModal: React.FC<{ target: OverheadTarget | null; m
             )}
             {target.current !== null && <span className="block text-xs text-text-muted">The table shows {money(target.current)}; a past day keeps the value saved on that day.</span>}
           </p>
-          <div className="h-64" role="img" aria-label="Monthly cost, delivered CBM and running rate per CBM; the same figures are in the table below">
+          <div className="h-64" role="img" aria-label="Monthly cost, container CBM and running rate per CBM; the same figures are in the table below">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={months}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -65,7 +65,7 @@ export const OverheadBreakdownModal: React.FC<{ target: OverheadTarget | null; m
                 <Tooltip />
                 <Legend />
                 <Bar yAxisId="cost" dataKey="cost" name={`${COUNTRY[target.country].cost} (${data!.currency})`} fill="#2563eb" />
-                <Bar yAxisId="cbm" dataKey="cbm" name="Delivered CBM" fill="#f59e0b" />
+                <Bar yAxisId="cbm" dataKey="cbm" name="Container CBM" fill="#f59e0b" />
                 <Line yAxisId="cbm" dataKey="rate" name="Running rate / CBM" stroke="#16a34a" strokeWidth={2} />
               </ComposedChart>
             </ResponsiveContainer>
@@ -76,7 +76,7 @@ export const OverheadBreakdownModal: React.FC<{ target: OverheadTarget | null; m
                 <tr className="border-b border-border text-xs text-text-muted">
                   <th className="px-3 py-1.5 text-left font-medium">Month</th>
                   <th className={cell}>{COUNTRY[target.country].cost}</th>
-                  <th className={cell}>Delivered CBM</th>
+                  <th className={cell}>Container CBM</th>
                   <th className={cell}>Running rate / CBM</th>
                 </tr>
               </thead>
