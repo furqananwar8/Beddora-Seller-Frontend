@@ -54,7 +54,6 @@ const BreakupBlock: React.FC<{ breakup: CurrencyBreakup }> = ({ breakup }) => (
                         title={`${ROUTE_LABEL[group.route]} · Containers`}
                         valueLabel="Units"
                         total={String(group.units)}
-                        max={2}
                       />
                     </td>
                   </>

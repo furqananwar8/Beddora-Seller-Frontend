@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { FilterBar, FilterItem } from '@/components/filter-bar/FilterBar'
 import { useStagedFilters } from '@/components/filter-bar/useStagedFilters'
+import { FilterMultiSelect } from '@/components/filter-bar/FilterMultiSelect'
 import { FormField } from '@/components/form-field/FormField'
 import { Container } from '@/components/layout'
 import { PAGED_TABLE_RESERVE, useFitToViewport } from '@/hooks/useFitToViewport'
@@ -18,10 +19,11 @@ import { ExportExcelButton } from '@/components/export-button/ExportExcelButton'
 import { formatCbmPerPiece } from '@/utils/cartonMetrics'
 import { useGetSkuLandedQuery, type InboundChannel, type LandedAmounts, type OpexCountry, type SkuLandedRow } from '@/services/api/procurement.api'
 import { cn } from '@/utils/cn'
-import { PlatformBadge } from '../../shared/platformMeta'
+import { PLATFORM_META, PLATFORMS, PlatformBadge } from '../../shared/platformMeta'
 import { LandedHistoryModal, type LandedHistoryTarget } from './LandedHistoryModal'
 import { OpexMappingModal } from './OpexMappingModal'
 import { LandedRouteBreakup } from './LandedRouteBreakup'
+import { OverheadBreakdownModal, type OverheadTarget } from './OverheadBreakdownModal'
 import { WarehouseOverheadModal } from './WarehouseOverheadModal'
 import { defaultSkuLandedFilters, todayDay } from './skuLandedFilters'
 
@@ -65,7 +67,7 @@ const FULLY_LOADED_COLUMNS: Array<{ currency: keyof LandedAmounts; header: strin
   { currency: 'USD', header: 'USA' },
 ]
 
-const columnsFor = (shipmentCurrency: string, opexCurrency: string, openHistory: (target: LandedHistoryTarget) => void): TreeColumn<SkuLandedRow>[] => [
+const columnsFor = (shipmentCurrency: string, opexCurrency: string, openHistory: (target: LandedHistoryTarget) => void, openOverhead: (target: OverheadTarget) => void): TreeColumn<SkuLandedRow>[] => [
   {
     key: 'sku',
     header: 'SKU',
@@ -109,7 +111,15 @@ const columnsFor = (shipmentCurrency: string, opexCurrency: string, openHistory:
     group: 'Warehouse overhead',
     render: (row) => {
       const cost = row.warehouseOverhead[country]
-      return cost === null ? muted : money(opexCurrency, cost)
+      const { sku } = row.product
+      const { cbmPerPiece } = row
+      // A dash opens too: the chart shows which of cost or CBM is missing
+      if (cbmPerPiece === null) return muted
+      return (
+        <button type="button" title="See how this is worked out" className="underline-offset-2 hover:text-primary-700 hover:underline" onClick={() => openOverhead({ sku, country, cbmPerPiece, current: cost })}>
+          {cost === null ? muted : money(opexCurrency, cost)}
+        </button>
+      )
     },
   })),
   ...FULLY_LOADED_COLUMNS.map(({ currency, header }): TreeColumn<SkuLandedRow> => ({
@@ -123,6 +133,12 @@ const columnsFor = (shipmentCurrency: string, opexCurrency: string, openHistory:
   })),
 ]
 
+const BRAND_OPTIONS = PLATFORMS.map((value) => ({ value, label: PLATFORM_META[value].label }))
+const CURRENCY_OPTIONS: Array<{ value: keyof LandedAmounts; label: string }> = [
+  { value: 'CAD', label: 'CAD' },
+  { value: 'USD', label: 'USD' },
+]
+
 /** Per SKU: its landed cost from containers in transit or delivered, and its shipment cost; opening one shows its timeline. */
 export const SkuLandedScreen: React.FC = () => {
   const fit = useFitToViewport<HTMLDivElement>(PAGED_TABLE_RESERVE)
@@ -131,11 +147,13 @@ export const SkuLandedScreen: React.FC = () => {
   const pageSize = usePageSize(PAGE_SIZE)
   const filters = useStagedFilters(defaults, () => setPage(1))
   const { draft, setDraft, applied, changed } = filters
-  const { data, isLoading, isFetching, isError } = useGetSkuLandedQuery({ page, limit: pageSize, search: applied.search.trim(), asOf: applied.asOf })
+  const query = { search: applied.search.trim(), asOf: applied.asOf, brands: applied.brands, currencies: applied.currencies }
+  const { data, isLoading, isFetching, isError } = useGetSkuLandedQuery({ ...query, page, limit: pageSize })
   const opex = data?.opex
   const canWrite = useAppAbility().can('write', 'containers:sku-landed')
   const [dialog, setDialog] = useState<'overhead' | 'mapping' | null>(null)
   const [history, setHistory] = useState<LandedHistoryTarget | null>(null)
+  const [overheadOf, setOverheadOf] = useState<OverheadTarget | null>(null)
 
   return (
     <Container size="full" className="py-4 sm:py-8">
@@ -149,14 +167,14 @@ export const SkuLandedScreen: React.FC = () => {
             Opex · {opex ? monthLabel(opex.month) : '—'} <span className="ml-2 font-semibold tabular-nums text-text-primary">{opex ? formatCurrencyAmount(opex.currency, opex.total) : '—'}</span>
             {opex && (
               <span className="ml-3 text-xs text-text-muted">
-                Opex rate / CBM: {OVERHEAD_COLUMNS.map(({ country, header }) => `${header} ${formatRate(opex.countries[country].ratePerCbm)}`).join(' · ')}
+                Opex rate / CBM ({monthLabel(opex.ratePeriod.from)} – {monthLabel(opex.ratePeriod.to)}): {OVERHEAD_COLUMNS.map(({ country, header }) => `${header} ${formatRate(opex.countries[country].ratePerCbm)}`).join(' · ')}
               </span>
             )}
           </div>
           <Button type="button" size="sm" variant="outline" onClick={() => setDialog('overhead')}>
             Warehouse overhead
           </Button>
-          <ExportExcelButton report="sku-landed" filters={{ search: applied.search.trim(), asOf: applied.asOf }} noun="SKU landed cost export" paging={data} />
+          <ExportExcelButton report="sku-landed" filters={query} noun="SKU landed cost export" paging={data} />
           {canWrite && (
             <Button type="button" size="sm" variant="outline" onClick={() => setDialog('mapping')}>
               Map expense columns
@@ -191,6 +209,16 @@ export const SkuLandedScreen: React.FC = () => {
               </div>
             </FormField>
           </FilterItem>
+          <FilterItem>
+            <FormField label="Brand" htmlFor="sl-brand">
+              <FilterMultiSelect id="sl-brand" options={BRAND_OPTIONS} value={draft.brands} onChange={(value) => setDraft('brands', value)} anyLabel="All brands" highlighted={changed.has('brands')} />
+            </FormField>
+          </FilterItem>
+          <FilterItem>
+            <FormField label="Currency" htmlFor="sl-currency">
+              <FilterMultiSelect id="sl-currency" options={CURRENCY_OPTIONS} value={draft.currencies} onChange={(value) => setDraft('currencies', value)} anyLabel="All currencies" highlighted={changed.has('currencies')} />
+            </FormField>
+          </FilterItem>
         </FilterBar>
       </div>
 
@@ -198,14 +226,14 @@ export const SkuLandedScreen: React.FC = () => {
         <div ref={fit.ref} style={fit.style} className="relative max-h-[calc(100vh-300px)] overflow-auto">
           <TreeTable<SkuLandedRow>
             wrapperClassName="overflow-visible"
-            columns={columnsFor(data?.shipmentCurrency ?? 'CAD', data?.opex.currency ?? 'CAD', setHistory)}
+            columns={columnsFor(data?.shipmentCurrency ?? 'CAD', data?.opex.currency ?? 'CAD', setHistory, setOverheadOf)}
             rows={data?.data ?? []}
             getKey={(row) => row.product.id}
             renderDetail={(row) => <LandedRouteBreakup row={row} />}
             expandLabel="route breakup"
             isLoading={isLoading}
             isError={isError}
-            emptyText={applied.search ? 'No SKU matches.' : 'No SKUs yet.'}
+            emptyText={applied.search || applied.brands.length || applied.currencies.length ? 'No SKU matches.' : 'No SKUs yet.'}
             errorText="Could not load the SKU landed costs."
             headerTone="primary"
           />
@@ -216,6 +244,7 @@ export const SkuLandedScreen: React.FC = () => {
       <WarehouseOverheadModal open={dialog === 'overhead'} onClose={() => setDialog(null)} canEdit={canWrite} />
       <OpexMappingModal open={dialog === 'mapping'} onClose={() => setDialog(null)} />
       <LandedHistoryModal target={history} onClose={() => setHistory(null)} />
+      <OverheadBreakdownModal target={overheadOf} month={applied.asOf.slice(0, 7)} onClose={() => setOverheadOf(null)} />
     </Container>
   )
 }

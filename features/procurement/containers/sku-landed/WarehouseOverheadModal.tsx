@@ -24,7 +24,7 @@ const Line: React.FC<{ label: string; note?: string; children: React.ReactNode; 
   </div>
 )
 
-/** Warehouse overhead per month (recorded at the default once the month ends), next to that month's 3PL payments: together, opex. */
+/** Warehouse overhead typed per month (a month left alone keeps the last one typed), next to that month's 3PL payments: together, opex. */
 export const WarehouseOverheadModal: React.FC<{ open: boolean; onClose: () => void; canEdit: boolean }> = ({ open, onClose, canEdit }) => {
   const thisMonth = currentMonth()
   const [month, setMonth] = useState(thisMonth)
@@ -97,7 +97,7 @@ export const WarehouseOverheadModal: React.FC<{ open: boolean; onClose: () => vo
         ) : (
           <div className={isFetching ? 'opacity-70 transition-opacity' : undefined}>
             <div className="flex flex-col divide-y divide-border rounded-lg border border-border">
-              {amountLine('amount', data.overhead.amount, data.overhead.edited ? 'Edited' : data.overhead.recorded ? 'Recorded at the default' : 'Recorded at this amount when the month ends')}
+              {amountLine('amount', data.overhead.amount, data.overhead.edited ? 'Entered for this month' : 'Carried from the last month entered')}
               <Line label="3PL payments" note={`${data.thirdParty.payments} approved payment${data.thirdParty.payments === 1 ? '' : 's'} booked to the mapped 3PL expenses`}>
                 {formatCurrencyAmount(data.currency, data.thirdParty.amount)}
               </Line>
@@ -121,7 +121,7 @@ export const WarehouseOverheadModal: React.FC<{ open: boolean; onClose: () => vo
           setConfirming(null)
         }}
       >
-        The {confirming ? FIELD_LABEL[confirming].toLowerCase() : 'amount'} for {monthLabel(month)} changes the costs worked out from it. The amount you save is kept until someone edits it again.
+        The {confirming ? FIELD_LABEL[confirming].toLowerCase() : 'amount'} for {monthLabel(month)} changes the costs worked out from it.{confirming === 'amount' && ' Later months keep it until another is entered, and opex rates count a month once it has ended.'}
       </ConfirmDialog>
     </Modal>
   )

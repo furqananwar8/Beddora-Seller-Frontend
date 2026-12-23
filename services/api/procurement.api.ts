@@ -900,8 +900,15 @@ export interface MonthlyOpex {
   total: number
   /** Per country: its warehouse cost, the CBM of containers delivered there in the month, and the rate per CBM. */
   countries: Record<OpexCountry, { cost: number; cbm: number; ratePerCbm: number | null }>
+  /** The first and last month (YYYY-MM) the country rates are worked out over. */
+  ratePeriod: { from: string; to: string }
   /** The USA's AWD and floor-loaded routes: the month's cost, the CBM delivered on it and the rate per CBM. */
   routes: Record<'AWD' | 'FLOOR_LOADED', { cost: number; cbm: number; ratePerCbm: number | null }>
+}
+
+export interface OpexBreakdown {
+  currency: string
+  countries: Record<OpexCountry, { cost: number; cbm: number; ratePerCbm: number | null; months: Array<{ month: string; cost: number; cbm: number }> }>
 }
 
 export interface SkuLandedReport extends Page<SkuLandedRow> {
@@ -1876,8 +1883,8 @@ export const procurementApi = baseApi.injectEndpoints({
       transformResponse: unwrap,
       providesTags: ['ProcurementContainers', 'FinanceRequests'],
     }),
-    getSkuLanded: b.query<SkuLandedReport, PageParams & { asOf?: string }>({
-      query: ({ search, asOf, ...params }) => ({ url: '/procurement/containers/sku-landed', params: { ...params, search: search || undefined, asOf: asOf || undefined } }),
+    getSkuLanded: b.query<SkuLandedReport, PageParams & { asOf?: string; brands?: ProductPlatform[]; currencies?: Array<keyof LandedAmounts> }>({
+      query: ({ search, asOf, brands, currencies, ...params }) => ({ url: '/procurement/containers/sku-landed', params: { ...params, search: search || undefined, asOf: asOf || undefined, brands: brands?.length ? brands.join(',') : undefined, currencies: currencies?.length ? currencies.join(',') : undefined } }),
       providesTags: ['ProcurementContainers', 'FinanceRequests'],
     }),
     getSkuLandedHistory: b.query<SkuLandedHistory, { productId: number; currency: keyof LandedAmounts }>({
@@ -1892,6 +1899,11 @@ export const procurementApi = baseApi.injectEndpoints({
     }),
     getSkuLandedOpex: b.query<MonthlyOpex, string>({
       query: (month) => `/procurement/containers/sku-landed/opex/${month}`,
+      transformResponse: unwrap,
+      providesTags: ['ProcurementContainers', 'FinanceRequests'],
+    }),
+    getSkuLandedOpexBreakdown: b.query<OpexBreakdown, string>({
+      query: (month) => `/procurement/containers/sku-landed/opex/${month}/breakdown`,
       transformResponse: unwrap,
       providesTags: ['ProcurementContainers', 'FinanceRequests'],
     }),
@@ -2094,6 +2106,7 @@ export const {
   useGetSkuLandedHistoryQuery,
   useGetSkuLandedJourneyQuery,
   useGetSkuLandedOpexQuery,
+  useGetSkuLandedOpexBreakdownQuery,
   useSetWarehouseOverheadMutation,
   useGetSkuLandedMappingQuery,
   useSaveSkuLandedMappingMutation,
