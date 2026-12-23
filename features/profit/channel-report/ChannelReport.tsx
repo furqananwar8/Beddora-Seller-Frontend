@@ -29,7 +29,7 @@ import { ChannelMultiSelect } from './components/ChannelMultiSelect'
 import { buildChannelProductColumns } from './components/channelProductColumns'
 import { ChannelShareBar } from './components/ChannelShareBar'
 import { ReportRulesButton } from './components/ReportRulesButton'
-import { useIsAuditUser } from '@/hooks/useIsAuditUser'
+import { useCanAuditReports } from '@/hooks/useCanAuditReports'
 import { useChannelConnections, useChannelListings, useChannelReportSummary } from './data/useChannelReportData'
 import { combinePeriod, type CombinedPeriod } from './lib/aggregate'
 import { formatMoney, NOT_REPORTED } from './lib/format'
@@ -306,12 +306,12 @@ export const ChannelReport: React.FC<{ channel: ChannelId }> = ({ channel }) => 
   })
 
   // Raw lines and returns of the range with how the report treats each: for checking against the seller portal
-  const isAuditUser = useIsAuditUser()
+  const canAudit = useCanAuditReports()
   const auditFilters = { marketplaces: appliedMarketplaces, startDate: period.selectedTileRange.startDate, endDate: period.selectedTileRange.endDate }
   const walmartRawExport = useScopedExport({ report: 'channel-report-walmart-raw', filters: auditFilters, noun: 'Walmart audit export' })
   const temuRawExport = useScopedExport({ report: 'channel-report-temu-raw', filters: auditFilters, noun: 'Temu audit export' })
   const auditItems = ([['walmart', 'Walmart', walmartRawExport], ['temu', 'Temu', temuRawExport]] as const)
-    .filter(([id]) => isAuditUser && appliedChannels.includes(id))
+    .filter(([id]) => canAudit && appliedChannels.includes(id))
     .map(([id, name, audit]) => ({
       key: `export-${id}-raw`,
       label: `Export ${name} audit data`,
