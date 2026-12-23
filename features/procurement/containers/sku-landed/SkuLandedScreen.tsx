@@ -74,9 +74,18 @@ const columnsFor = (shipmentCurrency: string, opexCurrency: string, openHistory:
     className: 'min-w-[220px] text-left',
     render: (row) => (
       <div>
-        <Link href={`/dashboard/procurement/products/${row.product.id}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary-600 underline-offset-2 hover:underline">
-          {row.product.sku}
-        </Link>
+        {row.unmatched ? (
+          <span className="font-semibold text-text-primary">
+            {row.product.sku}
+            <span className="ml-2 rounded bg-warning-100 px-2 py-0.5 text-xs font-medium text-warning-800" title="Bind it to a product in SKU Mapping to see its costs">
+              3PL · not bound
+            </span>
+          </span>
+        ) : (
+          <Link href={`/dashboard/procurement/products/${row.product.id}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary-600 underline-offset-2 hover:underline">
+            {row.product.sku}
+          </Link>
+        )}
         <div className="text-xs text-text-muted">
           {row.product.name}
           {row.cbmPerPiece !== null && ` · ${formatCbmPerPiece(row.cbmPerPiece)} CBM / piece`}
@@ -84,7 +93,7 @@ const columnsFor = (shipmentCurrency: string, opexCurrency: string, openHistory:
       </div>
     ),
   },
-  { key: 'brand', header: 'Brand', render: (row) => <PlatformBadge platform={row.product.platform} /> },
+  { key: 'brand', header: 'Brand', render: (row) => (row.unmatched ? muted : <PlatformBadge platform={row.product.platform} />) },
   { key: 'landedCad', header: 'Landed Cost (CAD)', render: landed('CAD', openHistory) },
   { key: 'landedUsd', header: 'Landed Cost (USA)', render: landed('USD', openHistory) },
   ...ROUTE_FEE_COLUMNS.map(({ route, header }): TreeColumn<SkuLandedRow> => ({

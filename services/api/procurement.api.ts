@@ -834,7 +834,9 @@ export interface CurrencyBreakup {
 }
 
 export interface SkuLandedRow {
+  /** A 3PL SKU no product holds has a negative id and `unmatched`. */
   product: { id: number; sku: string; name: string; platform: ProductPlatform }
+  unmatched?: boolean
   landedCost: LandedAmounts
   /** Per unit and channel, from approved shipment payment requests; null while none of its shipments there is paid. */
   shipmentCost: Record<InboundChannel, number | null>
